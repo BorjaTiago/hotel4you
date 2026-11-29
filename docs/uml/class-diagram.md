@@ -29,7 +29,7 @@
 - `RoomRepository` stores rooms and reads the floor and room type catalogues. `JdbcRoomRepository` uses SQL Server. Tests use an in-memory implementation.
 - `InMemoryLocationRepository` (in `src/test`) is a test helper, so it is not in this diagram. Its `delete` returns false when other rows use the zone.
 - The stock catalogue (H4Y-51) uses `Permission.MANAGE_STOCK`, for a manager only. `StockService.createItem`, `editItem` and `listItems` throw `AccessDeniedException` for other users. A new item starts with `stockQuantity` 0. `editItem` changes only the name and the unit, so the stock stays. Two items cannot have the same name: `createItem` and `editItem` throw `StockItemNameTakenException`. `editItem` throws `StockItemNotFoundException` for an unknown item. No item is removed (Q-38).
-- `StockController` is one screen for the stock catalogue (H4Y-51). The manager selects a row, and the form fills. `onClearClicked` clears the item form, the stock movement form (H4Y-90, H4Y-106), the table selection and the message. It sets the type back to entry. `onImportStockFileClicked` (XML or JSON file, H4Y-84) is a future method. It is not in the code yet.
+- `StockController` is one screen for the stock catalogue (H4Y-51). The manager selects a row, and the form fills. `onClearClicked` clears the item form, the stock movement form (H4Y-90, H4Y-106), the table selection and the message. It sets the type back to entry. The supplier file import has its own screens (H4Y-127 to H4Y-129), because the receptionist cannot open this screen.
 - H4Y-90 (RF-29) adds the stock entry on the same screen. The manager chooses the item, writes the quantity and clicks "Registar entrada" (`onRegisterMovementClicked`). The date is today and the field is read-only. `HotelFacade.parseQuantity` turns the text into a whole number, so the screen has no number rule (RNF-07). `StockService.registerMovement(item, type, quantity, user)` checks `Permission.MANAGE_STOCK` (manager only, user decision 2026-11-13). It refuses no item ("Escolha um item."), no type ("Escolha o tipo de movimento."), a quantity of 0 or less ("A quantidade tem de ser maior que zero.") and a quantity above 32767 ("A quantidade máxima é 32767."; 32767 is the SMALLINT column). It also refuses an entry that makes the stock larger than the INT column ("O stock do item ficaria acima do máximo."). `ItemRepository.addMovement` adds the quantity to `items.stock_quantity` and inserts the `stock_movements` row in one transaction (`database/v12-create-stock-movements.sql`). It returns false when the item does not exist, and the service throws `StockItemNotFoundException`. Only types that raise the stock are allowed in `addMovement` now. The service reads the item once after the save, so the returned `StockMovement` has the real new stock. The screen shows it and the saved date. `applyMovement` (no permission check, for the import) is still future.
 - H4Y-106 (RF-29, Q-34) adds the stock use and exit on the same form. The section is now "Movimento de stock". The manager chooses the item, the type (`Entrada`, `Uso` or `Saída`), the exit reason (`Descarte`, `Devolução` or `Perda`; the field shows only for `Saída`) and the quantity, and clicks "Registar movimento". `MovementType` has `ENTRY`, `USE` and `EXIT`. `ExitReason` has `DISCARD`, `RETURN` and `LOSS`. `StockService.registerMovement(item, type, quantity, exitReason, user)` and `HotelFacade.registerMovement` get the `exitReason`. An exit without a reason gives "Escolha o motivo da saída." (AC-3). An entry or a use with a reason gives "Só a saída tem motivo.". The service reads the saved item first, so an unknown item gives `StockItemNotFoundException` (AC-7) and the stock checks use the stock of the database. A use or an exit larger than the stock gives "A quantidade é maior que o stock do item." (AC-2, AC-5). A use or an exit equal to the stock is allowed, so the stock can be 0. `ItemRepository.addMovement` adds the quantity for an entry and subtracts it for a use or an exit. `JdbcItemRepository` writes the codes `in`, `use`, `out` and `discard`, `return`, `loss` (`database/v15-alter-stock-movements-exit-reason.sql`). When another user lowers the stock at the same time, the CHECK `stock_quantity >= 0` fails with SQL error 547. The repository does a rollback and throws `NotEnoughStockException`, and the service shows the same message. `StockMovement.exitReason` is null for an entry and a use.
 - `ItemRepository` is in the data layer. `JdbcItemRepository` is the SQL Server version. `InMemoryItemRepository` (in `src/test`) is a test helper, so it is not in this diagram.
@@ -99,6 +99,8 @@ classDiagram
         -onPricesClicked() void
         -onExtraPricesClicked() void
         -onStockClicked() void
+        -onStockImportClicked() void
+        -onStockImportReportsClicked() void
         -onRoomServiceClicked() void
         -onLogoutClicked() void
         -openLogin() void
@@ -204,12 +206,33 @@ classDiagram
     }
     class StockController {
         -initialize() void
-        %% future: not in StockController yet (RF-28, XML or JSON)
-        -onImportStockFileClicked() void
         -onSaveItemClicked() void
         -onEditItemClicked() void
         -onClearClicked() void
         -onRegisterMovementClicked() void
+    }
+    class StockImportController {
+        -facade: HotelFacade
+        -chosenFile: String
+        -preview: StockImport
+        +StockImportController(facade: HotelFacade)
+        -initialize() void
+        -onChooseFileClicked() void
+        -onImportClicked() void
+        -onConfirmClicked() void
+        -onCancelClicked() void
+        ~previewMessage(preview: StockImport)$ String
+        ~resultMessage(result: StockImport)$ String
+        ~chosenFileText(file: String)$ String
+    }
+    class StockImportReportController {
+        -facade: HotelFacade
+        +StockImportReportController(facade: HotelFacade)
+        -initialize() void
+        -onRefreshClicked() void
+        -showReport(chosen: StockImport) void
+        ~dateTimeText(dateTime: LocalDateTime)$ String
+        ~summaryText(report: StockImport)$ String
     }
     class FeedbackController {
         -facade: HotelFacade
@@ -316,7 +339,10 @@ classDiagram
         +createLocation(floorNumber: int, name: String, guestCardAccess: boolean, requiresReservation: boolean, actor: User) Location
         +editLocation(id: long, floorNumber: int, name: String, guestCardAccess: boolean, requiresReservation: boolean, actor: User) Location
         +removeLocation(id: long, actor: User) void
-        +importStock(file: String, user: User) StockImport
+        +prepareImport(file: String, user: User) StockImport
+        +confirmImport(preview: StockImport, user: User) StockImport
+        +listImports(user: User) List~StockImport~
+        +getImport(importId: long, user: User) StockImport
         +createItem(name: String, unit: String, actor: User) StockItem
         +editItem(item: StockItem, actor: User) void
         +listItems(actor: User) List~StockItem~
@@ -469,11 +495,15 @@ classDiagram
     class StockService {
         +StockService(itemRepository: ItemRepository)
         +importStock(file: String, user: User) StockImport
+        +prepareImport(file: String, user: User) StockImport
+        +confirmImport(preview: StockImport, user: User) StockImport
         +createItem(name: String, unit: String, actor: User) StockItem
         +editItem(item: StockItem, actor: User) void
         +listItems(actor: User) List~StockItem~
         +registerMovement(item: StockItem, type: MovementType, quantity: int, exitReason: ExitReason, user: User) StockMovement
         +parseQuantity(text: String) int
+        +listImports(user: User) List~StockImport~
+        +getImport(importId: long, user: User) StockImport
         %% future: not in StockService yet (RF-28 import)
         +applyMovement(item: StockItem, type: MovementType, quantity: int, exitReason: ExitReason, user: User) StockMovement
     }
@@ -535,6 +565,9 @@ classDiagram
         <<exception>>
     }
     class StockItemNotFoundException {
+        <<exception>>
+    }
+    class StockImportNotFoundException {
         <<exception>>
     }
     class DuplicateItemException {
@@ -652,6 +685,8 @@ classDiagram
         +save(item: StockItem) StockItem
         +update(item: StockItem) boolean
         +addMovement(movement: StockMovement) boolean
+        +saveImport(stockImport: StockImport) StockImport
+        +findImports() List~StockImport~
     }
     class CardRepository {
         <<interface>>
@@ -1045,6 +1080,7 @@ classDiagram
         -exitReason: ExitReason
     }
     class StockImport {
+        -id: Long
         -supplierName: String
         -importedAt: LocalDateTime
         -fileFormat: StockFileFormat
@@ -1095,6 +1131,7 @@ classDiagram
         MANAGE_EXTRA_PRICES
         LIST_ROOMS
         MANAGE_STOCK
+        IMPORT_STOCK
         MANAGE_CLIENTS
         SEARCH_ROOMS
         MANAGE_RESERVATIONS
@@ -1154,7 +1191,7 @@ classDiagram
         RETURN
         LOSS
     }
-    %% future: supplier file readers (RF-28, H4Y-84, Q-59)
+    %% supplier file readers (RF-28, Q-59): XML (H4Y-125) and JSON with Gson (H4Y-126)
     class StockFileReader {
         <<interface>>
         +format() StockFileFormat
@@ -1206,7 +1243,7 @@ classDiagram
     Client "0..1" --> "*" Feedback : leaves
     StockMovement "*" --> "1" StockItem : moves
     StockMovement "*" --> "1" User : recorded by
-    StockMovement "*" --> "0..1" StockImport : from
+    StockImport "1" --> "1..*" StockMovement : records
     StockImport "*" --> "1" User : imported by
     StockImport "*" --> "1" StockFileFormat : read from
     XmlStockFileReader ..|> StockFileReader : implements
@@ -1232,6 +1269,8 @@ classDiagram
     CardLoginController ..> HotelFacade : uses
     MyCardController ..> HotelFacade : uses
     StockController ..> HotelFacade : uses
+    StockImportController ..> HotelFacade : uses
+    StockImportReportController ..> HotelFacade : uses
     FeedbackController ..> HotelFacade : uses
     FloorController ..> HotelFacade : uses
     PriceController ..> HotelFacade : uses
@@ -1359,6 +1398,7 @@ classDiagram
     StockService ..> AccessDeniedException : throws
     StockService ..> StockItemNameTakenException : throws
     StockService ..> StockItemNotFoundException : throws
+    StockService ..> StockImportNotFoundException : throws
     StockService ..> DuplicateItemException : catches
     RoomRepository ..> DuplicateRoomException : throws
     RoomRepository ..> RoomLimitExceededException : throws
@@ -1418,6 +1458,8 @@ classDiagram
     Main ..> FeedbackService : creates
     Main ..> JdbcFeedbackRepository : creates
     MainController ..> FeedbackController : opens feedback.fxml
+    MainController ..> StockImportController : opens stock-import.fxml
+    MainController ..> StockImportReportController : opens stock-imports.fxml
     Permission ..> Role : uses
 
     %% ==========================================
@@ -1474,7 +1516,7 @@ classDiagram
     note for ReservationService "addLocation and removeLocation accept only locations with guestCardAccess = true and requiresReservation = true. Allowed only before check-in."
     note for CardAccessService "Master card opens every room and every zone.<br/>Client card opens only its own room and zones with guestCardAccess = true. If requiresReservation = true, only zones included in its reservation.<br/>A blocked or inactive card opens nothing.<br/>Receptionist card opens only zones on floors 0 and 1 and no guest room.<br/>Restaurant staff card opens only the kitchen and the restaurant and no guest room.<br/>A staff card never opens a guest room. Only the master card does."
     note for MagneticCard "A card belongs to a Reservation OR a staff User, never both."
-    note for StockService "importStock accepts all items from a valid XML or JSON file.<br/>The file name gives StockFileFormat. The reader of that format gives the same StockFileLine rows (H4Y-84, Q-59).<br/>Create missing catalogue items, add stock and ENTRY movements.<br/>Save or undo items, import, movements and balances together (RF-28, Q-10, Q-38).<br/>createItem, editItem and listItems need MANAGE_STOCK (manager only). A new item starts with stock 0. editItem keeps the stock (RF-28, RF-29, Q-38)."
+    note for StockService "importStock accepts all items from a valid XML or JSON file.<br/>The file name gives StockFileFormat. The reader of that format gives the same StockFileLine rows (H4Y-84, Q-59).<br/>Create missing catalogue items, add stock and ENTRY movements. A known item keeps its unit.<br/>A bad item refuses the whole file (H4Y-125, H4Y-126).<br/>Save or undo items, import, movements and balances together (RF-28, Q-10, Q-38).<br/>prepareImport reads and checks the file and saves nothing (preview, UC-15). confirmImport checks again and saves the reviewed items; importStock = prepareImport then confirmImport.<br/>prepareImport, confirmImport, importStock, listImports and getImport need IMPORT_STOCK (receptionist and manager, RF-28).<br/>createItem, editItem and listItems need MANAGE_STOCK (manager only). A new item starts with stock 0. editItem keeps the stock (RF-28, RF-29, Q-38)."
     note for RoomService "MANAGE_ROOMS allows a manager to save a room.<br/>Constants enforce floors 2 and 3 with 10 rooms each, as stated in the course statement.<br/>Only the repository checks the room count, inside its save transaction.<br/>Q-01 targets 7/10/3 appear in the summary but are not enforced."
 ```
 
@@ -1512,4 +1554,4 @@ This service replaces the planned `ReservationService.addExtra` for RF-15. `addE
 `HotelFacade` takes `RoomServiceRequestService` as its eleventh constructor parameter, after `CardQueryService`, and has `registerRoomService(roomNumber, type, actor)`.
 The screen "Serviço de quarto" (`room-service.fxml`, `RoomServiceController`) has the field "Número do quarto", the list "Tipo de serviço" and the button "Registar pedido". The menu button shows only for `REGISTER_ROOM_SERVICE`. After the save, the static `confirmationText(request)` shows "Pedido registado: Comida para o quarto 202, em 24/11/2026 às 21:05." and the form is cleared. Every runtime error shows in the message label, as in `StockController`.
 
-Created by: antonioprmartinho. Updated by: BorjaTiago. AI use: Claude Code, claude-sonnet-5-5, 2026-10-16; doc-updater, Claude Code (claude-sonnet-5-5), 2026-10-17; doc-updater, Claude Code (claude-haiku-5-5), 2026-10-17; doc-updater, Claude Code (claude-haiku-5-5), 2026-10-19; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; merge-conflict resolution by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; doc-updater, Claude Code (claude-opus-5-5), 2026-10-23; H4Y-27 staff account update, Claude Code (claude-opus-5-5), 2026-10-23; H4Y-28 floors view by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; first-manager removal by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; Floor record note by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; H4Y-28 zone merge by doc-updater, Claude Code (claude-sonnet-5-5), 2026-10-26; H4Y-60 role permission rule, Claude Code (claude-opus-5-5), 2026-10-27; PR #33 review change, Claude Code (claude-opus-5-5), 2026-10-27; merge with main by Claude Code (claude-opus-5-5), 2026-10-27; H4Y-28 floors permission by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-27; H4Y-25 merge with latest main, OpenAI Codex (GPT-6), 2026-10-28; H4Y-25 review corrections, OpenAI Codex (gpt-6.1-sol), 2026-10-29; statement room constants review, OpenAI Codex (gpt-6.1-sol), 2026-10-29; room read permission and JDBC review, OpenAI Codex (gpt-6.1-sol), 2026-10-30; H4Y-28 floors permission by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-27; H4Y-26 base price by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-26 review fix by pr-fixer, Claude Code (claude-opus-5-5), 2026-10-30; H4Y-25 room type integration, OpenAI Codex (gpt-6.1-sol), 2026-10-30; H4Y-25 entity and room type integration review, OpenAI Codex (gpt-6.1-sol), 2026-10-30; prepare signature fix by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; review fixes by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-50 room list by doc-updater, Claude Code (claude-opus-5-5), 2026-10-29; H4Y-50 merge with main after H4Y-25 and H4Y-26 (room list) by Claude Code (claude-opus-5-5), 2026-10-30; Database.prepare with Object values by Claude Code (claude-opus-5-5), 2026-10-30; H4Y-61 role display name by main session, Claude Code (claude-opus-5-5), 2026-10-27; H4Y-61 main window header and no-session check by main session, Claude Code (claude-opus-5-5), 2026-10-27; H4Y-61 review fixes by main session, Claude Code (claude-opus-5-5), 2026-10-30; H4Y-50 merged rooms screen by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-50 room removal and clear by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-03; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-03; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-03; room-availability-implementation, OpenAI Codex (gpt-6.1-sol), 2026-11-03; merge with main after H4Y-72 by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-70 merge with main after H4Y-68 and H4Y-73 review by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-70 review fixes by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-11-04; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-73 merge with main after H4Y-68 by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-73 v9 reservations and one-query search by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-11-04; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-04; H4Y-56 merge with H4Y-73 by Claude Code (claude-opus-5-5), 2026-11-06; H4Y-56 create reservation by Claude Code (claude-opus-5-5), 2026-11-06; PR #51 review fixes by Claude Code (claude-opus-5-5), 2026-11-06; H4Y-73 merge with main after H4Y-52 by Claude Code (claude-opus-5-5), 2026-11-06; H4Y-56 merge with H4Y-73 after H4Y-52 by Claude Code (claude-opus-5-5), 2026-11-06; PR #51 review round 2 by Claude Code (claude-opus-5-5), 2026-11-06; H4Y-82 check-in and check-out by Claude Code (claude-opus-5-5), 2026-11-08; H4Y-82 PR #55 review fixes by Claude Code (claude-opus-5-5), 2026-11-08; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-09; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-09 (sync with 6faf8f8); rename by general-purpose agent, Claude Code (claude-haiku-5-5), 2026-11-09; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-09.; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-06; merge with main after H4Y-82 by Claude Code (claude-opus-5-5), 2026-11-09; screen rename to "Reservar quarto" by Claude Code (claude-opus-5-5), 2026-11-09; H4Y-85 edit staff account by Claude Code (claude-opus-5-5), 2026-11-09; H4Y-85 rebase on main after H4Y-82 and review fixes by Claude Code (claude-opus-5-5), 2026-11-10; H4Y-85 rebase on main after H4Y-80 and H4Y-81 by Claude Code (claude-opus-5-5), 2026-11-11; H4Y-57 delete reservation by Claude Code (claude-opus-5-5), 2026-11-12; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; Created by: antonioprmartinho. Updated by: antonioprmartinho. AI use: Claude Code, claude-sonnet-5-5, 2026-10-16; doc-updater, Claude Code (claude-sonnet-5-5), 2026-11-13; pr-fixer merge by Claude Code (claude-sonnet-5-5), 2026-11-13; docs, Claude Code (claude-haiku-5-5), 2026-11-13; docs, Claude Code (claude-haiku-5-5), 2026-11-17; H4Y-94 access rule by zone, Claude Code (claude-opus-5-5), 2026-11-18; H4Y-90 stock entry by Claude Code (claude-opus-5-5), 2026-11-16; H4Y-90 PR #65 review fixes by Claude Code (claude-opus-5-5), 2026-11-17; merge of main into H4Y-90 by Claude Code (claude-opus-5-5), 2026-11-19; H4Y-90 PR #65 second review fixes by Claude Code (claude-opus-5-5), 2026-11-19; H4Y-90 merge of main (H4Y-93) by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-89 find staff account by Claude Code (claude-opus-5-5), 2026-11-17; H4Y-89 review changes by Claude Code (claude-opus-5-5), 2026-11-19; H4Y-89 merge with main after H4Y-93 by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-89 merge with main after H4Y-90 by Claude Code (claude-opus-5-5), 2026-11-20; Created by: antonioprmartinho. Updated by: BorjaTiago. AI use: Claude Code, claude-sonnet-5-5, 2026-10-16; H4Y-92 restaurant and pool in a reservation, Claude Code (claude-opus-5-5), 2026-11-18; merge with main for H4Y-92 by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 zone id after review by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 review by antonioprmartinho by Claude Code (claude-opus-5-5), 2026-11-20; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-132 card access service by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-133 card login by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-122 card screens by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-135 room rule by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-136 reserved zones by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-137 restricted places by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-152 master card by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-150 passages by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-153 master card block by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; merge of H4Y-122 into H4Y-154 by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-154 new master card by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; merge of H4Y-154 into the card test branch by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-155 places of a card by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-156 passes of a room by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; merge of H4Y-156 into the card test branch by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-134 card at the check-in by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-151 card at the check-out by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; merge of H4Y-151 into the card test branch by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-133 card login by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24.; H4Y-134 card at the check-in by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24.; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-110 room service request by Claude Code (claude-opus-5-5), 2026-11-24; merge with main after H4Y-106 by Claude Code (claude-opus-5-5), 2026-11-25; H4Y-111 suggestion and complaint by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 merge of main by Claude Code (claude-opus-5-5), 2026-11-27; PR #90 merge of main, GitHub Copilot (claude-opus-5.5), 2026-11-27. Reviewed by: pending.
+Created by: antonioprmartinho. Updated by: antonioprmartinho. AI use: Claude Code, claude-sonnet-5-5, 2026-10-16; doc-updater, Claude Code (claude-sonnet-5-5), 2026-10-17; doc-updater, Claude Code (claude-haiku-5-5), 2026-10-17; doc-updater, Claude Code (claude-haiku-5-5), 2026-10-19; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; merge-conflict resolution by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; doc-updater, Claude Code (claude-opus-5-5), 2026-10-23; H4Y-27 staff account update, Claude Code (claude-opus-5-5), 2026-10-23; H4Y-28 floors view by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; first-manager removal by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; Floor record note by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; H4Y-28 zone merge by doc-updater, Claude Code (claude-sonnet-5-5), 2026-10-26; H4Y-60 role permission rule, Claude Code (claude-opus-5-5), 2026-10-27; PR #33 review change, Claude Code (claude-opus-5-5), 2026-10-27; merge with main by Claude Code (claude-opus-5-5), 2026-10-27; H4Y-28 floors permission by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-27; H4Y-25 merge with latest main, OpenAI Codex (GPT-6), 2026-10-28; H4Y-25 review corrections, OpenAI Codex (gpt-6.1-sol), 2026-10-29; statement room constants review, OpenAI Codex (gpt-6.1-sol), 2026-10-29; room read permission and JDBC review, OpenAI Codex (gpt-6.1-sol), 2026-10-30; H4Y-28 floors permission by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-27; H4Y-26 base price by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-26 review fix by pr-fixer, Claude Code (claude-opus-5-5), 2026-10-30; H4Y-25 room type integration, OpenAI Codex (gpt-6.1-sol), 2026-10-30; H4Y-25 entity and room type integration review, OpenAI Codex (gpt-6.1-sol), 2026-10-30; prepare signature fix by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; review fixes by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-50 room list by doc-updater, Claude Code (claude-opus-5-5), 2026-10-29; H4Y-50 merge with main after H4Y-25 and H4Y-26 (room list) by Claude Code (claude-opus-5-5), 2026-10-30; Database.prepare with Object values by Claude Code (claude-opus-5-5), 2026-10-30; H4Y-61 role display name by main session, Claude Code (claude-opus-5-5), 2026-10-27; H4Y-61 main window header and no-session check by main session, Claude Code (claude-opus-5-5), 2026-10-27; H4Y-61 review fixes by main session, Claude Code (claude-opus-5-5), 2026-10-30; H4Y-50 merged rooms screen by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-50 room removal and clear by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-03; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-03; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-03; room-availability-implementation, OpenAI Codex (gpt-6.1-sol), 2026-11-03; merge with main after H4Y-72 by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-70 merge with main after H4Y-68 and H4Y-73 review by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-70 review fixes by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-11-04; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-73 merge with main after H4Y-68 by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-73 v9 reservations and one-query search by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-11-04; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-04; H4Y-56 merge with H4Y-73 by Claude Code (claude-opus-5-5), 2026-11-06; H4Y-56 create reservation by Claude Code (claude-opus-5-5), 2026-11-06; PR #51 review fixes by Claude Code (claude-opus-5-5), 2026-11-06; H4Y-73 merge with main after H4Y-52 by Claude Code (claude-opus-5-5), 2026-11-06; H4Y-56 merge with H4Y-73 after H4Y-52 by Claude Code (claude-opus-5-5), 2026-11-06; PR #51 review round 2 by Claude Code (claude-opus-5-5), 2026-11-06; H4Y-82 check-in and check-out by Claude Code (claude-opus-5-5), 2026-11-08; H4Y-82 PR #55 review fixes by Claude Code (claude-opus-5-5), 2026-11-08; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-09; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-09 (sync with 6faf8f8); rename by general-purpose agent, Claude Code (claude-haiku-5-5), 2026-11-09; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-09.; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-06; merge with main after H4Y-82 by Claude Code (claude-opus-5-5), 2026-11-09; screen rename to "Reservar quarto" by Claude Code (claude-opus-5-5), 2026-11-09; H4Y-85 edit staff account by Claude Code (claude-opus-5-5), 2026-11-09; H4Y-85 rebase on main after H4Y-82 and review fixes by Claude Code (claude-opus-5-5), 2026-11-10; H4Y-85 rebase on main after H4Y-80 and H4Y-81 by Claude Code (claude-opus-5-5), 2026-11-11; H4Y-57 delete reservation by Claude Code (claude-opus-5-5), 2026-11-12; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; Created by: antonioprmartinho. Updated by: antonioprmartinho. AI use: Claude Code, claude-sonnet-5-5, 2026-10-16; doc-updater, Claude Code (claude-sonnet-5-5), 2026-11-13; pr-fixer merge by Claude Code (claude-sonnet-5-5), 2026-11-13; docs, Claude Code (claude-haiku-5-5), 2026-11-13; docs, Claude Code (claude-haiku-5-5), 2026-11-17; H4Y-94 access rule by zone, Claude Code (claude-opus-5-5), 2026-11-18; H4Y-90 stock entry by Claude Code (claude-opus-5-5), 2026-11-16; H4Y-90 PR #65 review fixes by Claude Code (claude-opus-5-5), 2026-11-17; merge of main into H4Y-90 by Claude Code (claude-opus-5-5), 2026-11-19; H4Y-90 PR #65 second review fixes by Claude Code (claude-opus-5-5), 2026-11-19; H4Y-90 merge of main (H4Y-93) by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-89 find staff account by Claude Code (claude-opus-5-5), 2026-11-17; H4Y-89 review changes by Claude Code (claude-opus-5-5), 2026-11-19; H4Y-89 merge with main after H4Y-93 by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-89 merge with main after H4Y-90 by Claude Code (claude-opus-5-5), 2026-11-20; Created by: antonioprmartinho. Updated by: BorjaTiago. AI use: Claude Code, claude-sonnet-5-5, 2026-10-16; H4Y-92 restaurant and pool in a reservation, Claude Code (claude-opus-5-5), 2026-11-18; merge with main for H4Y-92 by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 zone id after review by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 review by antonioprmartinho by Claude Code (claude-opus-5-5), 2026-11-20; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-132 card access service by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-133 card login by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-122 card screens by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-135 room rule by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-136 reserved zones by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-137 restricted places by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-152 master card by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-150 passages by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-153 master card block by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; merge of H4Y-122 into H4Y-154 by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-154 new master card by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; merge of H4Y-154 into the card test branch by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-155 places of a card by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-156 passes of a room by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; merge of H4Y-156 into the card test branch by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-134 card at the check-in by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-151 card at the check-out by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; merge of H4Y-151 into the card test branch by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-133 card login by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24.; H4Y-134 card at the check-in by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24.; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-110 room service request by Claude Code (claude-opus-5-5), 2026-11-24; merge with main after H4Y-106 by Claude Code (claude-opus-5-5), 2026-11-25; H4Y-111 suggestion and complaint by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 merge of main by Claude Code (claude-opus-5-5), 2026-11-27; PR #90 merge of main, GitHub Copilot (claude-opus-5.5), 2026-11-27; H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-127 to H4Y-129 import screens and report by Claude Code (claude-opus-5-5), 2026-11-29. Reviewed by: pending.
