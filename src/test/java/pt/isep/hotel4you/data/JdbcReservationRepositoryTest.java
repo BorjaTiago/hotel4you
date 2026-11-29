@@ -1,6 +1,7 @@
 package pt.isep.hotel4you.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -103,6 +104,20 @@ class JdbcReservationRepositoryTest {
         assertEquals("Não foi possível consultar as reservas.", error.getMessage());
         assertSame(database.failure, error.getCause());
         assertEquals(List.of("statement", "connection"), database.closed);
+    }
+
+    @Test
+    @Tag("H4Y-179-AC-3")
+    void onFindActive_joinLocationNamesWithSqlServer2016Syntax_whenListingReservations() {
+        database.count = 0;
+
+        assertTrue(repository.findActive().isEmpty());
+
+        assertFalse(database.sql.contains("STRING_AGG"),
+                "The delivery server is SQL Server 2016, which has no STRING_AGG.");
+        assertTrue(database.sql.contains("FOR XML PATH('')"));
+        assertTrue(database.sql.contains("ORDER BY l.id"));
+        assertEquals(List.of("result", "statement", "connection"), database.closed);
     }
 
     private static class RecordingDatabase extends Database {
