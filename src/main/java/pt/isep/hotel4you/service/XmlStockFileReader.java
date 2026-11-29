@@ -41,7 +41,6 @@ public class XmlStockFileReader implements StockFileReader {
     private static final ErrorHandler STOP_ON_ERROR = new ErrorHandler() {
         @Override
         public void warning(SAXParseException exception) {
-            // A warning does not make the file invalid.
         }
 
         @Override

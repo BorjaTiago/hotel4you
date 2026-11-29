@@ -140,7 +140,6 @@
     -fx-text-fill: #2e9e5b;
 }
 
-/* A step that is not an error and not a save, for example a preview that waits for a confirmation. */
 .message-info {
     -fx-text-fill: #1f3a5f;
 }
