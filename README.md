@@ -161,13 +161,14 @@ The team database for the delivery runs on the ISEP SQL Server (H4Y-179). Ask th
 Keep your local settings and put the prod settings in a second file, for example `application.prod.properties`. Git ignores every `application*.properties` file. To use prod, copy it over `application.properties`:
 
 ```properties
-db.url=jdbc:sqlserver://<server>:1433;databaseName=<database>;encrypt=false;loginTimeout=10
+db.url=jdbc:sqlserver://<server>:1433;databaseName=<database>;encrypt=false;loginTimeout=30
 db.user=<login>
 db.password=<password>
 ```
 
 - `databaseName` is necessary. The default database of the login is `master`.
 - `encrypt=false` is necessary. The TLS handshake of the server fails with the current JDBC driver and `sqlcmd`.
+- Use `loginTimeout=30`. The app opens a new connection for each action, and a login on this server can take more than 7 seconds. With 10 seconds, some actions failed with "Base de dados indisponível".
 - Do not put `application.properties` or `application.prod.properties` in the delivery zip.
 
 ### What is on prod
