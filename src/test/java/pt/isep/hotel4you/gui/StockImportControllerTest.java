@@ -1,6 +1,8 @@
 package pt.isep.hotel4you.gui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -71,5 +73,30 @@ class StockImportControllerTest {
     @Tag("H4Y-127-AC-7")
     void onChosenFileText_askForFile_whenNoFileIsChosen() {
         assertEquals("Nenhum ficheiro escolhido.", StockImportController.chosenFileText(null));
+    }
+
+    @Test
+    @Tag("H4Y-127-AC-8")
+    @Tag("H4Y-128-AC-6")
+    void onPreviewToConfirm_givePreview_whenChosenFileIsTheReadFile() {
+        StockImport preview = delivery(StockFileFormat.XML, entry("Toalha", 40));
+
+        assertSame(preview,
+                StockImportController.previewToConfirm(preview, "/tmp/a.xml", "/tmp/a.xml"));
+    }
+
+    @Test
+    @Tag("H4Y-127-AC-8")
+    @Tag("H4Y-128-AC-6")
+    void onPreviewToConfirm_giveNull_whenOtherFileIsChosenAfterRead() {
+        StockImport preview = delivery(StockFileFormat.XML, entry("Toalha", 40));
+
+        assertNull(StockImportController.previewToConfirm(preview, "/tmp/a.xml", "/tmp/b.xml"));
+    }
+
+    @Test
+    @Tag("H4Y-127-AC-8")
+    void onPreviewToConfirm_giveNull_whenNoFileIsRead() {
+        assertNull(StockImportController.previewToConfirm(null, null, "/tmp/a.xml"));
     }
 }

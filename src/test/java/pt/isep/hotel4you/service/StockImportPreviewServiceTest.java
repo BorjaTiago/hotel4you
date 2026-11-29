@@ -90,6 +90,25 @@ class StockImportPreviewServiceTest {
     }
 
     @Test
+    @Tag("H4Y-127-AC-8")
+    @Tag("H4Y-128-AC-6")
+    void onPrepareImport_showCatalogueUnit_whenItemIsInCatalogue() throws IOException {
+        Path path = folder.resolve("entrega.xml");
+        Files.writeString(path, """
+                <delivery><supplier>Têxteis do Norte</supplier><items>
+                  <item><name>toalha</name><unit>caixa</unit><quantity>4</quantity></item>
+                  <item><name>Lençol</name><unit>caixa</unit><quantity>15</quantity></item>
+                </items></delivery>
+                """, StandardCharsets.UTF_8);
+
+        StockImport preview = service.prepareImport(path.toString(), manager);
+
+        assertEquals(List.of("unidade", "caixa"),
+                preview.getMovements().stream().map(m -> m.getItem().getUnit()).toList());
+        assertNothingSaved();
+    }
+
+    @Test
     @Tag("H4Y-127-AC-1")
     @Tag("H4Y-127-AC-2")
     void onConfirmImport_saveReviewedItems_whenUserConfirmsPreview() throws IOException {
