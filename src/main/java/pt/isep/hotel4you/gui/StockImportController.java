@@ -24,6 +24,8 @@ public class StockImportController {
     private String chosenFile;
     /** The preview that waits for the confirmation, or null. */
     private StockImport preview;
+    /** The file that the preview was read from, or null. */
+    private String previewFile;
 
     @FXML
     private Label fileLabel;
@@ -84,6 +86,7 @@ public class StockImportController {
                 new FileChooser.ExtensionFilter("Todos os ficheiros", "*.*"));
         File file = chooser.showOpenDialog(fileLabel.getScene().getWindow());
         if (file != null) {
+            clearPreview();
             chosenFile = file.getAbsolutePath();
             fileLabel.setText(chosenFileText(chosenFile));
             showMessage("", null);
@@ -95,6 +98,7 @@ public class StockImportController {
         showMessage("", null);
         try {
             preview = facade.prepareImport(chosenFile, HotelApp.currentUser);
+            previewFile = chosenFile;
             resultTable.getItems().setAll(preview.getMovements());
             stockColumn.setVisible(false);
             showPreviewButtons(true);
@@ -109,7 +113,8 @@ public class StockImportController {
     private void onConfirmClicked() {
         showMessage("", null);
         try {
-            StockImport result = facade.confirmImport(preview, HotelApp.currentUser);
+            StockImport result = facade.confirmImport(
+                    previewToConfirm(preview, previewFile, chosenFile), HotelApp.currentUser);
             clearPreview();
             resultTable.getItems().setAll(result.getMovements());
             stockColumn.setVisible(true);
@@ -129,6 +134,7 @@ public class StockImportController {
 
     private void clearPreview() {
         preview = null;
+        previewFile = null;
         resultTable.getItems().clear();
         showPreviewButtons(false);
     }
@@ -136,6 +142,24 @@ public class StockImportController {
     private void showPreviewButtons(boolean show) {
         confirmButton.setDisable(!show);
         cancelButton.setDisable(!show);
+    }
+
+    /**
+     * Gives the preview that "Confirmar importação" can save. The preview is valid only for the
+     * file that it was read from. When the user chooses another file after "Ler ficheiro", the
+     * screen must not save the old file.
+     *
+     * @param preview the preview that waits for the confirmation, or null
+     * @param previewFile the file that the preview was read from, or null
+     * @param chosenFile the file that the screen shows now, or null
+     * @return the preview, or null when no preview matches the chosen file
+     */
+    static StockImport previewToConfirm(StockImport preview, String previewFile,
+            String chosenFile) {
+        if (preview == null || previewFile == null || !previewFile.equals(chosenFile)) {
+            return null;
+        }
+        return preview;
     }
 
     /**
