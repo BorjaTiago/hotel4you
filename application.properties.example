@@ -11,3 +11,10 @@ MSSQL_SA_PASSWORD=change-me-Strong1!
 db.url=jdbc:sqlserver://localhost:1433;databaseName=hotel4you;encrypt=true;trustServerCertificate=true;loginTimeout=5
 db.user=sa
 db.password=change-me-Strong1!
+
+# --- Prod database (ISEP server, SQL Server 2016) ---
+# Ask the Team Leader for the values. See "Prod database" in README.md.
+# databaseName and encrypt=false are necessary on this server.
+# db.url=jdbc:sqlserver://<server>:1433;databaseName=<database>;encrypt=false;loginTimeout=10
+# db.user=<login>
+# db.password=<password>
