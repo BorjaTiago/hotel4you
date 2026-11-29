@@ -167,8 +167,6 @@ public class JdbcReservationRepository implements ReservationRepository {
     @Override
     public List<ReservationSummary> findActive() {
         String sql = "SELECT r.id, c.name, c.document, rm.number, r.start_date, r.end_date, r.status, "
-                // FOR XML PATH joins the names, because the delivery server is SQL Server 2016,
-                // which has no STRING_AGG. STUFF removes the first ", ".
                 + "STUFF((SELECT ', ' + l.name "
                 + "FROM reservation_locations rl JOIN locations l ON l.id = rl.location_id "
                 + "WHERE rl.reservation_id = r.id ORDER BY l.id "
