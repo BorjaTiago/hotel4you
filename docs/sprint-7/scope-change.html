@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+
+<head>
+  <meta charset="utf-8">
+  <title>Sprint 7 - Alteração ao âmbito</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; padding: 35pt 42.5pt 14pt; width: 510pt; background: #fff; color: #172A4D; font: 8pt Arial, "Liberation Sans", Helvetica, sans-serif; }
+    p { margin: 0; }
+    h1.title { font-size: 14pt; font-weight: normal; margin: 3.65pt 0 0; }
+    h1 { font-size: 11.5pt; font-weight: normal; margin: 30pt 0 0; break-after: avoid; }
+    table { border-collapse: collapse; table-layout: fixed; margin: 9pt 0 0; width: 498.5pt; break-inside: avoid; }
+    th, td { border: .75pt solid #C1C7D0; padding: 2pt 4.2pt; text-align: left; vertical-align: middle; }
+    th { font-size: 8pt; font-weight: bold; background: #FFFAE6; }
+    td { font-size: 8pt; }
+    tr { height: 14.4pt; }
+    ol, ul { margin: 9pt 0 0; padding-left: 14pt; font-size: 8pt; line-height: 1.5; }
+    .note { margin-top: 6pt; }
+    .footer { margin-top: 30pt; color: #5E6C84; }
+  </style>
+</head>
+
+<body>
+  <h1 class="title">Sprint 7 - Alteração ao âmbito</h1>
+
+  <h1>📌 Resumo</h1>
+  <table>
+    <colgroup><col style="width:30%"><col style="width:70%"></colgroup>
+    <tr><th>Item</th><th>Valor</th></tr>
+    <tr><td>Data da decisão</td><td>29/11/2026</td></tr>
+    <tr><td>Item novo</td><td>H4Y-187 Repaginar o aspeto visual da interface (História, 5 pontos sugeridos)</td></tr>
+    <tr><td>Épica</td><td>H4Y-11 Fundação e arquitetura</td></tr>
+    <tr><td>Requisitos</td><td>RNF-04 (sistema simples e intuitivo), RNF-06 (GUI em JavaFX)</td></tr>
+    <tr><td>Responsável</td><td>Lukas Sperandio</td></tr>
+    <tr><td>Aprovado por</td><td>Tiago Borja (Team Leader da Sprint 7) - a confirmar</td></tr>
+  </table>
+
+  <h1>❓ Porque é que o item entrou fora do planning</h1>
+  <p class="note">O item não estava no planning da Sprint 7 (25 itens, 94 pontos). A equipa decidiu adicioná-lo por estas razões:</p>
+  <ol>
+    <li>O RNF-04 pede um sistema simples e intuitivo para todos os atores. Com os ecrãs novos da Sprint 7 (cartões, importação, apoio ao cliente), o aspeto ficou diferente de ecrã para ecrã.</li>
+    <li>O funcionamento da aplicação vale 35% da nota de cada entrega (RNF-27). A 1.ª entrega é a 01/12/2026.</li>
+    <li>O teste de usabilidade T3 (RNF-04, Q-41) avalia a interface. Uma interface clara ajuda nesse teste.</li>
+    <li>[A confirmar pelo grupo: outra razão, por exemplo um comentário do professor ou de um utilizador.]</li>
+  </ol>
+
+  <h1>📊 Impacto no sprint</h1>
+  <table>
+    <colgroup><col style="width:30%"><col style="width:35%"><col style="width:35%"></colgroup>
+    <tr><th></th><th>Antes</th><th>Depois</th></tr>
+    <tr><td>Itens selecionados</td><td>25</td><td>26</td></tr>
+    <tr><td>Pontos selecionados</td><td>94</td><td>99 (se a equipa confirmar 5 pontos)</td></tr>
+    <tr><td>Sprint goal</td><td colspan="2">Não muda.</td></tr>
+  </table>
+
+  <h1>⚠️ Riscos e mitigação</h1>
+  <table>
+    <colgroup><col style="width:45%"><col style="width:55%"></colgroup>
+    <tr><th>Risco</th><th>Mitigação</th></tr>
+    <tr><td>A branch de entrega congela a 30/11. Pouco tempo.</td><td>O item muda só o estilo partilhado (style.css). Não muda os ecrãs nem as regras de negócio. Se não estiver integrado a 30/11, não entra no zip e passa para a Sprint 8.</td></tr>
+    <tr><td>O novo estilo pode esconder ou partir partes de um ecrã.</td><td>Todos os testes têm de passar. Cada ecrã é aberto e verificado antes do merge.</td></tr>
+    <tr><td>Conflitos com outros itens que mudam os ecrãs.</td><td>Só se muda o ficheiro style.css. Merge de main antes do PR.</td></tr>
+  </table>
+
+  <p class="footer">Created by: lukassperandio. Updated by: lukassperandio. AI use: sprint-planner, Claude Code (claude-opus-5-5), 2026-11-29. Reviewed by: pending.</p>
+</body>
+
+</html>
