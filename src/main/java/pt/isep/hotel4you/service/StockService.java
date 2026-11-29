@@ -88,9 +88,11 @@ public class StockService {
      * @param file the path of the file, for example "entrega.xml"; the file is read as UTF-8
      * @param user the logged-in user who loads the file
      * @return the preview: an import with no id and one entry movement per item, in the order
-     *         of the file
+     *         of the file. An item that is in the catalogue shows the unit of the catalogue,
+     *         because the save keeps that unit (Q-38).
      * @throws AccessDeniedException if the user is not a receptionist or a manager
      * @throws IllegalArgumentException for the same file errors as {@link #importStock}
+     * @throws IllegalStateException if the database is not available
      */
     public StockImport prepareImport(String file, User user) {
         checkImport(user);
@@ -107,7 +109,8 @@ public class StockService {
         LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         List<StockMovement> entries = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
-            entries.add(toEntry(lines.get(i), i + 1, supplier, now, user));
+            StockMovement entry = toEntry(lines.get(i), i + 1, supplier, now, user);
+            entries.add(withCatalogueUnit(entry, now, user));
         }
         return new StockImport(null, supplier, now, format, user, entries);
     }
@@ -183,6 +186,18 @@ public class StockService {
                 .filter(saved -> saved.getId() != null && saved.getId() == importId)
                 .findFirst()
                 .orElseThrow(StockImportNotFoundException::new);
+    }
+
+    /**
+     * Gives the entry with the unit of the catalogue when the item is in the catalogue (same
+     * name, case is not important). The save keeps that unit, so the preview shows it too.
+     */
+    private StockMovement withCatalogueUnit(StockMovement entry, LocalDateTime now, User user) {
+        StockItem item = entry.getItem();
+        return itemRepository.findByName(item.getName())
+                .map(saved -> new StockMovement(new StockItem(null, item.getName(), saved.getUnit(), 0),
+                        MovementType.ENTRY, entry.getQuantity(), null, now, user))
+                .orElse(entry);
     }
 
     /** Reads the file as UTF-8 and drops a byte order mark at the start. */
