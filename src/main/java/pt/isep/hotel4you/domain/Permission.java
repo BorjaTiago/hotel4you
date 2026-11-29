@@ -23,6 +23,9 @@ public enum Permission {
     /** Create, edit and list the stock items. */
     MANAGE_STOCK(Role.MANAGER),
 
+    /** Import a supplier stock file (XML or JSON) and read the imports (RF-28). */
+    IMPORT_STOCK(Role.RECEPTIONIST, Role.MANAGER),
+
     /** See the room list with type, floor and base price. */
     LIST_ROOMS(Role.RECEPTIONIST, Role.MANAGER),
 

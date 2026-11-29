@@ -1,8 +1,16 @@
 package pt.isep.hotel4you.service;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import pt.isep.hotel4you.data.DuplicateItemException;
 import pt.isep.hotel4you.data.ItemRepository;
@@ -10,31 +18,222 @@ import pt.isep.hotel4you.data.NotEnoughStockException;
 import pt.isep.hotel4you.domain.ExitReason;
 import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.Permission;
+import pt.isep.hotel4you.domain.StockFileFormat;
+import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.User;
 
 /**
  * Creates, edits and lists the stock items and records stock entries, uses and exits.
- * Only a manager may use it.
+ * Only a manager may do this. The receptionist and the manager may also import a supplier
+ * stock file and read the imports (RF-28).
  */
 public class StockService {
 
     private static final int MAX_NAME_LENGTH = 100;
     private static final int MAX_UNIT_LENGTH = 20;
+    /** The column {@code stock_imports.supplier_name} is a VARCHAR(100). */
+    private static final int MAX_SUPPLIER_LENGTH = 100;
     /** The largest quantity of one movement. The column {@code stock_movements.quantity} is a SMALLINT. */
     private static final int MAX_MOVEMENT_QUANTITY = 32767;
     private static final String NOT_ENOUGH_STOCK = "A quantidade é maior que o stock do item.";
 
     private final ItemRepository itemRepository;
+    /** One reader for each {@link StockFileFormat}. */
+    private final Map<StockFileFormat, StockFileReader> readers = new EnumMap<>(StockFileFormat.class);
 
     /**
-     * Creates the service.
+     * Creates the service. It reads supplier XML and JSON files.
      *
      * @param itemRepository the item store
      */
     public StockService(ItemRepository itemRepository) {
         this.itemRepository = itemRepository;
+        for (StockFileReader reader : List.of(new XmlStockFileReader(), new JsonStockFileReader())) {
+            readers.put(reader.format(), reader);
+        }
+    }
+
+    /**
+     * Imports a supplier stock file (RF-28, Q-10). The extension of the file name gives the
+     * format. The service reads and checks all items first: if one item is not valid, it
+     * refuses the whole file and the stock does not change. Then it saves, in one transaction,
+     * the import, an entry movement with the date and time of now for each item, and the new
+     * stock. An item that is not in the catalogue is created with the unit of the file. An
+     * item that is in the catalogue (same name, case is not important) keeps its unit.
+     *
+     * @param file the path of the file, for example "entrega.xml"; the file is read as UTF-8
+     * @param user the logged-in user who loads the file
+     * @return the saved import, the report: the supplier, the time, the format, the user and
+     *         one entry movement per item, in the order of the file
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalArgumentException if no file is chosen, the extension is not ".xml" or
+     *         ".json", the file cannot be read, the file is not
+     *         valid or does not follow the format, the supplier is blank or longer than 100
+     *         characters, an item name is blank or longer than 100 characters, a unit is blank
+     *         or longer than 20 characters, or a quantity is 0 or less or above
+     *         {@value #MAX_MOVEMENT_QUANTITY}
+     * @throws IllegalStateException if the database is not available; nothing is saved
+     */
+    public StockImport importStock(String file, User user) {
+        return confirmImport(prepareImport(file, user), user);
+    }
+
+    /**
+     * Reads and checks a supplier stock file and gives the preview of the import (UC-15 step 4,
+     * teacher feedback of 2026-10-30). It saves nothing: the user reviews the items and
+     * quantities, then confirms with {@link #confirmImport} or cancels.
+     *
+     * @param file the path of the file, for example "entrega.xml"; the file is read as UTF-8
+     * @param user the logged-in user who loads the file
+     * @return the preview: an import with no id and one entry movement per item, in the order
+     *         of the file
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalArgumentException for the same file errors as {@link #importStock}
+     */
+    public StockImport prepareImport(String file, User user) {
+        checkImport(user);
+        if (file == null || file.isBlank()) {
+            throw new IllegalArgumentException("Escolha um ficheiro.");
+        }
+        String path = file.trim();
+        StockFileFormat format = StockFileFormat.fromFileName(path);
+        List<StockFileLine> lines = readers.get(format).read(readFile(path));
+        if (lines.isEmpty()) {
+            throw new IllegalArgumentException("O ficheiro não tem itens.");
+        }
+        String supplier = checkText(lines.get(0).supplierName(), "fornecedor", MAX_SUPPLIER_LENGTH);
+        LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+        List<StockMovement> entries = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            entries.add(toEntry(lines.get(i), i + 1, supplier, now, user));
+        }
+        return new StockImport(null, supplier, now, format, user, entries);
+    }
+
+    /**
+     * Saves a reviewed preview (UC-15 steps 5 and 6). The service checks the permission and the
+     * data again and does not read the file again, so it saves the items and quantities that the
+     * user saw. The import, the new items, the entry movements and the new stock are saved in
+     * one transaction, with the user who confirms and the date and time of now.
+     *
+     * @param preview the preview from {@link #prepareImport}
+     * @param user the logged-in user who confirms
+     * @return the saved import, the report
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalArgumentException if there is no preview, the preview is already saved, it
+     *         has no items, or its data is not valid
+     * @throws IllegalStateException if the database is not available; nothing is saved
+     */
+    public StockImport confirmImport(StockImport preview, User user) {
+        checkImport(user);
+        if (preview == null) {
+            throw new IllegalArgumentException("Carregue um ficheiro antes de confirmar.");
+        }
+        if (preview.getId() != null) {
+            throw new IllegalArgumentException("Esta importação já foi guardada.");
+        }
+        if (preview.getMovements().isEmpty()) {
+            throw new IllegalArgumentException("O ficheiro não tem itens.");
+        }
+        String supplier = checkText(preview.getSupplierName(), "fornecedor", MAX_SUPPLIER_LENGTH);
+        LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+        List<StockMovement> entries = new ArrayList<>();
+        for (int i = 0; i < preview.getMovements().size(); i++) {
+            StockMovement reviewed = preview.getMovements().get(i);
+            StockItem item = reviewed.getItem();
+            StockFileLine line = new StockFileLine(supplier,
+                    item == null ? null : item.getName(), item == null ? null : item.getUnit(),
+                    reviewed.getQuantity());
+            entries.add(toEntry(line, i + 1, supplier, now, user));
+        }
+        return itemRepository.saveImport(
+                new StockImport(null, supplier, now, preview.getFileFormat(), user, entries));
+    }
+
+    /**
+     * Lists the supplier file imports, the newest first, each with its entry movements.
+     *
+     * @param user the logged-in user who asks
+     * @return the imports; the items have their stock of now
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<StockImport> listImports(User user) {
+        checkImport(user);
+        return itemRepository.findImports();
+    }
+
+    /**
+     * Gives the report of one supplier file import (H4Y-129): the supplier, the time, the
+     * format, the user and the entry movement of each imported item. A valid file imports
+     * every item (Q-10), so the report has no rejected items.
+     *
+     * @param importId the id of the import
+     * @param user the logged-in user who asks
+     * @return the import with its entry movements, in the order of the file
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws StockImportNotFoundException if no import has this id
+     * @throws IllegalStateException if the database is not available
+     */
+    public StockImport getImport(long importId, User user) {
+        checkImport(user);
+        return itemRepository.findImports().stream()
+                .filter(saved -> saved.getId() != null && saved.getId() == importId)
+                .findFirst()
+                .orElseThrow(StockImportNotFoundException::new);
+    }
+
+    /** Reads the file as UTF-8 and drops a byte order mark at the start. */
+    private static String readFile(String path) {
+        try {
+            String content = Files.readString(Path.of(path), StandardCharsets.UTF_8);
+            return content.startsWith("\uFEFF") ? content.substring(1) : content;
+        } catch (IOException | InvalidPathException e) {
+            throw new IllegalArgumentException("Não foi possível ler o ficheiro.", e);
+        }
+    }
+
+    /** Checks one line of the file and gives its entry movement. The item id is not known yet. */
+    private static StockMovement toEntry(StockFileLine line, int number, String supplier,
+            LocalDateTime now, User user) {
+        String lineSupplier = line.supplierName() == null ? null : line.supplierName().trim();
+        if (!supplier.equals(lineSupplier)) {
+            throw new IllegalArgumentException("O ficheiro só pode ter um fornecedor.");
+        }
+        String name = checkItemText(line.itemName(), "nome", MAX_NAME_LENGTH, number);
+        String unit = checkItemText(line.unit(), "unidade", MAX_UNIT_LENGTH, number);
+        if (line.quantity() < 1) {
+            throw new IllegalArgumentException(
+                    "A quantidade do item " + number + " tem de ser maior que zero.");
+        }
+        if (line.quantity() > MAX_MOVEMENT_QUANTITY) {
+            throw new IllegalArgumentException(
+                    "A quantidade máxima do item " + number + " é " + MAX_MOVEMENT_QUANTITY + ".");
+        }
+        return new StockMovement(new StockItem(null, name, unit, 0), MovementType.ENTRY,
+                line.quantity(), null, now, user);
+    }
+
+    private static String checkItemText(String text, String field, int maxLength, int number) {
+        if (text == null || text.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Campo em falta no item " + number + ": " + field + ".");
+        }
+        String clean = text.trim();
+        if (clean.length() > maxLength) {
+            throw new IllegalArgumentException("Campo " + field + " do item " + number
+                    + ": máximo de " + maxLength + " caracteres.");
+        }
+        return clean;
+    }
+
+    private static void checkImport(User user) {
+        if (!Permission.IMPORT_STOCK.allows(user)) {
+            throw new AccessDeniedException(
+                    "Só a receção e o gestor podem importar ficheiros de stock.");
+        }
     }
 
     /**

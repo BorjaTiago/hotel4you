@@ -34,6 +34,7 @@ import pt.isep.hotel4you.domain.RoomItem;
 import pt.isep.hotel4you.domain.RoomSummary;
 import pt.isep.hotel4you.domain.RoomSearchResult;
 import pt.isep.hotel4you.domain.RoomType;
+import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.RoomServiceRequest;
 import pt.isep.hotel4you.domain.RoomServiceType;
@@ -964,5 +965,62 @@ public class HotelFacade {
      */
     public int parseQuantity(String text) {
         return stockService.parseQuantity(text);
+    }
+
+    /**
+     * Reads and checks a supplier stock file, XML or JSON, and gives its preview (H4Y-127,
+     * H4Y-128, UC-15 step 4). Nothing is saved until the user confirms.
+     *
+     * @param file the path of the chosen file
+     * @param user the logged-in user who loads the file
+     * @return the preview with one entry movement per item; it has no id
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalArgumentException if no file is chosen, the file is not XML or JSON, or
+     *         the file is not valid
+     */
+    public StockImport prepareImport(String file, User user) {
+        return stockService.prepareImport(file, user);
+    }
+
+    /**
+     * Saves a reviewed preview: the import, the new items, the entry movements and the new stock
+     * together (H4Y-127, H4Y-128, UC-15 steps 5 and 6).
+     *
+     * @param preview the preview from {@link #prepareImport}
+     * @param user the logged-in user who confirms
+     * @return the saved import, the report
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalArgumentException if there is no preview, it is already saved or its data is
+     *         not valid; the stock does not change
+     * @throws IllegalStateException if the database is not available; nothing is saved
+     */
+    public StockImport confirmImport(StockImport preview, User user) {
+        return stockService.confirmImport(preview, user);
+    }
+
+    /**
+     * Lists the supplier file imports, the newest first (H4Y-129).
+     *
+     * @param user the logged-in user who asks
+     * @return the imports with their entry movements
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<StockImport> listImports(User user) {
+        return stockService.listImports(user);
+    }
+
+    /**
+     * Gives the report of one supplier file import (H4Y-129).
+     *
+     * @param importId the id of the import
+     * @param user the logged-in user who asks
+     * @return the import with its entry movements
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws StockImportNotFoundException if no import has this id
+     * @throws IllegalStateException if the database is not available
+     */
+    public StockImport getImport(long importId, User user) {
+        return stockService.getImport(importId, user);
     }
 }
