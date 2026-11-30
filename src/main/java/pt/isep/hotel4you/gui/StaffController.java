@@ -146,7 +146,7 @@ public class StaffController {
         try {
             staffTable.getItems().setAll(facade.listUsers(HotelApp.currentUser));
         } catch (AccessDeniedException | IllegalStateException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         }
     }
 
@@ -155,11 +155,11 @@ public class StaffController {
         try {
             facade.createStaff(nameField.getText(), usernameField.getText(),
                     passwordField.getText(), roleBox.getValue(), HotelApp.currentUser);
-            messageLabel.setText("Conta criada.");
+            showMessage("Conta criada.", true);
             clearForm();
             loadStaff();
         } catch (RuntimeException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         } finally {
             passwordField.clear();
         }
@@ -169,26 +169,26 @@ public class StaffController {
     private void onSaveStaffChangesClicked() {
         User selected = staffTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            messageLabel.setText("Selecione uma conta na tabela.");
+            showMessage("Selecione uma conta na tabela.", false);
             return;
         }
         try {
             facade.editStaff(selected.getId(), nameField.getText(), usernameField.getText(),
                     roleBox.getValue(), HotelApp.currentUser);
-            messageLabel.setText("Conta alterada. O novo tipo aplica-se no próximo login.");
+            showMessage("Conta alterada. O novo tipo aplica-se no próximo login.", true);
             clearForm();
             loadStaff();
         } catch (RuntimeException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         }
     }
 
     @FXML
     private void onRemoveStaffClicked() {
-        messageLabel.setText("");
+        showMessage("", false);
         User selected = staffTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            messageLabel.setText("Selecione uma conta na tabela.");
+            showMessage("Selecione uma conta na tabela.", false);
             return;
         }
         Alert question = new Alert(Alert.AlertType.CONFIRMATION,
@@ -206,9 +206,9 @@ public class StaffController {
             facade.removeStaff(selected.getId(), HotelApp.currentUser);
             clearForm();
             loadStaff();
-            messageLabel.setText("Conta removida.");
+            showMessage("Conta removida.", true);
         } catch (RuntimeException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         }
     }
 
@@ -227,7 +227,12 @@ public class StaffController {
 
     @FXML
     private void onClearClicked() {
-        messageLabel.setText("");
+        showMessage("", false);
         clearForm();
+    }
+
+    private void showMessage(String message, boolean success) {
+        messageLabel.setText(message);
+        MessageStyle.markSuccess(messageLabel.getStyleClass(), success);
     }
 }

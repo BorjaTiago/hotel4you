@@ -6,6 +6,7 @@ import java.util.Locale;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -81,6 +82,9 @@ public class StockController {
     private TableView<StockItem> itemTable;
 
     @FXML
+    private Button editButton;
+
+    @FXML
     private TableColumn<StockItem, String> nameColumn;
 
     @FXML
@@ -154,6 +158,7 @@ public class StockController {
                 data -> new SimpleStringProperty(String.valueOf(data.getValue().getStockQuantity())));
         itemTable.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldItem, newItem) -> fillForm(newItem));
+        editButton.disableProperty().bind(itemTable.getSelectionModel().selectedItemProperty().isNull());
         loadItems();
     }
 

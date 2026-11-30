@@ -10,7 +10,7 @@
     <TableView fx:id="extraTable" styleClass="data-table" VBox.vgrow="ALWAYS" prefWidth="600">
         <columns>
             <TableColumn fx:id="nameColumn" text="Extra ou serviço" prefWidth="300"/>
-            <TableColumn fx:id="priceColumn" text="Preço por noite (€)" prefWidth="210"/>
+            <TableColumn fx:id="priceColumn" text="Preço por noite (€)" prefWidth="210" styleClass="number-column"/>
         </columns>
         <placeholder><Label text="Não existem extras no catálogo."/></placeholder>
     </TableView>

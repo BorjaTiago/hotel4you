@@ -3,6 +3,7 @@ package pt.isep.hotel4you.gui;
 import java.math.BigDecimal;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -39,6 +40,9 @@ public class PriceController {
     @FXML
     private Label messageLabel;
 
+    @FXML
+    private Button saveButton;
+
     /**
      * Creates the controller.
      *
@@ -52,6 +56,7 @@ public class PriceController {
     private void initialize() {
         typeLabel.setLabelFor(typeTable);
         priceLabel.setLabelFor(priceField);
+        saveButton.disableProperty().bind(typeTable.getSelectionModel().selectedItemProperty().isNull());
         typeColumn.setCellValueFactory(data -> new SimpleStringProperty(typeText(data.getValue())));
         capacityColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(String.valueOf(data.getValue().getCapacity())));
@@ -64,25 +69,25 @@ public class PriceController {
         try {
             typeTable.getItems().setAll(facade.listBasePrices(HotelApp.currentUser));
         } catch (RuntimeException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         }
     }
 
     @FXML
     private void onSavePriceClicked() {
-        messageLabel.setText("");
+        showMessage("", false);
         RoomType type = typeTable.getSelectionModel().getSelectedItem();
         if (type == null) {
-            messageLabel.setText("Escolha um tipo de quarto na tabela.");
+            showMessage("Escolha um tipo de quarto na tabela.", false);
             return;
         }
         try {
             facade.setBasePrice(type, facade.parsePrice(priceField.getText()), HotelApp.currentUser);
             loadPrices();
             priceField.clear();
-            messageLabel.setText("Preço guardado.");
+            showMessage("Preço guardado.", true);
         } catch (RuntimeException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         }
     }
 
@@ -93,5 +98,10 @@ public class PriceController {
 
     private static String priceText(BigDecimal price) {
         return price == null ? "—" : price.toPlainString().replace('.', ',');
+    }
+
+    private void showMessage(String message, boolean success) {
+        messageLabel.setText(message);
+        MessageStyle.markSuccess(messageLabel.getStyleClass(), success);
     }
 }

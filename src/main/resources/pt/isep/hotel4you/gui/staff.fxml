@@ -9,10 +9,22 @@
     <!-- Create and edit staff form -->
     <VBox spacing="12" prefWidth="320" minWidth="280">
         <Label fx:id="titleLabel" text="Criar conta de funcionário" styleClass="subtitle"/>
-        <TextField fx:id="nameField" promptText="Nome" maxWidth="Infinity"/>
-        <TextField fx:id="usernameField" promptText="Nome de utilizador" maxWidth="Infinity"/>
-        <PasswordField fx:id="passwordField" promptText="Palavra-passe" maxWidth="Infinity"/>
-        <ComboBox fx:id="roleBox" promptText="Tipo de conta" maxWidth="Infinity"/>
+        <VBox spacing="4">
+            <Label text="Nome" labelFor="$nameField"/>
+            <TextField fx:id="nameField" maxWidth="Infinity"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label text="Nome de utilizador" labelFor="$usernameField"/>
+            <TextField fx:id="usernameField" maxWidth="Infinity"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label text="Palavra-passe" labelFor="$passwordField"/>
+            <PasswordField fx:id="passwordField" maxWidth="Infinity"/>
+        </VBox>
+        <VBox spacing="4">
+            <Label text="Tipo de conta" labelFor="$roleBox"/>
+            <ComboBox fx:id="roleBox" promptText="Escolha o tipo" maxWidth="Infinity"/>
+        </VBox>
         <Button fx:id="createButton" text="Criar conta" onAction="#onCreateStaffClicked" maxWidth="Infinity"
                 styleClass="primary-button"/>
         <Button styleClass="action-button, edit-button" fx:id="saveButton" text="Guardar alterações" onAction="#onSaveStaffChangesClicked"
