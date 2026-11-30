@@ -11,12 +11,16 @@ import org.junit.jupiter.api.Test;
 import pt.isep.hotel4you.data.InMemoryExtraPriceRepository;
 import pt.isep.hotel4you.data.InMemoryReservationExtrasRepository;
 import pt.isep.hotel4you.data.InMemoryReservationRepository;
+import pt.isep.hotel4you.data.InMemoryRoomRepository;
+import pt.isep.hotel4you.data.InMemoryRoomTypeRepository;
 import pt.isep.hotel4you.domain.ExtraService;
 import pt.isep.hotel4you.domain.ExtraType;
 import pt.isep.hotel4you.domain.Receptionist;
 import pt.isep.hotel4you.domain.Reservation;
 import pt.isep.hotel4you.domain.ReservationExtra;
 import pt.isep.hotel4you.domain.ReservationStatus;
+import pt.isep.hotel4you.domain.Room;
+import pt.isep.hotel4you.domain.RoomType;
 
 class ReservationExtrasServiceTest {
     private static final long BOOKING = 1L;
@@ -27,15 +31,23 @@ class ReservationExtrasServiceTest {
     private static final long SPA = 5L;
 
     private final InMemoryReservationRepository reservations = new InMemoryReservationRepository();
+    private final InMemoryRoomRepository rooms = new InMemoryRoomRepository();
+    private final InMemoryRoomTypeRepository roomTypes = new InMemoryRoomTypeRepository();
     private final InMemoryExtraPriceRepository catalogue = new InMemoryExtraPriceRepository();
     private final InMemoryReservationExtrasRepository extras = new InMemoryReservationExtrasRepository(reservations);
     private final ReservationExtrasService service = new ReservationExtrasService(reservations, catalogue, extras);
+    private final ReservationPriceService prices = new ReservationPriceService(reservations, rooms, roomTypes, extras);
     private final Receptionist actor = new Receptionist(4L, "Ana", "ana", "hash");
 
     @BeforeEach
     void setUp() {
         LocalDate arrival = LocalDate.of(2026, 12, 1);
-        reservations.add(new Reservation(BOOKING, 2L, arrival, arrival.plusDays(3), ReservationStatus.RESERVED));
+        rooms.addFloor(2);
+        rooms.addRoomType("duplo");
+        Room room = rooms.save(new Room(null, 201, 2, "duplo"), 10);
+        roomTypes.add(new RoomType(1L, "duplo", 2, new BigDecimal("80.00")));
+        reservations.add(new Reservation(BOOKING, room.getId(), arrival, arrival.plusDays(3),
+                ReservationStatus.RESERVED));
         catalogue.add(new ExtraService(SEA, "Vista mar", ExtraType.ROOM_EXTRA, new BigDecimal("15.00")));
         catalogue.add(new ExtraService(MOUNTAIN, "Vista montanha", ExtraType.ROOM_EXTRA, new BigDecimal("12.00")));
         catalogue.add(new ExtraService(DRINKS, "Bebidas", ExtraType.ROOM_EXTRA, new BigDecimal("7.00")));
@@ -52,6 +64,7 @@ class ReservationExtrasServiceTest {
 
         assertEquals(List.of(new ReservationExtra(SEA, "Vista mar", new BigDecimal("15.00"))),
                 service.listExtras(BOOKING, actor));
+        assertEquals(new BigDecimal("95.00"), prices.quote(BOOKING, actor).pricePerNight());
     }
 
     @Test
@@ -62,15 +75,18 @@ class ReservationExtrasServiceTest {
 
         assertEquals(List.of(new BigDecimal("7.00"), new BigDecimal("5.00")),
                 service.listExtras(BOOKING, actor).stream().map(ReservationExtra::unitPrice).toList());
+        assertEquals(new BigDecimal("92.00"), prices.quote(BOOKING, actor).pricePerNight());
     }
 
     @Test
     @Tag("H4Y-107-AC-3")
     void onRemoveExtra_dropCharge_whenExtraIsRemoved() {
         service.addExtra(BOOKING, SEA, actor);
+        assertEquals(new BigDecimal("95.00"), prices.quote(BOOKING, actor).pricePerNight());
         service.removeExtra(BOOKING, SEA, actor);
 
         assertTrue(service.listExtras(BOOKING, actor).isEmpty());
+        assertEquals(new BigDecimal("80.00"), prices.quote(BOOKING, actor).pricePerNight());
     }
 
     @Test
@@ -102,6 +118,18 @@ class ReservationExtrasServiceTest {
 
         assertEquals(List.of(MOUNTAIN, DRINKS), service.listExtras(BOOKING, actor).stream()
                 .map(ReservationExtra::extraPriceId).toList());
+        assertEquals(new BigDecimal("99.00"), prices.quote(BOOKING, actor).pricePerNight());
+    }
+
+    @Test
+    @Tag("H4Y-107-AC-1")
+    void onQuote_returnNoNightlyPrice_whenBasePriceIsMissing() {
+        roomTypes.updateBasePrice(1L, null);
+        service.addExtra(BOOKING, SEA, actor);
+
+        var quote = prices.quote(BOOKING, actor);
+        assertEquals(new BigDecimal("15.00"), quote.extrasPerNight());
+        assertNull(quote.pricePerNight());
     }
 
     @Test
