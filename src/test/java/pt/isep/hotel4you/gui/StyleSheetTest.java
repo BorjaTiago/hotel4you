@@ -139,6 +139,23 @@ class StyleSheetTest {
         assertTrue(contrast(color("*.steps *.tab-label", "-fx-text-fill"), Color.WHITE) >= 4.5);
     }
 
+    @Test
+    @Tag("H4Y-187-AC-1")
+    void onLoadStyleSheet_limitWidth_whenWindowIsWide() {
+        assertTrue(maxWidth("*.screen") <= 1280);
+        assertTrue(maxWidth("*.screen *.button") <= 320);
+    }
+
+    private static double maxWidth(String selectorText) {
+        return styleSheet.getRules().stream()
+                .filter(rule -> rule.getSelectors().stream()
+                        .anyMatch(selector -> selector.toString().equals(selectorText)))
+                .map(rule -> size(rule, "-fx-max-width"))
+                .flatMap(Optional::stream)
+                .findFirst()
+                .orElseThrow();
+    }
+
     private static Color color(String selectorText, String property) {
         Rule rule = findRule(selectorText).orElseThrow();
         Object value = declaration(rule, property).orElseThrow().getParsedValue().convert(null);
