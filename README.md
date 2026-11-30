@@ -85,7 +85,10 @@ docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MySt
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v11-create-room-items.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v12-create-stock-movements.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v13-create-reservation-locations.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v14-create-extra-prices.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v15-alter-stock-movements-exit-reason.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v16-create-access-cards.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v17-alter-access-cards-access-code.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v18-create-reservation-services.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v19-create-feedback.sql
 ```
@@ -106,7 +109,10 @@ sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v10-alte
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v11-create-room-items.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v12-create-stock-movements.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v13-create-reservation-locations.sql
+sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v14-create-extra-prices.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v15-alter-stock-movements-exit-reason.sql
+sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v16-create-access-cards.sql
+sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v17-alter-access-cards-access-code.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v18-create-reservation-services.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v19-create-feedback.sql
 ```
@@ -145,6 +151,45 @@ If SQL Server is not running, the app shows the message
 docker compose down        # stop, keep the data
 docker compose down -v     # stop and delete the data
 ```
+
+## Prod database (ISEP server)
+
+The team database for the delivery runs on the ISEP SQL Server (H4Y-179). Ask the Team Leader for the server name, the database name, the login and the password. Never commit them: this repository is public.
+
+### Connect the app to prod
+
+Keep your local settings and put the prod settings in a second file, for example `application.prod.properties`. Git ignores every `application*.properties` file. To use prod, copy it over `application.properties`:
+
+```properties
+db.url=jdbc:sqlserver://<server>:1433;databaseName=<database>;encrypt=false;loginTimeout=30
+db.user=<login>
+db.password=<password>
+```
+
+- `databaseName` is necessary. The default database of the login is `master`.
+- `encrypt=false` is necessary. The TLS handshake of the server fails with the current JDBC driver and `sqlcmd`.
+- Use `loginTimeout=30`. The app opens a new connection for each action, and a login on this server can take more than 7 seconds. With 10 seconds, some actions failed with "Base de dados indisponível".
+- Do not put `application.properties` or `application.prod.properties` in the delivery zip.
+
+### What is on prod
+
+- Scripts v2 and v4 to v20 ran on 2026-11-29. The schema is the same as a local database with all scripts.
+- v1 did not run: the database exists, and the login cannot create databases.
+- v3 did not run: its passwords are public in this repository. Prod has one manager, `gestor`, with a strong password. The Team Leader has the password. Create the other staff accounts in the screen "Funcionários".
+- v16 gave the first master card, `90001`, to `gestor`.
+
+### Rules for prod
+
+- The server is **SQL Server 2016** (compatibility level 130). Do not use functions from SQL Server 2017 or later in the Java SQL or in the scripts, for example `STRING_AGG`, `TRIM`, `CONCAT_WS` and `TRANSLATE`. Use `FOR XML PATH` to join text, as `JdbcReservationRepository.findActive` does. A local Docker database accepts these functions, so local tests do not find the error.
+- Each script starts with `USE hotel4you;`. On prod, the database has another name. Run a new script on prod only after its PR is in `main`, and change the `USE` line first:
+
+```bash
+sed 's/^USE hotel4you;/USE [<database>];/' database/vNN-name.sql > /tmp/prod.sql
+sqlcmd -S <server> -U <login> -P "<password>" -N disable -d <database> -b -i /tmp/prod.sql
+```
+
+  `-N disable` is for the `sqlcmd` of Homebrew (go-sqlcmd). In SQL Server Management Studio, open the script, change the `USE` line, and connect with the encryption set to **Optional**.
+- Do not run test scripts or test data on prod.
 
 ## Room availability service (H4Y-72)
 
@@ -201,4 +246,4 @@ More details and the build tool versions: [docs/setup.md](docs/setup.md).
 - [setup.md](docs/setup.md): setup and build
 - [libraries.md](docs/libraries.md): external libraries
 
-Created by: BorjaTiago. Updated by: lukassperandio. AI use: Claude Code (claude-opus-5-5), 2026-10-23; H4Y-25 review corrections, OpenAI Codex (gpt-6.1-sol), 2026-10-29; statement room constants review, OpenAI Codex (gpt-6.1-sol), 2026-10-29; H4Y-25 entity and room type integration review, OpenAI Codex (gpt-6.1-sol), 2026-10-30; H4Y-52 client registration by main session, Claude Code (claude-opus-5-5), 2026-11-01; room-availability-implementation, OpenAI Codex (gpt-6.1-sol), 2026-11-03; H4Y-72 Sprint 04 scope alignment, OpenAI Codex (gpt-6.1-sol), 2026-11-03; merge with main after H4Y-72 by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-73 merge with main after H4Y-52 by Claude Code (claude-opus-5-5), 2026-11-06. H4Y-90 stock entry by Claude Code (claude-opus-5-5), 2026-11-16; H4Y-91 room items database, Claude Code (claude-sonnet-5-5), 2026-11-17; H4Y-91 merge of main by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 restaurant and pool in a reservation, Claude Code (claude-opus-5-5), 2026-11-18; merge with main for H4Y-92 by Claude Code (claude-opus-5-5), 2026-11-20; merge with main after H4Y-91 by Claude Code (claude-opus-5-5), 2026-11-20; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-110 room service request by Claude Code (claude-opus-5-5), 2026-11-24; merge with main after H4Y-106 by Claude Code (claude-opus-5-5), 2026-11-25; PR #88 merge-conflict resolution, Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 suggestion and complaint by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 merge of main by Claude Code (claude-opus-5-5), 2026-11-27. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: antonioprmartinho. AI use: Claude Code (claude-opus-5-5), 2026-10-23; H4Y-25 review corrections, OpenAI Codex (gpt-6.1-sol), 2026-10-29; statement room constants review, OpenAI Codex (gpt-6.1-sol), 2026-10-29; H4Y-25 entity and room type integration review, OpenAI Codex (gpt-6.1-sol), 2026-10-30; H4Y-52 client registration by main session, Claude Code (claude-opus-5-5), 2026-11-01; room-availability-implementation, OpenAI Codex (gpt-6.1-sol), 2026-11-03; H4Y-72 Sprint 04 scope alignment, OpenAI Codex (gpt-6.1-sol), 2026-11-03; merge with main after H4Y-72 by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-73 merge with main after H4Y-52 by Claude Code (claude-opus-5-5), 2026-11-06. H4Y-90 stock entry by Claude Code (claude-opus-5-5), 2026-11-16; H4Y-91 room items database, Claude Code (claude-sonnet-5-5), 2026-11-17; H4Y-91 merge of main by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 restaurant and pool in a reservation, Claude Code (claude-opus-5-5), 2026-11-18; merge with main for H4Y-92 by Claude Code (claude-opus-5-5), 2026-11-20; merge with main after H4Y-91 by Claude Code (claude-opus-5-5), 2026-11-20; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-110 room service request by Claude Code (claude-opus-5-5), 2026-11-24; merge with main after H4Y-106 by Claude Code (claude-opus-5-5), 2026-11-25; PR #88 merge-conflict resolution, Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 suggestion and complaint by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 merge of main by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-179 prod database on SQL Server 2016 by Claude Code (claude-opus-5-5), 2026-11-29. Reviewed by: pending.
