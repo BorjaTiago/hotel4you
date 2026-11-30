@@ -103,7 +103,7 @@ public class ReservationExtrasController {
         }
         try {
             if (canEdit(reservation)) {
-                catalogue.getItems().setAll(facade.listReservationExtraOptions( HotelApp.currentUser));
+                catalogue.getItems().setAll(facade.listReservationExtraOptions(HotelApp.currentUser));
             }
             included.getItems().setAll(facade.listReservationExtras(reservation.id(),
                     HotelApp.currentUser));

@@ -112,6 +112,10 @@ public class ReservationExtrasService {
                 .orElseThrow(() -> new IllegalArgumentException("O extra escolhido não existe neste catálogo."));
     }
 
+    /**
+     * Finds the other view by its fixed name in the v14 catalogue.
+     * The price editor updates the price and keeps the catalogue name.
+     */
     private static Long otherViewId(List<ExtraService> entries, String name) {
         String other = switch (name) {
             case SEA_VIEW -> MOUNTAIN_VIEW;
