@@ -60,7 +60,10 @@ public class ReservationExtrasController {
             }
         });
         extraType.setValue(ExtraType.ROOM_EXTRA);
-        extraType.valueProperty().addListener((value, before, selected) -> refreshContents());
+        extraType.valueProperty().addListener((value, before, selected) -> {
+            catalogue.setPromptText(cataloguePrompt(selected));
+            refreshContents();
+        });
         catalogue.setCellFactory(list -> catalogueCell());
         catalogue.setButtonCell(catalogueCell());
         included.setCellFactory(list -> new ListCell<>() {
@@ -93,6 +96,10 @@ public class ReservationExtrasController {
 
     static boolean canEdit(ReservationSummary selected) {
         return selected != null && selected.status() == ReservationStatus.RESERVED;
+    }
+
+    static String cataloguePrompt(ExtraType type) {
+        return type == ExtraType.PAID_SERVICE ? "Escolher serviço" : "Escolher extra";
     }
 
     @FXML
