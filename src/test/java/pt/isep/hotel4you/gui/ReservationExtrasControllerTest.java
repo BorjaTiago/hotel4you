@@ -9,6 +9,7 @@ import javax.xml.xpath.XPathFactory;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.NodeList;
+import pt.isep.hotel4you.domain.ExtraType;
 import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.domain.ReservationSummary;
 
@@ -48,5 +49,12 @@ class ReservationExtrasControllerTest {
         LocalDate arrival = LocalDate.of(2026, 12, 1);
         return new ReservationSummary(1L, "Ana", "12345678", 201,
                 arrival, arrival.plusDays(3), status, "");
+    }
+
+    @Test
+    @Tag("H4Y-108-AC-1")
+    void onCataloguePrompt_nameTheSelectedType_whenSwitchingCategories() {
+        assertEquals("Escolher extra", ReservationExtrasController.cataloguePrompt(ExtraType.ROOM_EXTRA));
+        assertEquals("Escolher serviço", ReservationExtrasController.cataloguePrompt(ExtraType.PAID_SERVICE));
     }
 }
