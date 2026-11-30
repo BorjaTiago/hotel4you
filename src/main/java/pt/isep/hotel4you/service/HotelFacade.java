@@ -75,33 +75,6 @@ public class HotelFacade {
      * @param cardQueryService the card query service
      * @param roomServiceRequestService the room service request service
      * @param feedbackService the suggestion and complaint service
-     */
-    public HotelFacade(AuthService authService, StaffService staffService,
-            LocationService locationService, RoomService roomService, StockService stockService,
-            ClientService clientService, ReservationService reservationService,
-            ExtraPriceService extraPriceService, CardAccessService cardAccessService,
-            CardQueryService cardQueryService, RoomServiceRequestService roomServiceRequestService,
-            FeedbackService feedbackService) {
-        this(authService, staffService, locationService, roomService, stockService, clientService,
-                reservationService, extraPriceService, cardAccessService, cardQueryService,
-                roomServiceRequestService, feedbackService, null, null);
-    }
-
-    /**
-     * Creates the facade.
-     *
-     * @param authService the login service
-     * @param staffService the staff service
-     * @param locationService the floor and zone service
-     * @param roomService the room registration service
-     * @param stockService the stock item service
-     * @param clientService the client registration service
-     * @param reservationService the reservation service
-     * @param extraPriceService the extra price service
-     * @param cardAccessService the card service
-     * @param cardQueryService the card query service
-     * @param roomServiceRequestService the room service request service
-     * @param feedbackService the suggestion and complaint service
      * @param reservationExtrasService the service for room extras on reservations
      * @param reservationPriceService the price calculation for saved reservations
      */
