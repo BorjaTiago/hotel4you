@@ -19,7 +19,8 @@
             <ListView fx:id="included" prefHeight="110" accessibleText="Extras incluídos na reserva">
                 <placeholder><Label text="Ainda não há extras incluídos."/></placeholder>
             </ListView>
-            <Label fx:id="priceLabel"/>
+            <Label fx:id="categorySubtotalLabel"/>
+            <Label fx:id="nightlyPriceLabel"/>
             <Label fx:id="extraMessage" styleClass="message" wrapText="true"/>
         </VBox>
     </content>
