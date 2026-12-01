@@ -32,7 +32,8 @@ public class ReservationExtrasController {
     @FXML private ListView<ReservationExtra> included;
     @FXML private Button addButton;
     @FXML private Button removeButton;
-    @FXML private Label priceLabel;
+    @FXML private Label categorySubtotalLabel;
+    @FXML private Label nightlyPriceLabel;
     @FXML private Label extraMessage;
 
     /**
@@ -59,7 +60,10 @@ public class ReservationExtrasController {
             }
         });
         extraType.setValue(ExtraType.ROOM_EXTRA);
-        extraType.valueProperty().addListener((value, before, selected) -> refreshContents());
+        extraType.valueProperty().addListener((value, before, selected) -> {
+            catalogue.setPromptText(cataloguePrompt(selected));
+            refreshContents();
+        });
         catalogue.setCellFactory(list -> catalogueCell());
         catalogue.setButtonCell(catalogueCell());
         included.setCellFactory(list -> new ListCell<>() {
@@ -94,6 +98,10 @@ public class ReservationExtrasController {
         return selected != null && selected.status() == ReservationStatus.RESERVED;
     }
 
+    static String cataloguePrompt(ExtraType type) {
+        return type == ExtraType.PAID_SERVICE ? "Escolher serviço" : "Escolher extra";
+    }
+
     @FXML
     private void onAddClicked() {
         ExtraService selected = catalogue.getValue();
@@ -116,7 +124,8 @@ public class ReservationExtrasController {
         catalogue.getItems().clear();
         included.getItems().clear();
         extraMessage.setText("");
-        priceLabel.setText("");
+        categorySubtotalLabel.setText("");
+        nightlyPriceLabel.setText("");
         if (reservation == null) {
             return;
         }
@@ -129,9 +138,9 @@ public class ReservationExtrasController {
                     extraType.getValue(), HotelApp.currentUser));
             BigDecimal charge = included.getItems().stream().map(ReservationExtra::unitPrice)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            priceLabel.setText("Subtotal desta categoria por noite: " + money(charge));
+            categorySubtotalLabel.setText("Subtotal desta categoria por noite: " + money(charge));
             BigDecimal nightly = facade.quoteReservationPrice(reservation.id(), HotelApp.currentUser).pricePerNight();
-            priceLabel.setText(priceLabel.getText() + "\nPreço da reserva por noite: "
+            nightlyPriceLabel.setText("Preço da reserva por noite: "
                     + (nightly == null ? "falta o preço base" : money(nightly)));
             if (!canEdit(reservation)) {
                 extraMessage.setText("Só pode alterar extras antes do check-in.");
