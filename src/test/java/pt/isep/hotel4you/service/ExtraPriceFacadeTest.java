@@ -27,7 +27,7 @@ class ExtraPriceFacadeTest {
         repository.add(extra);
         facade = new HotelFacade(null, null, null, null, null, null, null,
                 new ExtraPriceService(repository), null, null, null, null,
-                null, null);
+                null, null, null);
     }
 
     @Test

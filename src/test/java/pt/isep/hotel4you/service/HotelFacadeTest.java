@@ -84,7 +84,7 @@ class HotelFacadeTest {
                 new AccessCodeGenerator(), authService, java.time.Clock.systemDefaultZone());
         facade = new HotelFacade(authService, staffService, locationService, roomService,
                 stockService, clientService, reservationService, null, cardAccessService, null, null, null,
-                null, null);
+                null, null, null);
     }
 
     private User saveAna() {

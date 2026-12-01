@@ -59,7 +59,7 @@ class ReplaceMasterCardFacadeTest {
                 users, rooms, floors, new LocationService(floors, new InMemoryLocationRepository()),
                 new CardNumberGenerator(cards), new AccessCodeGenerator(), authService, Clock.systemDefaultZone());
         facade = new HotelFacade(authService, null, null, null, null, null, null, null, service, null, null, null,
-                null, null);
+                null, null, null);
         oldMaster = service.issueMasterCard(MANAGER, MANAGER);
     }
 

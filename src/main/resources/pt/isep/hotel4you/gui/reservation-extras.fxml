@@ -8,6 +8,7 @@
     <content>
         <VBox spacing="8">
             <HBox spacing="8" alignment="CENTER_LEFT">
+                <ChoiceBox fx:id="extraType" accessibleText="Categoria dos extras"/>
                 <ComboBox fx:id="catalogue" promptText="Escolher extra" accessibleText="Extra a adicionar"
                           maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
                 <Button fx:id="addButton" text="Adicionar" onAction="#onAddClicked" disable="true"
@@ -18,7 +19,8 @@
             <ListView fx:id="included" prefHeight="110" accessibleText="Extras incluídos na reserva">
                 <placeholder><Label text="Ainda não há extras incluídos."/></placeholder>
             </ListView>
-            <Label fx:id="priceLabel"/>
+            <Label fx:id="categorySubtotalLabel"/>
+            <Label fx:id="nightlyPriceLabel"/>
             <Label fx:id="extraMessage" styleClass="message" wrapText="true"/>
         </VBox>
     </content>

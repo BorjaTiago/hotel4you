@@ -64,7 +64,7 @@ class CardCheckInFacadeTest {
                 Clock.systemDefaultZone());
         facade = new HotelFacade(authService, null, null, roomService, null, null,
                 reservationService, null, cardAccessService, null, null, null,
-                null, null);
+                null, null, null);
     }
 
     private void addReservation(long id, ReservationStatus status) {

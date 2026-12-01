@@ -27,7 +27,7 @@ class FeedbackFacadeTest {
         repository = new InMemoryFeedbackRepository();
         facade = new HotelFacade(null, null, null, null, null, null, null, null, null, null, null,
                 new FeedbackService(repository),
-                null, null);
+                null, null, null);
     }
 
     @Test

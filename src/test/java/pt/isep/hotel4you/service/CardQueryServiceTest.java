@@ -127,7 +127,7 @@ class CardQueryServiceTest {
         MagneticCard card = card("12345", false);
         records.save(new CardAccessRecord(null, card.getId(), room202.getId(), null, FIRST));
         HotelFacade facade = new HotelFacade(null, null, null, null, null, null, null, null, null, service, null, null,
-                null, null);
+                null, null, null);
 
         assertEquals(List.of(new CardEntry("12345", CardType.CLIENT, "Quarto 202", FIRST)),
                 facade.getPlacesByCard("12345", MANAGER));
@@ -217,7 +217,7 @@ class CardQueryServiceTest {
         MagneticCard card = card("12345", false);
         records.save(new CardAccessRecord(null, card.getId(), room301.getId(), null, FIRST));
         HotelFacade facade = new HotelFacade(null, null, null, null, null, null, null, null, null, service, null, null,
-                null, null);
+                null, null, null);
 
         assertEquals(List.of(new CardEntry("12345", CardType.CLIENT, "Quarto 301", FIRST)),
                 facade.getPassesByRoom("301", MANAGER));

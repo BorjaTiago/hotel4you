@@ -28,7 +28,7 @@ class RoomServiceRequestFacadeTest {
         repository.checkIn(202, 9L);
         facade = new HotelFacade(null, null, null, null, null, null, null, null, null, null,
                 new RoomServiceRequestService(repository), null,
-                null, null);
+                null, null, null);
     }
 
     @Test
