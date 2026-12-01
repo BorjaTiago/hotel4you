@@ -11,7 +11,7 @@
     <Label fx:id="typeLabel" text="Tipo"/>
     <ComboBox fx:id="typeBox" promptText="Escolha sugestão ou reclamação" maxWidth="Infinity"/>
     <Label fx:id="clientLabel" text="Cliente (opcional)"/>
-    <HBox spacing="8">
+    <HBox spacing="8" styleClass="form-row">
         <ComboBox fx:id="clientBox" promptText="Sem cliente" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
         <Button text="Sem cliente" onAction="#onNoClientClicked" styleClass="secondary-button"/>
     </HBox>

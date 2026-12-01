@@ -1,5 +1,6 @@
 package pt.isep.hotel4you.gui;
 
+import java.util.List;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
@@ -128,92 +129,106 @@ public class MainController {
 
     @FXML
     private void onStaffClicked() {
-        Parent staffScreen = new ScreenLoader(facade).load("staff.fxml");
-        contentPane.getChildren().setAll(staffScreen);
+        openScreen("staff.fxml", staffButton);
     }
 
     @FXML
     private void onFloorsClicked() {
-        Parent floorsScreen = new ScreenLoader(facade).load("floors.fxml");
-        contentPane.getChildren().setAll(floorsScreen);
+        openScreen("floors.fxml", floorsButton);
     }
 
     @FXML
     private void onRoomsClicked() {
-        Parent roomScreen = new ScreenLoader(facade).load("rooms.fxml");
-        contentPane.getChildren().setAll(roomScreen);
+        openScreen("rooms.fxml", roomsButton);
     }
 
     @FXML
     private void onReservationsListClicked() {
-        Parent reservationsListScreen = new ScreenLoader(facade).load("reservations-list.fxml");
-        contentPane.getChildren().setAll(reservationsListScreen);
+        openScreen("reservations-list.fxml", reservationsListButton);
     }
 
     @FXML
     private void onPricesClicked() {
-        Parent pricesScreen = new ScreenLoader(facade).load("prices.fxml");
-        contentPane.getChildren().setAll(pricesScreen);
+        openScreen("prices.fxml", pricesButton);
     }
 
     @FXML
     private void onReservationPriceClicked() {
-        Parent screen = new ScreenLoader(facade).load("reservation-price.fxml");
-        contentPane.getChildren().setAll(screen);
+        openScreen("reservation-price.fxml", reservationPriceButton);
     }
 
     @FXML
     private void onExtraPricesClicked() {
-        Parent screen = new ScreenLoader(facade).load("extra-prices.fxml");
-        contentPane.getChildren().setAll(screen);
+        openScreen("extra-prices.fxml", extraPricesButton);
     }
 
     @FXML
     private void onStockClicked() {
-        Parent stockScreen = new ScreenLoader(facade).load("stock.fxml");
-        contentPane.getChildren().setAll(stockScreen);
+        openScreen("stock.fxml", stockButton);
     }
 
     @FXML
     private void onStockImportClicked() {
-        Parent screen = new ScreenLoader(facade).load("stock-import.fxml");
-        contentPane.getChildren().setAll(screen);
+        openScreen("stock-import.fxml", stockImportButton);
     }
 
     @FXML
     private void onStockImportReportsClicked() {
-        Parent screen = new ScreenLoader(facade).load("stock-imports.fxml");
-        contentPane.getChildren().setAll(screen);
+        openScreen("stock-imports.fxml", stockImportReportsButton);
     }
 
     @FXML
     private void onMasterCardsClicked() {
-        Parent screen = new ScreenLoader(facade).load("master-cards.fxml");
-        contentPane.getChildren().setAll(screen);
+        openScreen("master-cards.fxml", masterCardsButton);
     }
 
     @FXML
     private void onCardPlacesClicked() {
-        Parent screen = new ScreenLoader(facade).load("card-places.fxml");
-        contentPane.getChildren().setAll(screen);
+        openScreen("card-places.fxml", cardPlacesButton);
     }
 
     @FXML
     private void onRoomPassesClicked() {
-        Parent screen = new ScreenLoader(facade).load("room-passes.fxml");
-        contentPane.getChildren().setAll(screen);
+        openScreen("room-passes.fxml", roomPassesButton);
     }
 
     @FXML
     private void onRoomServiceClicked() {
-        Parent roomServiceScreen = new ScreenLoader(facade).load("room-service.fxml");
-        contentPane.getChildren().setAll(roomServiceScreen);
+        openScreen("room-service.fxml", roomServiceButton);
     }
 
     @FXML
     private void onFeedbackClicked() {
-        Parent feedbackScreen = new ScreenLoader(facade).load("feedback.fxml");
-        contentPane.getChildren().setAll(feedbackScreen);
+        openScreen("feedback.fxml", feedbackButton);
+    }
+
+    /**
+     * Opens a screen in the centre and marks its menu button as the current one.
+     *
+     * @param fxmlName the screen file
+     * @param menuButton the menu button of the screen
+     */
+    private void openScreen(String fxmlName, Button menuButton) {
+        contentPane.getChildren().setAll(new ScreenLoader(facade).load(fxmlName));
+        for (Button button : List.of(staffButton, floorsButton, roomsButton, reservationsListButton,
+                pricesButton, reservationPriceButton, extraPricesButton, stockButton, stockImportButton,
+                stockImportReportsButton, masterCardsButton, cardPlacesButton,
+                roomPassesButton, roomServiceButton, feedbackButton)) {
+            markSelected(button.getStyleClass(), button == menuButton);
+        }
+    }
+
+    /**
+     * Adds the style class {@code selected} to a menu button, or removes it.
+     *
+     * @param styleClasses the style classes of the button
+     * @param current true when the button opens the screen that the user sees
+     */
+    static void markSelected(List<String> styleClasses, boolean current) {
+        styleClasses.remove("selected");
+        if (current) {
+            styleClasses.add("selected");
+        }
     }
 
     @FXML

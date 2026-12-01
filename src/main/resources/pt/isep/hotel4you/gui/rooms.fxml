@@ -3,71 +3,87 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox styleClass="app-view, screen" spacing="12" xmlns:fx="http://javafx.com/fxml"
+<HBox styleClass="app-view, screen" spacing="24" xmlns:fx="http://javafx.com/fxml"
       fx:controller="pt.isep.hotel4you.gui.RoomController">
 
-    <Label text="Quartos" styleClass="subtitle"/>
-    <HBox spacing="12" alignment="CENTER_LEFT">
-        <Label text="Tipo" labelFor="$filterBox"/>
-        <ComboBox fx:id="filterBox" prefWidth="180"/>
-    </HBox>
-    <Label fx:id="summaryLabel" wrapText="true"/>
-    <TableView styleClass="data-table" fx:id="roomTable" VBox.vgrow="ALWAYS" prefWidth="500">
-        <columns>
-            <TableColumn fx:id="numberColumn" text="Número" prefWidth="120"/>
-            <TableColumn fx:id="floorColumn" text="Piso" prefWidth="160"/>
-            <TableColumn fx:id="roomTypeColumn" text="Tipo" prefWidth="160"/>
-            <TableColumn fx:id="basePriceColumn" text="Preço base por noite" prefWidth="180"/>
-        </columns>
-        <placeholder>
-            <Label text="Não há quartos."/>
-        </placeholder>
-    </TableView>
-    <VBox fx:id="formBox" spacing="12">
-        <HBox spacing="12">
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
+    <!-- Left: the rooms. Choosing a room fills both parts on the right. -->
+    <VBox spacing="12" HBox.hgrow="ALWAYS">
+        <Label text="Quartos" styleClass="subtitle"/>
+        <HBox spacing="12" alignment="CENTER_LEFT">
+            <Label text="Tipo" labelFor="$filterBox"/>
+            <ComboBox fx:id="filterBox" prefWidth="180"/>
+        </HBox>
+        <Label fx:id="summaryLabel" wrapText="true"/>
+        <TableView styleClass="data-table" fx:id="roomTable" VBox.vgrow="ALWAYS" prefWidth="460">
+            <columns>
+                <TableColumn fx:id="numberColumn" text="Número" prefWidth="80" styleClass="number-column"/>
+                <TableColumn fx:id="floorColumn" text="Piso" prefWidth="130"/>
+                <TableColumn fx:id="roomTypeColumn" text="Tipo" prefWidth="110"/>
+                <TableColumn fx:id="basePriceColumn" text="Preço base por noite" prefWidth="150" styleClass="number-column"/>
+            </columns>
+            <placeholder>
+                <Label text="Não há quartos."/>
+            </placeholder>
+        </TableView>
+        <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
+    </VBox>
+
+    <!-- Right: only for the manager. Two parts, one for the room and one for its items. -->
+    <VBox fx:id="formBox" spacing="16" prefWidth="420" minWidth="380">
+        <VBox spacing="10" styleClass="card">
+            <Label text="Dados do quarto" styleClass="section-title"/>
+            <Label text="Escolha um quarto na tabela para o editar, ou escreva os dados de um quarto novo."
+                   wrapText="true" styleClass="hint"/>
+            <VBox spacing="4">
                 <Label text="Número do quarto" labelFor="$numberField"/>
                 <TextField fx:id="numberField" maxWidth="Infinity"/>
             </VBox>
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label text="Piso" labelFor="$floorBox"/>
-                <ComboBox fx:id="floorBox" maxWidth="Infinity"/>
-            </VBox>
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label text="Tipo de quarto" labelFor="$roomTypeBox"/>
-                <ComboBox fx:id="roomTypeBox" maxWidth="Infinity"/>
-            </VBox>
-        </HBox>
-        <HBox spacing="12">
-            <Button text="Registar quarto" onAction="#onSaveRoomClicked" styleClass="action-button, save-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Button text="Guardar alterações" onAction="#onSaveRoomChangesClicked" styleClass="action-button, edit-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Button text="Remover quarto" onAction="#onRemoveRoomClicked" styleClass="action-button, danger-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Button text="Limpar" onAction="#onClearClicked" styleClass="action-button, clear-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-        </HBox>
-        <Label text="Itens do quarto" styleClass="subtitle"/>
-        <TableView styleClass="data-table" fx:id="roomItemTable" prefHeight="140">
-            <columns>
-                <TableColumn fx:id="roomItemNameColumn" text="Item" prefWidth="260"/>
-                <TableColumn fx:id="roomItemQuantityColumn" text="Quantidade" prefWidth="120"/>
-            </columns>
-            <placeholder>
-                <Label text="Não há itens no quarto."/>
-            </placeholder>
-        </TableView>
-        <HBox spacing="12">
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label text="Item" labelFor="$itemBox"/>
-                <ComboBox fx:id="itemBox" maxWidth="Infinity"/>
-            </VBox>
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label text="Quantidade" labelFor="$itemQuantityField"/>
-                <TextField fx:id="itemQuantityField" maxWidth="Infinity"/>
-            </VBox>
-        </HBox>
-        <HBox spacing="12">
-            <Button text="Guardar item" onAction="#onConfigureRoomItemClicked" styleClass="action-button, save-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Button text="Remover item" onAction="#onRemoveRoomItemClicked" styleClass="action-button, danger-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-        </HBox>
+            <HBox spacing="10">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Piso" labelFor="$floorBox"/>
+                    <ComboBox fx:id="floorBox" maxWidth="Infinity"/>
+                </VBox>
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Tipo de quarto" labelFor="$roomTypeBox"/>
+                    <ComboBox fx:id="roomTypeBox" maxWidth="Infinity"/>
+                </VBox>
+            </HBox>
+            <HBox spacing="10">
+                <Button text="Registar quarto" onAction="#onSaveRoomClicked" styleClass="action-button, save-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                <Button text="Guardar alterações" onAction="#onSaveRoomChangesClicked" styleClass="action-button, edit-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            </HBox>
+            <HBox spacing="10">
+                <Button text="Remover quarto" onAction="#onRemoveRoomClicked" styleClass="action-button, danger-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                <Button text="Limpar" onAction="#onClearClicked" styleClass="action-button, clear-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            </HBox>
+        </VBox>
+
+        <VBox spacing="10" styleClass="card" VBox.vgrow="ALWAYS">
+            <Label text="Itens do quarto" styleClass="section-title"/>
+            <Label text="Itens do quarto escolhido na tabela." wrapText="true" styleClass="hint"/>
+            <TableView styleClass="data-table" fx:id="roomItemTable" prefHeight="140" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="roomItemNameColumn" text="Item" prefWidth="230"/>
+                    <TableColumn fx:id="roomItemQuantityColumn" text="Quantidade" prefWidth="110" styleClass="number-column"/>
+                </columns>
+                <placeholder>
+                    <Label text="Não há itens no quarto."/>
+                </placeholder>
+            </TableView>
+            <HBox spacing="10">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Item" labelFor="$itemBox"/>
+                    <ComboBox fx:id="itemBox" maxWidth="Infinity"/>
+                </VBox>
+                <VBox spacing="4" prefWidth="110">
+                    <Label text="Quantidade" labelFor="$itemQuantityField"/>
+                    <TextField fx:id="itemQuantityField" maxWidth="Infinity"/>
+                </VBox>
+            </HBox>
+            <HBox spacing="10">
+                <Button text="Guardar item" onAction="#onConfigureRoomItemClicked" styleClass="action-button, save-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                <Button text="Remover item" onAction="#onRemoveRoomItemClicked" styleClass="action-button, danger-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+            </HBox>
+        </VBox>
     </VBox>
-    <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
-</VBox>
+</HBox>
