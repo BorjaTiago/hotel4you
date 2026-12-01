@@ -91,7 +91,9 @@ docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MySt
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v17-alter-access-cards-access-code.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v18-create-reservation-services.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v19-create-feedback.sql
-docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v20-create-stock-imports.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v20-create-reservation-extras.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v21-alter-reservation-services-included.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v22-create-stock-imports.sql
 ```
 
 Without Docker (`sqlcmd` comes with SQL Server, or open the files in SQL Server Management Studio and run them):
@@ -116,7 +118,9 @@ sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v16-crea
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v17-alter-access-cards-access-code.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v18-create-reservation-services.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v19-create-feedback.sql
-sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v20-create-stock-imports.sql
+sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v20-create-reservation-extras.sql
+sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v21-alter-reservation-services-included.sql
+sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v22-create-stock-imports.sql
 ```
 
 `v10-alter-customers.sql` from H4Y-52 adds the full client data (document type, birth date, phone, nationality, email, NIF; Q-54). Run it once, after v8. It stops with an error if the `customers` table has rows or if it already ran.
@@ -132,7 +136,9 @@ sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v20-crea
 `v18-create-reservation-services.sql` from H4Y-110 creates the `reservation_services` table. A room service request (food, drink, laundry) is one row, with the request time in `used_at` (RF-15, Q-33). It needs v9 and v14 (`extra_prices`). Without it, the room service save fails. You can run it again: it skips what already exists.
 `v19-create-feedback.sql` from H4Y-111 creates the `feedback` table for the client suggestions and complaints (RF-27, Q-18). Run it after v8. You can run it again: it skips what already exists. Without it, the save on the screen "Sugestões e reclamações" fails.
 
-`v20-create-stock-imports.sql` from H4Y-125 creates the `stock_imports` table and adds `import_id` to `stock_movements`, for the supplier file import (RF-28). Run it after v2 and v12. You can run it again: it skips what already exists. Without it, the supplier file import fails. The XML and JSON formats are in `docs/stock-file-format.md`.
+Run `v20-create-reservation-extras.sql` to save room extras with their agreed price (H4Y-107). In **Reservas**, select a reservation and open **Extras da reserva**. Run `v21-alter-reservation-services-included.sql` after v18 to include paid services in the reservation (H4Y-108). Open **Preço da reserva** from the main menu to see the breakdown and total (H4Y-130).
+
+`v22-create-stock-imports.sql` from H4Y-125 creates the `stock_imports` table and adds `import_id` to `stock_movements`, for the supplier file import (RF-28). Run it after v2 and v12. You can run it again: it skips what already exists. Without it, the supplier file import fails. The XML and JSON formats are in `docs/stock-file-format.md`.
 
 `v5-create-room-types.sql` from H4Y-26 creates `individual`, `duplo` and `familiar`. Run it before `v6-create-rooms.sql`. The manager then uses "Quartos" to register rooms. The separate "Preços" screen sets base prices. No room registration requires a base price to be set.
 
@@ -214,6 +220,8 @@ The overlap rule excludes the departure date and ignores cancelled reservations.
 
 More details and the build tool versions: [docs/setup.md](docs/setup.md).
 
+To run `JdbcReservationPaidServicesIntegrationTest`, use a disposable SQL Server database whose name starts with `hotel4you_test_`. Apply the database scripts through v21 and include the local test users from v3. Set `H4Y_TEST_SQL_URL`, `H4Y_TEST_SQL_USER` and `H4Y_TEST_SQL_PASSWORD`, then run `./mvnw -Dtest=JdbcReservationPaidServicesIntegrationTest test`. The regular test run skips this test when the connection URL is absent.
+
 ## Documentation
 
 ### Requirements
@@ -250,4 +258,4 @@ More details and the build tool versions: [docs/setup.md](docs/setup.md).
 - [setup.md](docs/setup.md): setup and build
 - [libraries.md](docs/libraries.md): external libraries
 
-Created by: BorjaTiago. Updated by: antonioprmartinho. AI use: Claude Code (claude-opus-5-5), 2026-10-23; H4Y-25 review corrections, OpenAI Codex (gpt-6.1-sol), 2026-10-29; statement room constants review, OpenAI Codex (gpt-6.1-sol), 2026-10-29; H4Y-25 entity and room type integration review, OpenAI Codex (gpt-6.1-sol), 2026-10-30; H4Y-52 client registration by main session, Claude Code (claude-opus-5-5), 2026-11-01; room-availability-implementation, OpenAI Codex (gpt-6.1-sol), 2026-11-03; H4Y-72 Sprint 04 scope alignment, OpenAI Codex (gpt-6.1-sol), 2026-11-03; merge with main after H4Y-72 by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-73 merge with main after H4Y-52 by Claude Code (claude-opus-5-5), 2026-11-06. H4Y-90 stock entry by Claude Code (claude-opus-5-5), 2026-11-16; H4Y-91 room items database, Claude Code (claude-sonnet-5-5), 2026-11-17; H4Y-91 merge of main by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 restaurant and pool in a reservation, Claude Code (claude-opus-5-5), 2026-11-18; merge with main for H4Y-92 by Claude Code (claude-opus-5-5), 2026-11-20; merge with main after H4Y-91 by Claude Code (claude-opus-5-5), 2026-11-20; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-110 room service request by Claude Code (claude-opus-5-5), 2026-11-24; merge with main after H4Y-106 by Claude Code (claude-opus-5-5), 2026-11-25; PR #88 merge-conflict resolution, Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 suggestion and complaint by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 merge of main by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-179 prod database on SQL Server 2016 by Claude Code (claude-opus-5-5), 2026-11-29. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: antonioprmartinho. AI use: Claude Code (claude-opus-5-5), 2026-10-23; H4Y-25 review corrections, OpenAI Codex (gpt-6.1-sol), 2026-10-29; statement room constants review, OpenAI Codex (gpt-6.1-sol), 2026-10-29; H4Y-25 entity and room type integration review, OpenAI Codex (gpt-6.1-sol), 2026-10-30; H4Y-52 client registration by main session, Claude Code (claude-opus-5-5), 2026-11-01; room-availability-implementation, OpenAI Codex (gpt-6.1-sol), 2026-11-03; H4Y-72 Sprint 04 scope alignment, OpenAI Codex (gpt-6.1-sol), 2026-11-03; merge with main after H4Y-72 by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-73 merge with main after H4Y-52 by Claude Code (claude-opus-5-5), 2026-11-06. H4Y-90 stock entry by Claude Code (claude-opus-5-5), 2026-11-16; H4Y-91 room items database, Claude Code (claude-sonnet-5-5), 2026-11-17; H4Y-91 merge of main by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 restaurant and pool in a reservation, Claude Code (claude-opus-5-5), 2026-11-18; merge with main for H4Y-92 by Claude Code (claude-opus-5-5), 2026-11-20; merge with main after H4Y-91 by Claude Code (claude-opus-5-5), 2026-11-20; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-110 room service request by Claude Code (claude-opus-5-5), 2026-11-24; merge with main after H4Y-106 by Claude Code (claude-opus-5-5), 2026-11-25; PR #88 merge-conflict resolution, Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 suggestion and complaint by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 merge of main by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-179 prod database on SQL Server 2016 by Claude Code (claude-opus-5-5), 2026-11-29; PR #97 merge of main (v20 and v21 from main, stock import moved to v22), Claude Code (claude-opus-5-5), 2026-12-01. Reviewed by: pending.

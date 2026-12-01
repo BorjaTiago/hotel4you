@@ -1,4 +1,4 @@
--- v20: create the stock_imports table for the supplier file imports (H4Y-125, RF-28, Q-10).
+-- v22: create the stock_imports table for the supplier file imports (H4Y-125, RF-28, Q-10).
 -- One row is one load of a supplier file (XML or JSON). stock_movements.import_id links each
 -- entry of the file to its load, so the import report is the import row with its movements.
 -- Run after v2 (users) and v12 (stock_movements). Do not change v12.
@@ -8,7 +8,7 @@
 USE hotel4you;
 
 IF OBJECT_ID('stock_movements', 'U') IS NULL
-    THROW 50200, 'v20: the stock_movements table does not exist. Run v12 first.', 1;
+    THROW 50200, 'v22: the stock_movements table does not exist. Run v12 first.', 1;
 GO
 
 -- Table: stock_imports

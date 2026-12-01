@@ -56,7 +56,7 @@ The extension of the file name gives the format: `.xml` or `.json`, case is not 
 
 - An item that is not in the catalogue is created with the unit of the file and stock 0, then the quantity is added (Q-10, PR #20 decision).
 - One bad item refuses the whole file. The stock does not change.
-- A valid file saves, in one transaction, one `stock_imports` row, any new items, one `in` movement per item with the same date and time, and the new stock (`database/v20-create-stock-imports.sql`). A failed save changes nothing.
+- A valid file saves, in one transaction, one `stock_imports` row, any new items, one `in` movement per item with the same date and time, and the new stock (`database/v22-create-stock-imports.sql`). A failed save changes nothing.
 - The import report is the import with its movements: supplier, time, format, user, items and quantities.
 
 Created by: antonioprmartinho. Updated by: antonioprmartinho. AI use: H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27. Reviewed by: pending.

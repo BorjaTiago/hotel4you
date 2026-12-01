@@ -9,10 +9,10 @@ import java.util.Locale;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** Checks the text of the SQL script v20 that creates the supplier file imports. */
+/** Checks the text of the SQL script v22 that creates the supplier file imports. */
 class StockImportScriptTest {
 
-    private static final Path SCRIPT = Path.of("database", "v20-create-stock-imports.sql");
+    private static final Path SCRIPT = Path.of("database", "v22-create-stock-imports.sql");
 
     private static String script() throws IOException {
         return Files.readString(SCRIPT).toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");

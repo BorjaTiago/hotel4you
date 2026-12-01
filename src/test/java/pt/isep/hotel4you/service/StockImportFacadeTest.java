@@ -47,7 +47,7 @@ class StockImportFacadeTest {
     void setUp() {
         repository = new InMemoryItemRepository();
         facade = new HotelFacade(null, null, null, null, new StockService(repository), null, null,
-                null, null, null, null, null);
+                null, null, null, null, null, null, null, null);
         towel = repository.save(new StockItem(null, "Toalha", "unidade", 10));
     }
 
