@@ -9,6 +9,8 @@
     <!-- Top: welcome text and logout -->
     <top>
         <HBox spacing="10" alignment="CENTER_RIGHT" styleClass="top-bar">
+            <Label text="Hotel4You" styleClass="brand"/>
+            <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="welcomeLabel"/>
             <Button styleClass="secondary-button" text="Terminar sessão" onAction="#onLogoutClicked"/>
         </HBox>

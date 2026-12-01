@@ -9,7 +9,7 @@
     <Label text="Registe um pedido de comida, bebida ou lavandaria para um quarto com check-in."
            wrapText="true"/>
     <Label fx:id="roomLabel" text="Número do quarto"/>
-    <TextField fx:id="roomField" promptText="Ex.: 202" maxWidth="Infinity"/>
+    <ComboBox fx:id="roomBox" editable="true" promptText="Escolha ou escreva o quarto (ex.: 202)" maxWidth="Infinity"/>
     <Label fx:id="typeLabel" text="Tipo de serviço"/>
     <ComboBox fx:id="typeBox" promptText="Escolha o tipo de serviço" maxWidth="Infinity"/>
     <Button text="Registar pedido" onAction="#onRegisterClicked"

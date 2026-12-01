@@ -105,7 +105,7 @@ public class FloorController {
             floorList.getItems().setAll(facade.listFloors(HotelApp.currentUser));
             zoneFloorBox.getItems().setAll(floorList.getItems());
         } catch (RuntimeException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         }
     }
 
@@ -139,10 +139,10 @@ public class FloorController {
 
     @FXML
     private void onCreateLocationClicked() {
-        messageLabel.setText("");
+        showMessage("", false);
         Floor floor = zoneFloorBox.getValue();
         if (floor == null) {
-            messageLabel.setText("Escolha o piso da zona.");
+            showMessage("Escolha o piso da zona.", false);
             return;
         }
         try {
@@ -150,16 +150,16 @@ public class FloorController {
                     reservationBox.isSelected(), HotelApp.currentUser);
             finishAction(floor.number(), "Zona criada.");
         } catch (RuntimeException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         }
     }
 
     @FXML
     private void onSaveLocationClicked() {
-        messageLabel.setText("");
+        showMessage("", false);
         Floor floor = zoneFloorBox.getValue();
         if (selectedZoneId == null || floor == null) {
-            messageLabel.setText("Escolha uma zona na tabela e o piso.");
+            showMessage("Escolha uma zona na tabela e o piso.", false);
             return;
         }
         Alert question = new Alert(Alert.AlertType.CONFIRMATION,
@@ -172,17 +172,17 @@ public class FloorController {
                     guestCardBox.isSelected(), reservationBox.isSelected(), HotelApp.currentUser);
             finishAction(floor.number(), "Zona guardada.");
         } catch (RuntimeException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         }
     }
 
     @FXML
     private void onRemoveLocationClicked() {
-        messageLabel.setText("");
+        showMessage("", false);
         Location zone = locationTable.getSelectionModel().getSelectedItem();
         Floor floor = floorList.getSelectionModel().getSelectedItem();
         if (zone == null || floor == null) {
-            messageLabel.setText("Escolha uma zona na tabela.");
+            showMessage("Escolha uma zona na tabela.", false);
             return;
         }
         Alert question = new Alert(Alert.AlertType.CONFIRMATION, "Remover a zona " + zone.getName() + "?",
@@ -194,14 +194,14 @@ public class FloorController {
             facade.removeLocation(zone.getId(), HotelApp.currentUser);
             finishAction(floor.number(), "Zona removida.");
         } catch (RuntimeException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         }
     }
 
     private void finishAction(int floorNumber, String message) {
         reloadAndSelect(floorNumber);
         clearForm();
-        messageLabel.setText(message);
+        showMessage(message, true);
     }
 
     private void clearForm() {
@@ -222,12 +222,12 @@ public class FloorController {
 
     @FXML
     private void onSearchClicked() {
-        messageLabel.setText("");
+        showMessage("", false);
         int number;
         try {
             number = Integer.parseInt(numberField.getText().trim());
         } catch (NumberFormatException e) {
-            messageLabel.setText("Escreva um número de piso.");
+            showMessage("Escreva um número de piso.", false);
             return;
         }
         try {
@@ -237,11 +237,16 @@ public class FloorController {
                     .findFirst()
                     .ifPresent(item -> floorList.getSelectionModel().select(item));
         } catch (RuntimeException e) {
-            messageLabel.setText(e.getMessage());
+            showMessage(e.getMessage(), false);
         }
     }
 
     private static String yesNo(boolean value) {
         return value ? "Sim" : "Não";
+    }
+
+    private void showMessage(String message, boolean success) {
+        messageLabel.setText(message);
+        MessageStyle.markSuccess(messageLabel.getStyleClass(), success);
     }
 }
