@@ -1,0 +1,52 @@
+package pt.isep.hotel4you.gui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import pt.isep.hotel4you.domain.Manager;
+import pt.isep.hotel4you.domain.MovementType;
+import pt.isep.hotel4you.domain.StockFileFormat;
+import pt.isep.hotel4you.domain.StockImport;
+import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.User;
+
+/** Tests the texts of the screen with the import reports (H4Y-129). */
+class StockImportReportControllerTest {
+
+    private static final User MANAGER = new Manager(1L, "Rui Costa", "rui", "hash");
+    private static final LocalDateTime LOADED_AT = LocalDateTime.of(2026, 11, 27, 9, 5);
+
+    private static StockImport delivery(String... items) {
+        List<StockMovement> entries = java.util.Arrays.stream(items)
+                .map(name -> new StockMovement(new StockItem(1L, name, "unidade", 5),
+                        MovementType.ENTRY, 5, null, LOADED_AT, MANAGER))
+                .toList();
+        return new StockImport(3L, "Têxteis do Norte", LOADED_AT, StockFileFormat.XML, MANAGER,
+                entries);
+    }
+
+    @Test
+    @Tag("H4Y-129-AC-4")
+    void onDateTimeText_showDayAndTime_whenImportHasTime() {
+        assertEquals("27/11/2026 09:05", StockImportReportController.dateTimeText(LOADED_AT));
+    }
+
+    @Test
+    @Tag("H4Y-129-AC-1")
+    @Tag("H4Y-129-AC-2")
+    void onSummaryText_showImportedCountAndNoRejected_whenImportIsChosen() {
+        assertEquals("Têxteis do Norte, 27/11/2026 09:05, ficheiro XML, carregado por Rui Costa. "
+                        + "Itens importados: 3. Não há itens rejeitados.",
+                StockImportReportController.summaryText(delivery("Toalha", "Lençol", "Almofada")));
+    }
+
+    @Test
+    @Tag("H4Y-129-AC-4")
+    void onSummaryText_askToChoose_whenNoImportIsChosen() {
+        assertEquals("Escolha uma importação na lista.", StockImportReportController.summaryText(null));
+    }
+}

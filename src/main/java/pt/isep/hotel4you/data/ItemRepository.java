@@ -2,6 +2,7 @@ package pt.isep.hotel4you.data;
 
 import java.util.List;
 import java.util.Optional;
+import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
 
@@ -69,4 +70,28 @@ public interface ItemRepository {
      * @throws IllegalStateException if the database is not available
      */
     boolean addMovement(StockMovement movement);
+
+    /**
+     * Saves the load of a supplier file. For each movement it finds the item by name (case is
+     * not important); a missing item is created with the unit of the movement and stock 0.
+     * Then it adds the quantity to the stock and saves an entry movement linked to the import.
+     * The import, the new items, the movements and the stock are saved together, or none is
+     * saved (RF-28, Q-10).
+     *
+     * @param stockImport the import, with the supplier, the time, the format, the user and one
+     *        entry movement per file item; the ids of the import and of the items are ignored
+     * @return the saved import with its id; each movement has the saved item with its stock
+     *         after the import
+     * @throws IllegalStateException if the database is not available; nothing is saved
+     */
+    StockImport saveImport(StockImport stockImport);
+
+    /**
+     * Lists all supplier file loads, the newest first, each with its entry movements in the
+     * order of the file.
+     *
+     * @return the imports; the items have their stock of now
+     * @throws IllegalStateException if the database is not available
+     */
+    List<StockImport> findImports();
 }

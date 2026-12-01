@@ -33,6 +33,10 @@
                     maxWidth="Infinity" visible="false"/>
             <Button styleClass="navigation-button" fx:id="stockButton" text="Stock" onAction="#onStockClicked"
                     maxWidth="Infinity" visible="false"/>
+            <Button styleClass="navigation-button" fx:id="stockImportButton" text="Importar stock" onAction="#onStockImportClicked"
+                    maxWidth="Infinity" visible="false"/>
+            <Button styleClass="navigation-button" fx:id="stockImportReportsButton" text="Relatórios de importação"
+                    onAction="#onStockImportReportsClicked" maxWidth="Infinity" visible="false"/>
             <Button styleClass="navigation-button" fx:id="masterCardsButton" text="Cartões mestre" onAction="#onMasterCardsClicked"
                     maxWidth="Infinity" visible="false"/>
             <Button styleClass="navigation-button" fx:id="cardPlacesButton" text="Locais de um cartão" onAction="#onCardPlacesClicked"
