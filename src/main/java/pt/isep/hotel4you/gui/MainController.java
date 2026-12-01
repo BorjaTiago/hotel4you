@@ -144,8 +144,7 @@ public class MainController {
 
     @FXML
     private void onReservationPriceClicked() {
-        Parent screen = new ScreenLoader(facade).load("reservation-price.fxml");
-        contentPane.getChildren().setAll(screen);
+        openScreen("reservation-price.fxml", reservationPriceButton);
     }
 
     @FXML
@@ -192,7 +191,7 @@ public class MainController {
     private void openScreen(String fxmlName, Button menuButton) {
         contentPane.getChildren().setAll(new ScreenLoader(facade).load(fxmlName));
         for (Button button : List.of(staffButton, floorsButton, roomsButton, reservationsListButton,
-                pricesButton, extraPricesButton, stockButton, masterCardsButton, cardPlacesButton,
+                pricesButton, reservationPriceButton, extraPricesButton, stockButton, masterCardsButton, cardPlacesButton,
                 roomPassesButton, roomServiceButton, feedbackButton)) {
             markSelected(button.getStyleClass(), button == menuButton);
         }

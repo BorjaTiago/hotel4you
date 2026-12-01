@@ -96,10 +96,7 @@ public class RoomServiceController {
 
     private void showMessage(String text, boolean success) {
         messageLabel.setText(text);
-        messageLabel.getStyleClass().remove("message-success");
-        if (success) {
-            messageLabel.getStyleClass().add("message-success");
-        }
+        MessageStyle.markSuccess(messageLabel.getStyleClass(), success);
     }
 
     /**
