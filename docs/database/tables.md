@@ -268,28 +268,35 @@ Reservation 1: 3 nights x 90.00 = 270.00, plus services (sea view 15.00 and spa 
 
 Ids above show a fresh catalogue. Code uses saved identifiers and does not assume fixed ids.
 
+### reservation_extras
+
+SQL v20 stores each room extra at the agreed nightly price. The key combines the reservation and the catalogue entry. Selecting a new view replaces the old view in the same transaction.
+
 ### reservation_services
+
 **What:** The services of one reservation: included, used, or requested to the room.
 **Why:** The final bill needs them.
 **Why this way:**
-- One row for each use. There is no `quantity`. For 3 drinks, the backend adds 3 rows.
-- `unit_price` is copied, so old bills do not change. It can be NULL when the service has no price.
-- `used_at = NULL` means included but not used yet.
+- The table stores one row per included service or room service request. Three separate drink requests give three rows.
+- The table copies the agreed price in `unit_price`. A room service request can have no price.
+- `used_at = NULL` marks a paid service included in the nightly price.
 - A room service request (food, drink, laundry) is a row here. `used_at` is the time of the request (Q-33). `database/v18-create-reservation-services.sql` creates the table (H4Y-110). The save adds the row only when the room has a reservation with check-in.
-- The view of the room is a row here too (sea view or mountain view). One per reservation.
+- Room views are saved in `reservation_extras`.
 - All FKs are `NO ACTION` (Q-36). To delete a reservation, the backend deletes these rows first, in the same transaction (RF-22).
+
+SQL v21 requires a saved price for an included service and allows one included row per reservation and catalogue entry. Each included service adds its price for every night (Q-11, team decision). A room service request keeps its own time in `used_at` and stays outside the nightly price.
 
 **Other option:** `quantity` in one row, and `ON DELETE CASCADE`. We did not. One row per use keeps each request time. No CASCADE means the database never deletes data by itself.
 
 | id | reservation_id | extra_price_id | unit_price | used_at |
 |---|---|---|---|---|
 | 1 | 1 | 8 | 40.00 | NULL |
-| 2 | 1 | 1 | 15.00 | NULL |
+| 2 | 1 | 5 | 20.00 | NULL |
 | 3 | 2 | 3 | 4.50 | 2026-10-11 21:00 |
 | 4 | 2 | 3 | 4.50 | 2026-10-11 21:40 |
 | 5 | 2 | 3 | 4.50 | 2026-10-11 22:15 |
 
-Reservation 2: 3 x 4.50 = 13.50.
+Reservation 2 has three room service requests at 4.50 each. These requests stay outside the nightly price.
 
 ---
 
@@ -386,4 +393,4 @@ Piscinas privadas, Spa and Salas de conferências. All seed prices are null.
 The sample prices above explain the data; the migration does not set them.
 The reservation_services link is a future design and is not created by v14.
 
-Created by: BorjaTiago. Updated by: lukassperandio. AI use: main session, Claude Code (claude-opus-5-5), 2026-10-17; doc-updater, Claude Code (claude-sonnet-5-5), 2026-10-17; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; merge-conflict resolution by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-28 floors view by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; PR-32 seed rows by pr-fixer, Claude Code (claude-opus-5-5), 2026-10-27; H4Y-26 room type name alignment, OpenAI Codex (gpt-6.1-sol), 2026-10-30. H4Y-26 base price by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-25 room type integration, OpenAI Codex (gpt-6.1-sol), 2026-10-30; review fixes by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; H4Y-91 room items docs, Claude Code (claude-haiku-5-5), 2026-11-17; H4Y-91 merge of main by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 restaurant and pool in a reservation, Claude Code (claude-opus-5-5), 2026-11-18; merge with main for H4Y-92 by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 zone id after review by Claude Code (claude-opus-5-5), 2026-11-20; merge with main after H4Y-91 by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 review by antonioprmartinho by Claude Code (claude-opus-5-5), 2026-11-20; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-132 access code column by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-110 room service request by Claude Code (claude-opus-5-5), 2026-11-24; merge with main after H4Y-106 by Claude Code (claude-opus-5-5), 2026-11-25; PR #88 merge-conflict resolution, Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 suggestion and complaint by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 merge of main by Claude Code (claude-opus-5-5), 2026-11-27. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: pedrocostaisep. AI use: main session, Claude Code (claude-opus-5-5), 2026-10-17; doc-updater, Claude Code (claude-sonnet-5-5), 2026-10-17; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; merge-conflict resolution by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-28 floors view by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; PR-32 seed rows by pr-fixer, Claude Code (claude-opus-5-5), 2026-10-27; H4Y-26 room type name alignment, OpenAI Codex (gpt-6.1-sol), 2026-10-30. H4Y-26 base price by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-25 room type integration, OpenAI Codex (gpt-6.1-sol), 2026-10-30; review fixes by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; H4Y-91 room items docs, Claude Code (claude-haiku-5-5), 2026-11-17; H4Y-91 merge of main by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 restaurant and pool in a reservation, Claude Code (claude-opus-5-5), 2026-11-18; merge with main for H4Y-92 by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 zone id after review by Claude Code (claude-opus-5-5), 2026-11-20; merge with main after H4Y-91 by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 review by antonioprmartinho by Claude Code (claude-opus-5-5), 2026-11-20; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-132 access code column by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-110 room service request by Claude Code (claude-opus-5-5), 2026-11-24; merge with main after H4Y-106 by Claude Code (claude-opus-5-5), 2026-11-25; PR #88 merge-conflict resolution, Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 suggestion and complaint by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 merge of main by Claude Code (claude-opus-5-5), 2026-11-27. Reviewed by: pending.

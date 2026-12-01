@@ -1,0 +1,119 @@
+package pt.isep.hotel4you.data;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import pt.isep.hotel4you.config.AppConfig;
+import pt.isep.hotel4you.domain.ExtraService;
+import pt.isep.hotel4you.domain.ExtraType;
+import pt.isep.hotel4you.domain.ReservationExtra;
+
+/** Uses a migrated, disposable SQL Server database to check the paid service queries. */
+@EnabledIfEnvironmentVariable(named = "H4Y_TEST_SQL_URL", matches = ".+")
+class JdbcReservationPaidServicesIntegrationTest {
+    private final Database database = new Database(new AppConfig(
+            System.getenv("H4Y_TEST_SQL_URL"), System.getenv("H4Y_TEST_SQL_USER"),
+            System.getenv("H4Y_TEST_SQL_PASSWORD")));
+    private final JdbcReservationExtrasRepository repository = new JdbcReservationExtrasRepository(database);
+
+    @Test
+    @Tag("H4Y-108-AC-1")
+    @Tag("H4Y-108-AC-2")
+    void onEditPaidServices_keepTimedRequests_whenTheSameCatalogueEntryIsIncluded() throws SQLException {
+        try (Connection connection = database.connect()) {
+            Fixture fixture = seed(connection);
+            try {
+                long reservationId = fixture.reservationId();
+                long spaId = fixture.spaId();
+                var spa = new ExtraService(spaId, "Spa", ExtraType.PAID_SERVICE, new BigDecimal("40.00"));
+
+                assertTrue(repository.findByReservation(reservationId, ExtraType.PAID_SERVICE).isEmpty());
+                assertTrue(repository.add(reservationId, spa, null));
+                assertEquals(List.of(new ReservationExtra(spaId, "Spa", new BigDecimal("40.00"))),
+                        repository.findByReservation(reservationId, ExtraType.PAID_SERVICE));
+                assertTrue(repository.remove(reservationId, spaId, ExtraType.PAID_SERVICE));
+                assertTrue(repository.findByReservation(reservationId, ExtraType.PAID_SERVICE).isEmpty());
+                assertEquals(1L, number(connection, """
+                        SELECT COUNT(*) FROM reservation_services
+                        WHERE reservation_id = ? AND extra_price_id = ? AND used_at IS NOT NULL
+                        """, reservationId, spaId));
+            } finally {
+                deleteFixture(connection, fixture);
+            }
+        }
+    }
+
+    private static Fixture seed(Connection connection) throws SQLException {
+        try (var statement = connection.createStatement();
+                ResultSet rows = statement.executeQuery("SELECT DB_NAME()")) {
+            assertTrue(rows.next());
+            assertTrue(rows.getString(1).startsWith("hotel4you_test_"),
+                    "Use a disposable SQL Server database named hotel4you_test_*.");
+        }
+        long spaId = number(connection, "SELECT id FROM extra_prices WHERE name = 'Spa'");
+        connection.setAutoCommit(false);
+        try {
+            String document = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+            long clientId = number(connection, """
+                    INSERT INTO customers (name, document, document_type, birth_date, phone, nationality)
+                    OUTPUT INSERTED.id VALUES ('Paid service test', ?, 'OTHER', '1990-01-01', '912345678', 'PT')
+                    """, document);
+            long roomId = number(connection, """
+                    INSERT INTO rooms (number, floor_id, room_type_id) OUTPUT INSERTED.id
+                    SELECT 32000, f.id, t.id FROM floors f CROSS JOIN room_types t
+                    WHERE f.number = 2 AND t.name = 'duplo'
+                    """);
+            long reservationId = number(connection, """
+                    INSERT INTO reservations (customer_id, room_id, start_date, end_date, created_by_user_id)
+                    OUTPUT INSERTED.id SELECT ?, ?, '2026-12-01', '2026-12-04', id
+                    FROM users WHERE username = 'rececionista'
+                    """, clientId, roomId);
+            update(connection, """
+                    INSERT INTO reservation_services (reservation_id, extra_price_id, unit_price, used_at)
+                    VALUES (?, ?, 10.00, SYSDATETIME())
+                    """, reservationId, spaId);
+            connection.commit();
+            return new Fixture(reservationId, spaId, clientId, roomId);
+        } catch (SQLException | RuntimeException error) {
+            connection.rollback();
+            throw error;
+        } finally {
+            connection.setAutoCommit(true);
+        }
+    }
+
+    private static void deleteFixture(Connection connection, Fixture fixture) throws SQLException {
+        update(connection, "DELETE FROM reservation_services WHERE reservation_id = ?", fixture.reservationId());
+        update(connection, "DELETE FROM reservations WHERE id = ?", fixture.reservationId());
+        update(connection, "DELETE FROM rooms WHERE id = ?", fixture.roomId());
+        update(connection, "DELETE FROM customers WHERE id = ?", fixture.clientId());
+    }
+
+    private static long number(Connection connection, String sql, Object... values) throws SQLException {
+        try (var statement = Database.prepare(connection, sql, values);
+                ResultSet rows = statement.executeQuery()) {
+            if (!rows.next()) {
+                throw new SQLException("Missing SQL test fixture.");
+            }
+            return rows.getLong(1);
+        }
+    }
+
+    private static void update(Connection connection, String sql, Object... values) throws SQLException {
+        try (var statement = Database.prepare(connection, sql, values)) {
+            statement.executeUpdate();
+        }
+    }
+
+    private record Fixture(long reservationId, long spaId, long clientId, long roomId) {
+    }
+}
