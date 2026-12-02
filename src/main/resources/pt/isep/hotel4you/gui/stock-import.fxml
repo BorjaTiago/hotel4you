@@ -22,7 +22,7 @@
         <columns>
             <TableColumn fx:id="nameColumn" text="Item" prefWidth="180"/>
             <TableColumn fx:id="unitColumn" text="Unidade" prefWidth="120"/>
-            <TableColumn fx:id="quantityColumn" text="Quantidade" prefWidth="110"/>
+            <TableColumn fx:id="quantityColumn" text="Quantidade" prefWidth="110" styleClass="number-column"/>
             <TableColumn fx:id="stockColumn" text="Stock atual" prefWidth="110"/>
         </columns>
         <placeholder>
