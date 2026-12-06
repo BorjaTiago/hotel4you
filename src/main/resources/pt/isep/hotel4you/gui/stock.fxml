@@ -21,8 +21,10 @@
         </TableView>
     </VBox>
 
-    <!-- Right: two separate parts, one for the item and one for a movement -->
-    <VBox spacing="16" prefWidth="420" minWidth="380">
+    <!-- Right: two separate parts, one for the item and one for a movement.
+         The scroll keeps "Registar movimento" reachable in a small window (1024 x 576). -->
+    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefWidth="420" minWidth="380" styleClass="side-scroll">
+    <VBox spacing="16">
         <VBox spacing="10" styleClass="card">
             <Label text="Dados do item" styleClass="section-title"/>
             <Label text="Escolha um item na tabela para o editar, ou escreva os dados de um item novo."
@@ -75,4 +77,5 @@
 
         <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
     </VBox>
+    </ScrollPane>
 </HBox>

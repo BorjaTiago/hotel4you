@@ -448,3 +448,10 @@
 .card-places-scroll, .card-places-scroll > .viewport {
     -fx-background-color: transparent;
 }
+
+/* The right side of a screen scrolls when the window is small. No border, no gray background. */
+.side-scroll, .side-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
