@@ -126,6 +126,18 @@ class ScreenFlowTest {
         assertTrue(rooms.indexOf("text=\"Itens do quarto\"") > rooms.indexOf("text=\"Dados do quarto\""));
     }
 
+    @Test
+    @Tag("H4Y-187-AC-3")
+    void onOpenStockScreen_scrollToRegisterMovement_whenWindowIsSmall() throws Exception {
+        String stock = screen("stock.fxml");
+        int scroll = stock.indexOf("<ScrollPane");
+
+        assertTrue(scroll >= 0, "The right side of the stock screen has no scroll");
+        assertTrue(stock.substring(scroll, stock.indexOf(">", scroll)).contains("fitToWidth=\"true\""));
+        assertTrue(scroll < stock.indexOf("text=\"Dados do item\""));
+        assertTrue(stock.indexOf("text=\"Registar movimento\"") < stock.indexOf("</ScrollPane>"));
+    }
+
     private static boolean startsDisabled(String fxml, String action) {
         Matcher button = Pattern.compile("<Button[^>]*#" + action + "[^>]*>").matcher(fxml);
         return button.find() && button.group().contains("disable=\"true\"");
