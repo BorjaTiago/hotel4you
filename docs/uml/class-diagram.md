@@ -80,7 +80,11 @@ classDiagram
     class CardLoginController {
         +CardLoginController(facade: HotelFacade)
         -onLoginClicked() void
+        -onPasteClicked() void
         -onBackClicked() void
+        ~copyText(issued: IssuedCard)$ String
+        ~pasteText(text: String)$ String[]
+        ~addCopyButton(dialog: Alert, issued: IssuedCard)$ void
     }
     class MyCardController {
         +MyCardController(facade: HotelFacade)

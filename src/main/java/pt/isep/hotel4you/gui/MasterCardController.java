@@ -96,6 +96,7 @@ public class MasterCardController {
             showMessage(issuedMessage(issued.card()), true);
             Alert codeAlert = new Alert(Alert.AlertType.INFORMATION, issuedText(issued), ButtonType.OK);
             codeAlert.setHeaderText("Novo cartão mestre");
+            CardLoginController.addCopyButton(codeAlert, issued);
             codeAlert.showAndWait();
         } catch (RuntimeException error) {
             showMessage(error.getMessage(), false);

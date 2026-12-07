@@ -14,6 +14,8 @@
     <TextField fx:id="numberField"/>
     <Label text="Código" labelFor="$codeField" maxWidth="Infinity"/>
     <PasswordField fx:id="codeField"/>
+    <Button text="Colar dados copiados" onAction="#onPasteClicked"
+            maxWidth="Infinity" styleClass="secondary-button"/>
     <Button text="Entrar" onAction="#onLoginClicked" defaultButton="true"
             maxWidth="Infinity" styleClass="primary-button"/>
     <Button text="Voltar" onAction="#onBackClicked" cancelButton="true"
