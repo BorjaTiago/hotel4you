@@ -260,15 +260,16 @@ public class HotelFacade {
     }
 
     /**
-     * Lists all suggestions and complaints for the manager, the newest first.
+     * Lists the suggestions or the complaints for the manager, the newest first (H4Y-193).
      *
+     * @param type the feedback type of the page
      * @param actor the logged-in user
-     * @return the saved feedback, or an empty list
+     * @return the saved feedback of the type, or an empty list
      * @throws AccessDeniedException if the actor may not view feedback
      * @throws IllegalStateException if the database is not available
      */
-    public List<Feedback> listFeedback(User actor) {
-        return feedbackService.list(actor);
+    public List<Feedback> listFeedback(FeedbackType type, User actor) {
+        return feedbackService.list(type, actor);
     }
 
     /**

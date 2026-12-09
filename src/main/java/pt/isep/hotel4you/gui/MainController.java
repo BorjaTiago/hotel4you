@@ -71,7 +71,10 @@ public class MainController {
     private Button feedbackButton;
 
     @FXML
-    private Button feedbackListButton;
+    private Button suggestionsButton;
+
+    @FXML
+    private Button complaintsButton;
 
     @FXML
     private StackPane contentPane;
@@ -123,8 +126,10 @@ public class MainController {
         roomServiceButton.setVisible(facade.canUse(user, Permission.REGISTER_ROOM_SERVICE));
         feedbackButton.managedProperty().bind(feedbackButton.visibleProperty());
         feedbackButton.setVisible(facade.canUse(user, Permission.REGISTER_FEEDBACK));
-        feedbackListButton.managedProperty().bind(feedbackListButton.visibleProperty());
-        feedbackListButton.setVisible(facade.canUse(user, Permission.VIEW_FEEDBACK));
+        suggestionsButton.managedProperty().bind(suggestionsButton.visibleProperty());
+        suggestionsButton.setVisible(facade.canUse(user, Permission.VIEW_FEEDBACK));
+        complaintsButton.managedProperty().bind(complaintsButton.visibleProperty());
+        complaintsButton.setVisible(facade.canUse(user, Permission.VIEW_FEEDBACK));
         welcomeLabel.setText(
                 "Olá, " + user.getName() + " (" + user.getRole().displayName() + ")");
         if (facade.canUse(user, Permission.MANAGE_RESERVATIONS)) {
@@ -207,6 +212,16 @@ public class MainController {
         openScreen("feedback.fxml", feedbackButton);
     }
 
+    @FXML
+    private void onSuggestionsClicked() {
+        openScreen("suggestions.fxml", suggestionsButton);
+    }
+
+    @FXML
+    private void onComplaintsClicked() {
+        openScreen("complaints.fxml", complaintsButton);
+    }
+
     /**
      * Opens a screen in the centre and marks its menu button as the current one.
      *
@@ -218,7 +233,7 @@ public class MainController {
         for (Button button : List.of(staffButton, floorsButton, roomsButton, reservationsListButton,
                 pricesButton, reservationPriceButton, extraPricesButton, stockButton, stockImportButton,
                 stockImportReportsButton, masterCardsButton, cardPlacesButton, roomPassesButton, roomServiceButton,
-                feedbackButton)) {
+                feedbackButton, suggestionsButton, complaintsButton)) {
             markSelected(button.getStyleClass(), button == menuButton);
         }
     }
@@ -236,11 +251,6 @@ public class MainController {
         }
     }
 
-    @FXML
-    private void onFeedbackListClicked() {
-        Parent feedbackListScreen = new ScreenLoader(facade).load("feedback-list.fxml");
-        contentPane.getChildren().setAll(feedbackListScreen);
-    }
 
     @FXML
     private void onLogoutClicked() {

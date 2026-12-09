@@ -6,23 +6,27 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.VBox;
 import pt.isep.hotel4you.domain.Feedback;
+import pt.isep.hotel4you.domain.FeedbackType;
 import pt.isep.hotel4you.service.HotelFacade;
 
-/** Screen where the manager reads the suggestions and complaints of the clients (H4Y-131). */
+/**
+ * Screen where the manager reads the suggestions or the complaints of the clients (H4Y-131). The
+ * pages {@code suggestions.fxml} and {@code complaints.fxml} use it. Each page gives its type in the
+ * {@code userData} of its root, and only the complaints page has the reservation column (H4Y-193).
+ */
 public class FeedbackListController {
-    /** The text of the empty list. */
-    static final String EMPTY_TEXT = "Ainda não existem sugestões nem reclamações registadas.";
-
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final HotelFacade facade;
+    @FXML private VBox screenRoot;
     @FXML private Label listLabel;
     @FXML private TableView<Feedback> feedbackTable;
-    @FXML private TableColumn<Feedback, String> typeColumn;
     @FXML private TableColumn<Feedback, String> descriptionColumn;
     @FXML private TableColumn<Feedback, String> createdAtColumn;
     @FXML private TableColumn<Feedback, String> clientColumn;
+    @FXML private TableColumn<Feedback, String> reservationColumn;
     @FXML private Label messageLabel;
 
     /**
@@ -36,20 +40,34 @@ public class FeedbackListController {
 
     @FXML
     private void initialize() {
+        FeedbackType type = FeedbackType.valueOf((String) screenRoot.getUserData());
         listLabel.setLabelFor(feedbackTable);
-        feedbackTable.setPlaceholder(new Label(EMPTY_TEXT));
-        typeColumn.setCellValueFactory(
-                data -> new SimpleStringProperty(data.getValue().getType().displayName()));
+        feedbackTable.setPlaceholder(new Label(emptyText(type)));
         descriptionColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(data.getValue().getDescription()));
         createdAtColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(dateTimeText(data.getValue())));
         clientColumn.setCellValueFactory(data -> new SimpleStringProperty(clientText(data.getValue())));
+        if (reservationColumn != null) {
+            reservationColumn.setCellValueFactory(data -> new SimpleStringProperty(
+                    FeedbackController.reservationText(data.getValue().getReservation())));
+        }
         try {
-            feedbackTable.getItems().setAll(facade.listFeedback(HotelApp.currentUser));
+            feedbackTable.getItems().setAll(facade.listFeedback(type, HotelApp.currentUser));
         } catch (RuntimeException error) {
             messageLabel.setText(error.getMessage());
         }
+    }
+
+    /**
+     * Builds the text of an empty page.
+     *
+     * @param type the feedback type of the page
+     * @return for example "Ainda não existem reclamações registadas."
+     */
+    static String emptyText(FeedbackType type) {
+        return "Ainda não existem " + (type == FeedbackType.COMPLAINT ? "reclamações" : "sugestões")
+                + " registadas.";
     }
 
     /**

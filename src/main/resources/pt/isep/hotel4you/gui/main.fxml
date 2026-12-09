@@ -49,8 +49,10 @@
                     onAction="#onRoomServiceClicked" maxWidth="Infinity" visible="false"/>
             <Button styleClass="navigation-button" fx:id="feedbackButton" text="Sugestões e reclamações"
                     onAction="#onFeedbackClicked" maxWidth="Infinity" visible="false"/>
-            <Button styleClass="navigation-button" fx:id="feedbackListButton" text="Consultar sugestões"
-                    onAction="#onFeedbackListClicked" maxWidth="Infinity" visible="false"/>
+            <Button styleClass="navigation-button" fx:id="suggestionsButton" text="Ver sugestões"
+                    onAction="#onSuggestionsClicked" maxWidth="Infinity" visible="false"/>
+            <Button styleClass="navigation-button" fx:id="complaintsButton" text="Ver reclamações"
+                    onAction="#onComplaintsClicked" maxWidth="Infinity" visible="false"/>
         </VBox>
     </left>
 

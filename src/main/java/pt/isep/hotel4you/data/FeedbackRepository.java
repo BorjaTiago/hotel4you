@@ -23,10 +23,11 @@ public interface FeedbackRepository {
     Feedback save(Client client, ClientReservation reservation, FeedbackType type, String description);
 
     /**
-     * Reads all saved feedback, the newest first.
+     * Reads the saved feedback of one type, the newest first (H4Y-193).
      *
-     * @return the feedback with its client, or an empty list
+     * @param type the feedback type of the page
+     * @return the feedback with its client and reservation, or an empty list
      * @throws IllegalStateException if the database is not available
      */
-    List<Feedback> findAll();
+    List<Feedback> findByType(FeedbackType type);
 }
