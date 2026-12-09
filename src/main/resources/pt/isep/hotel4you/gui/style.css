@@ -140,6 +140,10 @@
     -fx-text-fill: #2e9e5b;
 }
 
+.message-info {
+    -fx-text-fill: #1f3a5f;
+}
+
 .text-field.field-error,
 .combo-box-base.field-error,
 .date-picker.field-error {

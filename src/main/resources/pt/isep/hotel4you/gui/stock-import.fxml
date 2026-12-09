@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox styleClass="app-view, screen" spacing="12" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="pt.isep.hotel4you.gui.StockImportController">
+
+    <Label text="Importar ficheiro de fornecedor (XML ou JSON)" styleClass="subtitle"/>
+    <Label fx:id="fileLabel" wrapText="true" maxWidth="Infinity"/>
+    <HBox spacing="12">
+        <Button text="Escolher ficheiro" onAction="#onChooseFileClicked" styleClass="action-button, edit-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+        <Button text="Ler ficheiro" onAction="#onImportClicked" styleClass="action-button, edit-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+    </HBox>
+    <HBox spacing="12">
+        <Button fx:id="confirmButton" text="Confirmar importação" onAction="#onConfirmClicked" styleClass="action-button, save-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+        <Button fx:id="cancelButton" text="Cancelar" onAction="#onCancelClicked" styleClass="action-button, clear-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+    </HBox>
+    <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
+    <Label text="Itens do ficheiro" styleClass="subtitle"/>
+    <TableView styleClass="data-table" fx:id="resultTable" accessibleText="Itens do ficheiro" VBox.vgrow="ALWAYS" prefWidth="500">
+        <columns>
+            <TableColumn fx:id="nameColumn" text="Item" prefWidth="180"/>
+            <TableColumn fx:id="unitColumn" text="Unidade" prefWidth="120"/>
+            <TableColumn fx:id="quantityColumn" text="Quantidade" prefWidth="110"/>
+            <TableColumn fx:id="stockColumn" text="Stock atual" prefWidth="110"/>
+        </columns>
+        <placeholder>
+            <Label text="Escolha um ficheiro e leia-o para ver os itens."/>
+        </placeholder>
+    </TableView>
+</VBox>
