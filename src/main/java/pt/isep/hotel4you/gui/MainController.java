@@ -50,6 +50,12 @@ public class MainController {
     private Button stockButton;
 
     @FXML
+    private Button stockImportButton;
+
+    @FXML
+    private Button stockImportReportsButton;
+
+    @FXML
     private Button masterCardsButton;
 
     @FXML
@@ -100,6 +106,10 @@ public class MainController {
         extraPricesButton.setVisible(facade.canUse(user, Permission.MANAGE_EXTRA_PRICES));
         stockButton.managedProperty().bind(stockButton.visibleProperty());
         stockButton.setVisible(facade.canUse(user, Permission.MANAGE_STOCK));
+        stockImportButton.managedProperty().bind(stockImportButton.visibleProperty());
+        stockImportButton.setVisible(facade.canUse(user, Permission.IMPORT_STOCK));
+        stockImportReportsButton.managedProperty().bind(stockImportReportsButton.visibleProperty());
+        stockImportReportsButton.setVisible(facade.canUse(user, Permission.IMPORT_STOCK));
         masterCardsButton.managedProperty().bind(masterCardsButton.visibleProperty());
         masterCardsButton.setVisible(facade.canUse(user, Permission.MANAGE_CARDS));
         cardPlacesButton.managedProperty().bind(cardPlacesButton.visibleProperty());
@@ -155,6 +165,18 @@ public class MainController {
     @FXML
     private void onStockClicked() {
         openScreen("stock.fxml", stockButton);
+    }
+
+    @FXML
+    private void onStockImportClicked() {
+        Parent screen = new ScreenLoader(facade).load("stock-import.fxml");
+        contentPane.getChildren().setAll(screen);
+    }
+
+    @FXML
+    private void onStockImportReportsClicked() {
+        Parent screen = new ScreenLoader(facade).load("stock-imports.fxml");
+        contentPane.getChildren().setAll(screen);
     }
 
     @FXML

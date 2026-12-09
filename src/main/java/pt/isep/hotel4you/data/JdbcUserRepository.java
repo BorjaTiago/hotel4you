@@ -166,7 +166,17 @@ public class JdbcUserRepository implements UserRepository {
                 row.getString("password_hash"), Role.valueOf(row.getString("role")));
     }
 
-    private static User createUser(Long id, String name, String username, String passwordHash, Role role) {
+    /**
+     * Creates the user object of a staff role.
+     *
+     * @param id the user id
+     * @param name the user name
+     * @param username the login name
+     * @param passwordHash the password hash
+     * @param role the role
+     * @return the user, or null for a role without an account (client, supplier)
+     */
+    static User createUser(Long id, String name, String username, String passwordHash, Role role) {
         return switch (role) {
             case MANAGER -> new Manager(id, name, username, passwordHash);
             case RECEPTIONIST -> new Receptionist(id, name, username, passwordHash);
