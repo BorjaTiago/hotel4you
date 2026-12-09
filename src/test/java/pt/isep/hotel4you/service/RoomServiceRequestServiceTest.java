@@ -5,11 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.isep.hotel4you.data.InMemoryRoomServiceRequestRepository;
 import pt.isep.hotel4you.domain.Manager;
@@ -34,7 +36,7 @@ class RoomServiceRequestServiceTest {
     }
 
     @ParameterizedTest
-    @EnumSource(RoomServiceType.class)
+    @MethodSource("initialTypes")
     @Tag("H4Y-110-AC-1")
     void onRegister_saveRoomTypeAndTime_whenRoomHasCheckIn(RoomServiceType type) {
         RoomServiceRequest request = service.register("202", type, RECEPTIONIST);
@@ -44,6 +46,21 @@ class RoomServiceRequestServiceTest {
         assertEquals(type, request.getType());
         assertEquals(new BigDecimal("4.50"), request.getUnitPrice());
         assertEquals(InMemoryRoomServiceRequestRepository.NOW, request.getRequestedAt());
+        assertEquals(1, repository.saved().size());
+    }
+
+    private static Stream<RoomServiceType> initialTypes() {
+        return Stream.of(RoomServiceType.FOOD, RoomServiceType.DRINK, RoomServiceType.LAUNDRY);
+    }
+
+    @Test
+    @Tag("H4Y-191-AC-4")
+    void onListAndRegister_useCustomService_whenRoomHasCheckIn() {
+        var ironing = new RoomServiceType("Engomar camisa");
+        repository.setServiceTypes(List.of(RoomServiceType.DRINK, ironing));
+
+        assertEquals(List.of(RoomServiceType.DRINK, ironing), service.listServiceTypes(RECEPTIONIST));
+        assertEquals(ironing, service.register("202", ironing, RECEPTIONIST).getType());
         assertEquals(1, repository.saved().size());
     }
 
@@ -70,7 +87,7 @@ class RoomServiceRequestServiceTest {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> service.register("202", null, RECEPTIONIST));
 
-        assertEquals("Escolha o tipo de serviço: comida, bebida ou lavandaria.", error.getMessage());
+        assertEquals("Escolha um serviço de quarto.", error.getMessage());
         assertTrue(repository.saved().isEmpty());
     }
 

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import pt.isep.hotel4you.domain.ExtraService;
+import pt.isep.hotel4you.domain.ExtraType;
 
 /** Keeps the extra price catalogue in memory for unit tests. */
 public class InMemoryExtraPriceRepository implements ExtraPriceRepository {
@@ -13,6 +14,16 @@ public class InMemoryExtraPriceRepository implements ExtraPriceRepository {
     @Override
     public List<ExtraService> findAll() {
         return extras.stream().sorted(Comparator.comparing(ExtraService::getId)).toList();
+    }
+
+    @Override
+    public boolean insertRoomService(String name, BigDecimal price) {
+        if (extras.stream().anyMatch(extra -> extra.getName().equalsIgnoreCase(name))) {
+            return false;
+        }
+        long id = extras.stream().mapToLong(ExtraService::getId).max().orElse(0) + 1;
+        add(new ExtraService(id, name, ExtraType.ROOM_SERVICE, price));
+        return true;
     }
 
     @Override
