@@ -289,6 +289,8 @@ classDiagram
     class HotelFacade {
         +HotelFacade(authService: AuthService, staffService: StaffService, locationService: LocationService, roomService: RoomService, stockService: StockService, clientService: ClientService, reservationService: ReservationService, extraPriceService: ExtraPriceService, cardAccessService: CardAccessService, cardQueryService: CardQueryService, roomServiceRequestService: RoomServiceRequestService, feedbackService: FeedbackService)
         +registerRoomService(roomNumber: String, type: RoomServiceType, actor: User) RoomServiceRequest
+        +listRoomServiceTypes(actor: User) List~RoomServiceType~
+        +createRoomService(name: String, price: BigDecimal, actor: User) void
         +listMasterCards(actor: User) List~MagneticCard~
         +blockMasterCard(number: String, actor: User) MagneticCard
         +replaceMasterCard(oldNumber: String, actor: User) IssuedCard
@@ -958,10 +960,12 @@ classDiagram
         <<enumeration>>
         ROOM_EXTRA
         PAID_SERVICE
+        ROOM_SERVICE
     }
     class ExtraPriceService {
         +ExtraPriceService(repository: ExtraPriceRepository)
         +listPrices(actor: User) List~ExtraService~
+        +createRoomService(name: String, price: BigDecimal, actor: User) void
         +setPrice(extra: ExtraService, price: BigDecimal, actor: User) void
     }
     class PriceRules {
@@ -972,6 +976,7 @@ classDiagram
     class ExtraPriceRepository {
         <<interface>>
         +findAll() List~ExtraService~
+        +insertRoomService(name: String, price: BigDecimal) boolean
         +updatePrice(id: long, price: BigDecimal) boolean
     }
     class CardEntry {
@@ -1031,19 +1036,26 @@ classDiagram
         -extraTable: TableView~ExtraService~
         -nameColumn: TableColumn
         -priceColumn: TableColumn
+        -typeColumn: TableColumn
         -priceField: TextField
         -saveButton: Button
         -messageLabel: Label
+        -serviceNameLabel: Label
+        -serviceNameField: TextField
+        -servicePriceLabel: Label
+        -servicePriceField: TextField
         +ExtraPriceController(facade: HotelFacade)
         -initialize() void
         -loadPrices() boolean
         -onSavePriceClicked() void
+        -onCreateRoomServiceClicked() void
         -showMessage(text: String, success: boolean) void
         ~priceText(price: BigDecimal) String$
     }
     class JdbcExtraPriceRepository {
         +JdbcExtraPriceRepository(database: Database)
         +findAll() List~ExtraService~
+        +insertRoomService(name: String, price: BigDecimal) boolean
         +updatePrice(id: long, price: BigDecimal) boolean
     }
 
@@ -1068,6 +1080,7 @@ classDiagram
     class RoomServiceRequestService {
         -repository: RoomServiceRequestRepository
         +RoomServiceRequestService(repository: RoomServiceRequestRepository)
+        +listServiceTypes(actor: User) List~RoomServiceType~
         +register(roomNumber: String, type: RoomServiceType, actor: User) RoomServiceRequest
         -parseRoomNumber(text: String) int$
     }
@@ -1076,11 +1089,13 @@ classDiagram
     }
     class RoomServiceRequestRepository {
         <<interface>>
+        +findServiceTypes() List~RoomServiceType~
         +save(roomNumber: int, type: RoomServiceType) Optional~RoomServiceRequest~
     }
     class JdbcRoomServiceRequestRepository {
         -database: Database
         +JdbcRoomServiceRequestRepository(database: Database)
+        +findServiceTypes() List~RoomServiceType~
         +save(roomNumber: int, type: RoomServiceType) Optional~RoomServiceRequest~
     }
     class RoomServiceRequest {
@@ -1098,12 +1113,8 @@ classDiagram
         +getRequestedAt() LocalDateTime
     }
     class RoomServiceType {
-        <<enumeration>>
-        FOOD
-        DRINK
-        LAUNDRY
-        -displayName: String
-        -catalogueName: String
+        <<record>>
+        +catalogueName: String
         +displayName() String
         +catalogueName() String
     }
@@ -1584,7 +1595,7 @@ classDiagram
 `HotelFacade` receives this service as its eighth constructor parameter. `Main` wires the JDBC repository.
 Only `Permission.MANAGE_EXTRA_PRICES` allows `listPrices` and `setPrice`; only the manager has it.
 `ExtraService.price` is a fixed price per night. It is null until set. Zero is allowed.
-The catalogue holds nine items in `extra_prices` (SQL v14). The first four are ROOM_EXTRA:
+SQL v14 adds nine initial items to `extra_prices`. The first four are ROOM_EXTRA:
 sea view, mountain view, drinks and laundry. The other five are PAID_SERVICE:
 food, cultural events, private pools, spa and conference rooms.
 Amounts follow the base price rule: 0.00 to 999999.99 with at most two decimals.
@@ -1603,11 +1614,11 @@ Created by: antonioprmartinho. Updated by: pedrocostaisep. AI use: Claude Code, 
 ## H4Y-110 room service request (RF-15, Q-33)
 
 The receptionist registers a food, drink or laundry request for a room with check-in. This story does not open doors (Q-08).
-`RoomServiceType` has only `FOOD`, `DRINK` and `LAUNDRY` (Q-33). `catalogueName()` gives the matching `extra_prices` row: "Comida", "Bebidas", "Lavandaria".
+`RoomServiceType` holds the name of a request option from `extra_prices`. The request form lists the three initial options (Q-33) and any `ROOM_SERVICE` entries. The manager adds these entries in **Preços extra**, with a price per request.
 `Permission.REGISTER_ROOM_SERVICE` allows the receptionist and the manager. The manager may use every function (H4Y-23 AC-1), so only restaurant staff and a user without login get "Não tem permissão para registar pedidos de serviço de quarto." (AC-4).
-`RoomServiceRequestService.register(roomNumber, type, actor)` checks the permission first. Then it refuses a blank room number ("Indique o número do quarto."), a number that is not 1 to 5 digits or is above `Room.MAX_NUMBER` ("O número do quarto é inválido.") and a missing type ("Escolha o tipo de serviço: comida, bebida ou lavandaria.", AC-3). Invalid data saves nothing.
+`RoomServiceRequestService.register(roomNumber, type, actor)` checks the permission first. Then it checks the room number and requires a service. Invalid data saves nothing.
 `RoomServiceRequestRepository.save(roomNumber, type)` returns empty when the room has no reservation in the state CHECKED_IN. The service then throws `RoomNotOccupiedException` ("O quarto 202 não está ocupado. Só um quarto com check-in pode pedir serviço de quarto.", AC-2).
-`JdbcRoomServiceRequestRepository.save` reads the `extra_prices` row of the type (none gives "O catálogo não tem o serviço X. Execute o script v14."). Then one `INSERT ... OUTPUT ... SELECT TOP (1)` adds one `reservation_services` row only for the `checked_in` reservation of the room. Bad data with two `checked_in` reservations still gives one row. So the check-in check and the insert are one step. `unit_price` is a copy of the catalogue price (can be NULL). `used_at` is `SYSDATETIME()`, the request time (AC-1). SQL: `database/v18-create-reservation-services.sql`.
+`JdbcRoomServiceRequestRepository.save` reads the `extra_prices` row and checks that the service is available for requests. One `INSERT ... OUTPUT ... SELECT TOP (1)` adds the request only for a `checked_in` reservation. `unit_price` copies the catalogue price and `used_at` records the request time. The request stays outside the nightly reservation price.
 This service replaces the planned `ReservationService.addExtra` for RF-15. `addExtra` stays planned for the extras of a reservation (RF-07, RF-09).
 `HotelFacade` takes `RoomServiceRequestService` as its eleventh constructor parameter, after `CardQueryService`, and has `registerRoomService(roomNumber, type, actor)`.
 The screen "Serviço de quarto" (`room-service.fxml`, `RoomServiceController`) has the field "Número do quarto", the list "Tipo de serviço" and the button "Registar pedido". The menu button shows only for `REGISTER_ROOM_SERVICE`. After the save, the static `confirmationText(request)` shows "Pedido registado: Comida para o quarto 202, em 24/11/2026 às 21:05." and the form is cleared. Every runtime error shows in the message label, as in `StockController`.

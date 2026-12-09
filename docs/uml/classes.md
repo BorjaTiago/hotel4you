@@ -198,18 +198,18 @@ This section replaces the earlier planned extra price method of RoomService.
 | Class | Layer | Fields | Methods | Requirements |
 |---|---|---|---|---|
 | ExtraService | Domain | id: Long, name: String, type: ExtraType, price: BigDecimal | constructor, getId(), getName(), getType(), getPrice() | RF-07, RF-09 |
-| ExtraType | Domain enum | ROOM_EXTRA, PAID_SERVICE | standard enum methods | RF-07, RF-09 |
-| ExtraPriceRepository | Data interface | - | findAll(): List of ExtraService, updatePrice(id, price): boolean | RF-07, RF-09 |
-| JdbcExtraPriceRepository | Data, SQL Server | database | constructor, findAll(), updatePrice() | RF-07, RF-09, RNF-12 |
-| ExtraPriceService | Business | repository | constructor, listPrices(actor), setPrice(extra, price, actor): void (uses PriceRules.normalize) | RF-07, RF-09 |
-| HotelFacade | Business facade | extraPriceService (eighth constructor argument) | listExtraPrices(actor), setExtraPrice(extra, price, actor): void | RF-07, RF-09 |
+| ExtraType | Domain enum | ROOM_EXTRA, PAID_SERVICE, ROOM_SERVICE | standard enum methods | RF-07, RF-09, RF-15 |
+| ExtraPriceRepository | Data interface | - | findAll(): List of ExtraService, insertRoomService(name, price): boolean, updatePrice(id, price): boolean | RF-07, RF-09, RF-15 |
+| JdbcExtraPriceRepository | Data, SQL Server | database | constructor, findAll(), insertRoomService(), updatePrice() | RF-07, RF-09, RF-15, RNF-12 |
+| ExtraPriceService | Business | repository | constructor, listPrices(actor), setPrice(extra, price, actor), createRoomService(name, price, actor) | RF-07, RF-09, RF-15 |
+| HotelFacade | Business facade | extraPriceService (eighth constructor argument) | listExtraPrices(actor), setExtraPrice(extra, price, actor), createRoomService(name, price, actor) | RF-07, RF-09, RF-15 |
 | Permission | Domain enum | MANAGE_EXTRA_PRICES (manager only) | allows(actor) | RF-07, RF-09 |
 
 Main creates JdbcExtraPriceRepository and ExtraPriceService and passes the service to HotelFacade.
 The test-only InMemoryExtraPriceRepository has findAll(), updatePrice() and add(extra).
 Prices are null before the manager sets them. Prices use DECIMAL(8,2), like room base prices.
 H4Y-104 adds ExtraPriceController and extra-prices.fxml. Its constructor takes HotelFacade.
-initialize(), loadPrices(), onSavePriceClicked() and showMessage(text, success) are private.
+initialize(), loadPrices(), onSavePriceClicked(), onCreateRoomServiceClicked() and showMessage(text, success) are private.
 priceText(price) is static and package-private. MainController.onExtraPricesClicked opens the screen.
 The menu button is visible and managed only for MANAGE_EXTRA_PRICES.
 PriceRules is a package-private business helper with static parse(text) and normalize(price).
@@ -220,14 +220,14 @@ No reservation total calculation is added.
 
 | Class | Layer | Fields | Methods | Requirements |
 |---|---|---|---|---|
-| RoomServiceType | Domain enum | FOOD, DRINK, LAUNDRY; displayName, catalogueName | displayName(), catalogueName() | RF-15, Q-33 |
+| RoomServiceType | Domain record | catalogueName; initial constants FOOD, DRINK, LAUNDRY | displayName(), catalogueName() | RF-15, Q-33 |
 | RoomServiceRequest | Domain | id: long, reservationId: long, roomNumber: int, type: RoomServiceType, unitPrice: BigDecimal, requestedAt: LocalDateTime | constructor, getters | RF-15, Q-33 |
-| RoomServiceRequestRepository | Data interface | - | save(roomNumber, type): Optional of RoomServiceRequest (empty when the room has no check-in) | RF-15 |
-| JdbcRoomServiceRequestRepository | Data, SQL Server | database | constructor, save() (reads `extra_prices`, then one `INSERT ... OUTPUT ... SELECT TOP (1)` into `reservation_services` for the `checked_in` reservation, so bad data with two `checked_in` reservations still saves one row) | RF-15, RNF-12 |
+| RoomServiceRequestRepository | Data interface | - | findServiceTypes(), save(roomNumber, type): Optional of RoomServiceRequest | RF-15 |
+| JdbcRoomServiceRequestRepository | Data, SQL Server | database | constructor, findServiceTypes(), save() (checks the catalogue and inserts a request only for a checked-in reservation) | RF-15, RNF-12 |
 | RoomNotOccupiedException | Business exception | - | constructor(roomNumber) | RF-15 |
-| RoomServiceRequestService | Business | repository | constructor, register(roomNumber, type, actor): RoomServiceRequest (checks REGISTER_ROOM_SERVICE, room number, type; throws RoomNotOccupiedException) | RF-15, Q-08, Q-33 |
-| HotelFacade | Business facade | roomServiceRequestService (eleventh constructor argument, after cardQueryService) | registerRoomService(roomNumber, type, actor): RoomServiceRequest | RF-15 |
-| RoomServiceController | Interface | facade, roomLabel, roomBox, typeLabel, typeBox, messageLabel | constructor, initialize(), onRegisterClicked(), loadRooms(), showMessage(text, success) (private); confirmationText(request) and checkedInRooms(reservations) (static, package-private). H4Y-187: `roomBox` is an editable list with the rooms that have a check-in (from `listActiveReservations`); the user can still write a number | RF-15, RNF-06 |
+| RoomServiceRequestService | Business | repository | constructor, listServiceTypes(actor), register(roomNumber, type, actor): RoomServiceRequest | RF-15, Q-08, Q-33 |
+| HotelFacade | Business facade | roomServiceRequestService (eleventh constructor argument, after cardQueryService) | listRoomServiceTypes(actor), registerRoomService(roomNumber, type, actor): RoomServiceRequest | RF-15 |
+| RoomServiceController | Interface | facade, roomLabel, roomBox, typeLabel, typeBox, messageLabel | constructor, initialize(), onRegisterClicked(), loadRooms(), showMessage(text, success) (private); confirmationText(request) and checkedInRooms(reservations) (static, package-private). Staff can select or type a room number. The service list uses the catalogue. | RF-15, RNF-06 |
 
 The screen is `room-service.fxml`. The test-only InMemoryRoomServiceRequestRepository has save(), checkIn(roomNumber, reservationId) and saved().
 This replaces the planned `ReservationService.addExtra` for RF-15 only. `ReservationExtra` and `addExtra` stay planned for RF-07 and RF-09.

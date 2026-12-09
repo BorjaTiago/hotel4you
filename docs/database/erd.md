@@ -122,7 +122,7 @@ erDiagram
     extra_prices {
         SMALLINT id PK
         NVARCHAR100 name UK
-        VARCHAR20 type "ROOM_EXTRA or PAID_SERVICE"
+        VARCHAR20 type "ROOM_EXTRA, PAID_SERVICE or ROOM_SERVICE"
         DECIMAL price "nullable, per night"
     }
     reservation_extras {

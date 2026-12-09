@@ -166,7 +166,7 @@ feedback
 
 ### Reservations and services
 - `reservations`: one customer, one room, a date range and a `status` (reserved, cancelled, checked_in, checked_out). Stores the real check-in and check-out times and the user who created it. No price column: the total is computed from `base_price` and the services.
-- `extra_prices`: the nine room extras and paid services, with a fixed price per night. SQL v14 creates and completes this catalogue by name without overwriting prices. The type is ROOM_EXTRA or PAID_SERVICE. This table replaces the earlier planned catalogue name. Run v14 after the reserved v11-v13 scripts. `reservation_services` is created by SQL v18 (H4Y-110). Run v18 after v14.
+- `extra_prices`: SQL v14 creates the nine initial room extras and paid services without overwriting saved prices. `ROOM_EXTRA` and `PAID_SERVICE` use a price per night. H4Y-191 adds `ROOM_SERVICE` for custom services with a price per request. Apply [the H4Y-191 SQL fragment](../../database/fragments/h4y191-add-room-service-catalogue.sql) after v14 until the team assigns its migration number. SQL v18 creates `reservation_services` for the requests. Run v18 after v14.
 - `reservation_services`: services used in a reservation. `unit_price` is a copy of the price at that time. `used_at = NULL` means included but not used yet. Room service requests (food, drink, laundry) use this table. `used_at` is the time of the request. SQL v18 (H4Y-110) creates it. The room service save adds a row only for a `checked_in` reservation of the room.
 - `reservation_extras`: v20 stores room extras and their saved price per night. The repository locks the reservation while it replaces a view or removes an extra.
 

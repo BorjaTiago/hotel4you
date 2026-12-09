@@ -138,6 +138,8 @@ sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v22-crea
 
 Run `v20-create-reservation-extras.sql` to save room extras with their agreed price (H4Y-107). In **Reservas**, select a reservation and open **Extras da reserva**. Run `v21-alter-reservation-services-included.sql` after v18 to include paid services in the reservation (H4Y-108). Open **Preço da reserva** from the main menu to see the breakdown and total (H4Y-130).
 
+H4Y-191 lets the manager create a service in **Preços extra**, with a price per request. Staff can then select it in **Serviço de quarto** for a room with check-in. Apply [the H4Y-191 SQL fragment](database/fragments/h4y191-add-room-service-catalogue.sql) after v14 while the migration number is pending.
+
 `v22-create-stock-imports.sql` from H4Y-125 creates the `stock_imports` table and adds `import_id` to `stock_movements`, for the supplier file import (RF-28). Run it after v2 and v12. You can run it again: it skips what already exists. Without it, the supplier file import fails. The XML and JSON formats are in `docs/stock-file-format.md`.
 
 `v5-create-room-types.sql` from H4Y-26 creates `individual`, `duplo` and `familiar`. Run it before `v6-create-rooms.sql`. The manager then uses "Quartos" to register rooms. The separate "Preços" screen sets base prices. No room registration requires a base price to be set.

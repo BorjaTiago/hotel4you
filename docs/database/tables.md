@@ -381,16 +381,16 @@ Card 12345 served reservation 2 (now off). After Ana checks in, she gets a new c
 
 ## H4Y-103: extra_prices implementation (RF-07, RF-09)
 
-**What:** SQL v14 creates the fixed extra price catalogue. It replaces the planned additional_services name.
-**Why:** The manager needs one price per night for each of the nine extras.
+**What:** SQL v14 creates the initial price catalogue. H4Y-191 uses the same table for custom room services.
+**Why:** The manager sets prices for reservation extras and room service requests.
 **Why this way:** SMALLINT identity is the key. NVARCHAR(100) keeps Portuguese names. Name is unique.
-Type is ROOM_EXTRA or PAID_SERVICE. DECIMAL(8,2) price may be null until set; zero is allowed.
+The type is ROOM_EXTRA, PAID_SERVICE or ROOM_SERVICE. A DECIMAL(8,2) price can be null for initial entries until the manager sets it. Zero is allowed.
 The seed inserts only names that are missing and never overwrites a saved price.
 **Other option:** A separate catalogue for each type. One table makes listing and price validation simpler.
 **Example:** Vista mar (ROOM_EXTRA) costs 15.00 per night; Spa (PAID_SERVICE) costs 40.00.
 The nine seed names are Vista mar, Vista montanha, Bebidas, Lavandaria, Comida, Eventos culturais,
 Piscinas privadas, Spa and Salas de conferências. All seed prices are null.
 The sample prices above explain the data; the migration does not set them.
-The reservation_services link is a future design and is not created by v14.
+SQL v18 adds the link from `reservation_services` to `extra_prices`. The manager can create a custom `ROOM_SERVICE` with a unique name and a price per request. A request saves a copy of that price with its date and time.
 
 Created by: BorjaTiago. Updated by: antonioprmartinho. AI use: main session, Claude Code (claude-opus-5-5), 2026-10-17; doc-updater, Claude Code (claude-sonnet-5-5), 2026-10-17; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; merge-conflict resolution by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-28 floors view by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; PR-32 seed rows by pr-fixer, Claude Code (claude-opus-5-5), 2026-10-27; H4Y-26 room type name alignment, OpenAI Codex (gpt-6.1-sol), 2026-10-30. H4Y-26 base price by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-25 room type integration, OpenAI Codex (gpt-6.1-sol), 2026-10-30; review fixes by ecc:doc-updater, Claude Code (claude-haiku-5-5), 2026-10-30; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; H4Y-91 room items docs, Claude Code (claude-haiku-5-5), 2026-11-17; H4Y-91 merge of main by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 restaurant and pool in a reservation, Claude Code (claude-opus-5-5), 2026-11-18; merge with main for H4Y-92 by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 zone id after review by Claude Code (claude-opus-5-5), 2026-11-20; merge with main after H4Y-91 by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-92 review by antonioprmartinho by Claude Code (claude-opus-5-5), 2026-11-20; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-132 access code column by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-110 room service request by Claude Code (claude-opus-5-5), 2026-11-24; merge with main after H4Y-106 by Claude Code (claude-opus-5-5), 2026-11-25; PR #88 merge-conflict resolution, Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 suggestion and complaint by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-111 merge of main by Claude Code (claude-opus-5-5), 2026-11-27; H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; PR #97 merge of main (v20 and v21 from main, stock import moved to v22), Claude Code (claude-opus-5-5), 2026-12-01. Reviewed by: pending.
