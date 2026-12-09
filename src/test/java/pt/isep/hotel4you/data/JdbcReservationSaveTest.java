@@ -100,6 +100,7 @@ class JdbcReservationSaveTest {
 
     @Test
     @Tag("H4Y-56-AC-1")
+    @Tag("H4Y-192-AC-3")
     void onFindByClient_mapRowsWithRoomNumber_whenClientHasReservations() {
         database.clientRows = true;
 

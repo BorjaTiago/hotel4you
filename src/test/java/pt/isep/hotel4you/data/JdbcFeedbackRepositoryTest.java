@@ -20,15 +20,20 @@ import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import pt.isep.hotel4you.domain.Client;
+import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.DocumentType;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
+import pt.isep.hotel4you.domain.ReservationStatus;
 
-/** Checks the feedback SQL with JDBC doubles (H4Y-111). */
+/** Checks the feedback SQL with JDBC doubles (H4Y-111, H4Y-192). */
 class JdbcFeedbackRepositoryTest {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 27, 10, 5);
     private static final Client CLIENT = new Client(7L, "Maria Sousa", DocumentType.CC, "12345678",
             LocalDate.of(1990, 5, 1), "912345678", "PT", null, null);
+    private static final ClientReservation RESERVATION = new ClientReservation(21L, 202,
+            LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 4), ReservationStatus.CHECKED_OUT);
+    private static final String NO_ID = "null:" + Types.INTEGER;
 
     private final RecordingDatabase database = new RecordingDatabase();
     private final JdbcFeedbackRepository repository = new JdbcFeedbackRepository(database);
@@ -36,13 +41,14 @@ class JdbcFeedbackRepositoryTest {
     @Test
     @Tag("H4Y-111-AC-1")
     void onSave_insertSuggestionWithClient_whenClientIsGiven() {
-        Feedback feedback = repository.save(CLIENT, FeedbackType.SUGGESTION, "Mais toalhas.");
+        Feedback feedback = repository.save(CLIENT, null, FeedbackType.SUGGESTION, "Mais toalhas.");
 
         String sql = database.sql.replaceAll("\\s+", " ");
-        assertTrue(sql.contains("INSERT INTO feedback (customer_id, type, description, created_at)"));
+        assertTrue(sql.contains(
+                "INSERT INTO feedback (customer_id, reservation_id, type, description, created_at)"));
         assertTrue(sql.contains("OUTPUT INSERTED.id, INSERTED.created_at"));
-        assertTrue(sql.contains("VALUES (?, ?, ?, SYSDATETIME())"));
-        assertEquals(List.of(7L, "suggestion", "Mais toalhas."), database.bound);
+        assertTrue(sql.contains("SELECT ?, ?, ?, ?, SYSDATETIME()"));
+        assertEquals(List.of(7L, NO_ID, "suggestion", "Mais toalhas.", NO_ID, NO_ID, 7L), database.bound);
         assertEquals(12L, feedback.getId());
         assertSame(CLIENT, feedback.getClient());
         assertEquals(FeedbackType.SUGGESTION, feedback.getType());
@@ -54,11 +60,37 @@ class JdbcFeedbackRepositoryTest {
     @Test
     @Tag("H4Y-111-AC-2")
     void onSave_insertComplaintWithNullClient_whenNoClientIsGiven() {
-        Feedback feedback = repository.save(null, FeedbackType.COMPLAINT, "Barulho.");
+        Feedback feedback = repository.save(null, null, FeedbackType.COMPLAINT, "Barulho.");
 
-        assertEquals(List.of("null:" + Types.INTEGER, "complaint", "Barulho."), database.bound);
+        assertEquals(List.of(NO_ID, NO_ID, "complaint", "Barulho.", NO_ID, NO_ID, NO_ID), database.bound);
         assertNull(feedback.getClient());
+        assertNull(feedback.getReservation());
         assertEquals(NOW, feedback.getCreatedAt());
+    }
+
+    @Test
+    @Tag("H4Y-192-AC-1")
+    void onSave_insertComplaintWithReservation_whenReservationIsOfClient() {
+        Feedback feedback = repository.save(CLIENT, RESERVATION, FeedbackType.COMPLAINT, "Frio.");
+
+        String sql = database.sql.replaceAll("\\s+", " ");
+        assertTrue(sql.contains(
+                "WHERE ? IS NULL OR EXISTS (SELECT 1 FROM reservations WHERE id = ? AND customer_id = ?)"));
+        assertEquals(List.of(7L, 21L, "complaint", "Frio.", 21L, 21L, 7L), database.bound);
+        assertSame(RESERVATION, feedback.getReservation());
+        assertSame(CLIENT, feedback.getClient());
+    }
+
+    @Test
+    @Tag("H4Y-192-AC-5")
+    void onSave_throwReservationNotOfClient_whenNoRowIsInserted() {
+        database.inserted = false;
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> repository.save(CLIENT, RESERVATION, FeedbackType.COMPLAINT, "Frio."));
+
+        assertEquals("A reserva já não existe ou não é deste cliente.", error.getMessage());
+        assertEquals(List.of("result", "statement", "connection"), database.closed);
     }
 
     @Test
@@ -67,7 +99,7 @@ class JdbcFeedbackRepositoryTest {
         database.failure = new SQLException("fk", "23000", 547);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> repository.save(CLIENT, FeedbackType.SUGGESTION, "Mais toalhas."));
+                () -> repository.save(CLIENT, null, FeedbackType.SUGGESTION, "Mais toalhas."));
 
         assertEquals("O cliente já não existe. Escolha outro cliente ou registe sem cliente.",
                 error.getMessage());
@@ -80,7 +112,7 @@ class JdbcFeedbackRepositoryTest {
         database.failure = failure;
 
         IllegalStateException error = assertThrows(IllegalStateException.class,
-                () -> repository.save(null, FeedbackType.SUGGESTION, "Mais toalhas."));
+                () -> repository.save(null, null, FeedbackType.SUGGESTION, "Mais toalhas."));
 
         assertEquals(Database.NOT_AVAILABLE, error.getMessage());
         assertSame(failure, error.getCause());
@@ -91,6 +123,7 @@ class JdbcFeedbackRepositoryTest {
         private final List<Object> bound = new ArrayList<>();
         private String sql;
         private SQLException failure;
+        private boolean inserted = true;
 
         RecordingDatabase() {
             super(null);
@@ -141,7 +174,7 @@ class JdbcFeedbackRepositoryTest {
         private ResultSet result() {
             return (ResultSet) Proxy.newProxyInstance(ResultSet.class.getClassLoader(),
                     new Class<?>[] {ResultSet.class}, (proxy, method, args) -> switch (method.getName()) {
-                        case "next" -> true;
+                        case "next" -> inserted;
                         case "getLong" -> 12L;
                         case "getTimestamp" -> Timestamp.valueOf(NOW);
                         case "close" -> {
