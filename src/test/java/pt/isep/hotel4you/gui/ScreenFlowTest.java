@@ -18,6 +18,11 @@ class ScreenFlowTest {
         return Files.readString(Path.of(ScreenFlowTest.class.getResource(fxmlName).toURI()));
     }
 
+    private static String mainControllerSource() throws IOException {
+        return Files.readString(Path.of(
+                "src/main/java/pt/isep/hotel4you/gui/MainController.java"));
+    }
+
     @Test
     @Tag("H4Y-187-AC-1")
     void onOpenStaffScreen_showLabelAboveEachField_whenFormIsShown() throws Exception {
@@ -74,6 +79,29 @@ class ScreenFlowTest {
         assertTrue(stock.contains("text=\"Dados do item\""));
         assertTrue(stock.contains("text=\"Novo movimento\""));
         assertTrue(stock.indexOf("</TableView>") < stock.indexOf("text=\"Dados do item\""));
+    }
+
+    @Test
+    @Tag("H4Y-187-AC-1")
+    void onOpenStockScreen_scrollMovementAction_whenWindowIsSmall() throws Exception {
+        Matcher movementPane = Pattern.compile(
+                "<ScrollPane(?=[^>]*fx:id=\"movementScrollPane\")(?=[^>]*fitToWidth=\"true\")[^>]*>"
+                        + "(.*?)</ScrollPane>",
+                Pattern.DOTALL).matcher(screen("stock.fxml"));
+
+        assertTrue(movementPane.find());
+        assertTrue(movementPane.group(1).contains("onRegisterMovementClicked"));
+    }
+
+    @Test
+    @Tag("H4Y-187-AC-1")
+    void onOpenStockImportScreens_markTheirMenuButtons_whenClicked() throws Exception {
+        String controller = mainControllerSource();
+
+        assertTrue(controller.contains("openScreen(\"stock-import.fxml\", stockImportButton);"));
+        assertTrue(controller.contains("openScreen(\"stock-imports.fxml\", stockImportReportsButton);"));
+        assertTrue(Pattern.compile("List\\.of\\([^)]*stockImportButton[^)]*stockImportReportsButton",
+                Pattern.DOTALL).matcher(controller).find());
     }
 
     @Test
