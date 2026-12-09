@@ -1,11 +1,13 @@
 package pt.isep.hotel4you.gui;
 
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import javafx.fxml.FXML;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
+import pt.isep.hotel4you.domain.ReservationStatus;
+import pt.isep.hotel4you.domain.ReservationSummary;
 import pt.isep.hotel4you.domain.RoomServiceRequest;
 import pt.isep.hotel4you.domain.RoomServiceType;
 import pt.isep.hotel4you.service.HotelFacade;
@@ -17,7 +19,7 @@ public class RoomServiceController {
 
     private final HotelFacade facade;
     @FXML private Label roomLabel;
-    @FXML private TextField roomField;
+    @FXML private ComboBox<String> roomBox;
     @FXML private Label typeLabel;
     @FXML private ComboBox<RoomServiceType> typeBox;
     @FXML private Label messageLabel;
@@ -33,7 +35,8 @@ public class RoomServiceController {
 
     @FXML
     private void initialize() {
-        roomLabel.setLabelFor(roomField);
+        roomLabel.setLabelFor(roomBox);
+        loadRooms();
         typeLabel.setLabelFor(typeBox);
         typeBox.getItems().setAll(RoomServiceType.values());
         typeBox.setConverter(new StringConverter<>() {
@@ -54,23 +57,46 @@ public class RoomServiceController {
         showMessage("", false);
         RoomServiceRequest request;
         try {
-            request = facade.registerRoomService(roomField.getText(), typeBox.getValue(),
+            request = facade.registerRoomService(roomBox.getEditor().getText(), typeBox.getValue(),
                     HotelApp.currentUser);
         } catch (RuntimeException error) {
             showMessage(error.getMessage(), false);
             return;
         }
-        roomField.clear();
+        roomBox.setValue(null);
+        roomBox.getEditor().clear();
         typeBox.getSelectionModel().clearSelection();
         showMessage(confirmationText(request), true);
     }
 
+    /** Fills the room list with the rooms that have a check-in. The user can still write a number. */
+    private void loadRooms() {
+        try {
+            roomBox.getItems().setAll(checkedInRooms(facade.listActiveReservations(HotelApp.currentUser)));
+        } catch (RuntimeException error) {
+            roomBox.getItems().clear();
+        }
+    }
+
+    /**
+     * Lists the room numbers with a check-in, in order and without repeats.
+     *
+     * @param reservations the active reservations
+     * @return the room numbers as text
+     */
+    static List<String> checkedInRooms(List<ReservationSummary> reservations) {
+        return reservations.stream()
+                .filter(reservation -> reservation.status() == ReservationStatus.CHECKED_IN)
+                .map(ReservationSummary::roomNumber)
+                .distinct()
+                .sorted()
+                .map(String::valueOf)
+                .toList();
+    }
+
     private void showMessage(String text, boolean success) {
         messageLabel.setText(text);
-        messageLabel.getStyleClass().remove("message-success");
-        if (success) {
-            messageLabel.getStyleClass().add("message-success");
-        }
+        MessageStyle.markSuccess(messageLabel.getStyleClass(), success);
     }
 
     /**

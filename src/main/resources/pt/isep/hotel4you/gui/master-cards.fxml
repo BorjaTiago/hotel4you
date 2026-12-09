@@ -9,7 +9,7 @@
     <Label fx:id="cardsLabel" text="Selecione o cartão mestre perdido para o bloquear. Depois emita um novo cartão mestre." wrapText="true"/>
     <TableView fx:id="cardTable" styleClass="data-table" VBox.vgrow="ALWAYS" prefWidth="600">
         <columns>
-            <TableColumn fx:id="numberColumn" text="Número" prefWidth="180"/>
+            <TableColumn fx:id="numberColumn" text="Número" prefWidth="180" styleClass="number-column"/>
             <TableColumn fx:id="stateColumn" text="Estado" prefWidth="160"/>
             <TableColumn fx:id="blockedAtColumn" text="Bloqueado em" prefWidth="200"/>
         </columns>

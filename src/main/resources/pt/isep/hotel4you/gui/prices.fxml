@@ -10,8 +10,8 @@
     <TableView styleClass="data-table" fx:id="typeTable" VBox.vgrow="ALWAYS" prefWidth="500">
         <columns>
             <TableColumn fx:id="typeColumn" text="Tipo" prefWidth="160"/>
-            <TableColumn fx:id="capacityColumn" text="Capacidade" prefWidth="120"/>
-            <TableColumn fx:id="priceColumn" text="Preço base por noite (€)" prefWidth="200"/>
+            <TableColumn fx:id="capacityColumn" text="Capacidade" prefWidth="120" styleClass="number-column"/>
+            <TableColumn fx:id="priceColumn" text="Preço base por noite (€)" prefWidth="200" styleClass="number-column"/>
         </columns>
         <placeholder>
             <Label text="Não há tipos de quarto."/>
@@ -20,7 +20,7 @@
 
     <Label fx:id="priceLabel" text="Novo preço (€)"/>
     <TextField fx:id="priceField" maxWidth="Infinity"/>
-    <Button text="Guardar" onAction="#onSavePriceClicked" maxWidth="Infinity"
+    <Button fx:id="saveButton" text="Guardar preço" onAction="#onSavePriceClicked" disable="true" maxWidth="Infinity"
             styleClass="primary-button"/>
     <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
 </VBox>

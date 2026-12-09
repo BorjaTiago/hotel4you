@@ -28,10 +28,10 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="numberColumn" text="Número" prefWidth="110"/>
+                <TableColumn fx:id="numberColumn" text="Número" prefWidth="110" styleClass="number-column"/>
                 <TableColumn fx:id="floorColumn" text="Piso" prefWidth="100"/>
                 <TableColumn fx:id="roomTypeColumn" text="Tipo" prefWidth="160"/>
-                <TableColumn fx:id="priceColumn" text="Preço por noite" prefWidth="160"/>
+                <TableColumn fx:id="priceColumn" text="Preço por noite" prefWidth="160" styleClass="number-column"/>
                 <TableColumn fx:id="totalColumn" text="Total" prefWidth="160"/>
             </columns>
             <placeholder>
