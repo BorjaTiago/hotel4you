@@ -29,7 +29,7 @@ import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
 import pt.isep.hotel4you.domain.ReservationStatus;
 
-/** Checks the feedback SQL with JDBC doubles (H4Y-111, H4Y-131, H4Y-192). */
+/** Checks the feedback SQL with JDBC doubles (H4Y-111, H4Y-131, H4Y-192, H4Y-193). */
 class JdbcFeedbackRepositoryTest {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 27, 10, 5);
     private static final Client CLIENT = new Client(7L, "Maria Sousa", DocumentType.CC, "12345678",
@@ -123,58 +123,81 @@ class JdbcFeedbackRepositoryTest {
 
     @Test
     @Tag("H4Y-131-AC-1")
-    void onFindAll_readRowsNewestFirstWithClient_whenRowsExist() {
+    @Tag("H4Y-193-AC-1")
+    @Tag("H4Y-193-AC-2")
+    void onFindByType_readComplaintsNewestFirstWithClientAndReservation_whenRowsExist() {
         LocalDateTime earlier = NOW.minusHours(1);
         database.rows = List.of(
                 Map.ofEntries(Map.entry("id", 13L), Map.entry("type", "complaint"),
                         Map.entry("description", "Barulho."), Map.entry("created_at", Timestamp.valueOf(NOW))),
-                Map.ofEntries(Map.entry("id", 12L), Map.entry("type", "suggestion"),
-                        Map.entry("description", "Mais toalhas."),
+                Map.ofEntries(Map.entry("id", 12L), Map.entry("type", "complaint"),
+                        Map.entry("description", "Frio."),
                         Map.entry("created_at", Timestamp.valueOf(earlier)),
                         Map.entry("customer_id", 7L), Map.entry("customer_name", "Maria Sousa"),
                         Map.entry("document_type", "cc"), Map.entry("document", "12345678"),
                         Map.entry("birth_date", Date.valueOf(LocalDate.of(1990, 5, 1))),
-                        Map.entry("phone", "912345678"), Map.entry("nationality", "PT")));
+                        Map.entry("phone", "912345678"), Map.entry("nationality", "PT"),
+                        Map.entry("reservation_id", 21L), Map.entry("room_number", 202),
+                        Map.entry("start_date", Date.valueOf(LocalDate.of(2026, 12, 1))),
+                        Map.entry("end_date", Date.valueOf(LocalDate.of(2026, 12, 4))),
+                        Map.entry("reservation_status", "checked_out")));
 
-        List<Feedback> list = repository.findAll();
+        List<Feedback> list = repository.findByType(FeedbackType.COMPLAINT);
 
         String sql = database.sql.replaceAll("\\s+", " ");
         assertTrue(sql.contains("FROM feedback f LEFT JOIN customers c ON c.id = f.customer_id"));
+        assertTrue(sql.contains("LEFT JOIN reservations r ON r.id = f.reservation_id"));
+        assertTrue(sql.contains("LEFT JOIN rooms rm ON rm.id = r.room_id"));
+        assertTrue(sql.contains("WHERE f.type = ?"));
         assertTrue(sql.contains("ORDER BY f.created_at DESC, f.id DESC"));
-        assertTrue(database.bound.isEmpty());
+        assertEquals(List.of("complaint"), database.bound);
         assertEquals(2, list.size());
-        Feedback complaint = list.get(0);
-        assertEquals(13L, complaint.getId());
-        assertEquals(FeedbackType.COMPLAINT, complaint.getType());
-        assertEquals("Barulho.", complaint.getDescription());
-        assertEquals(NOW, complaint.getCreatedAt());
-        assertNull(complaint.getClient());
-        Feedback suggestion = list.get(1);
-        assertEquals(FeedbackType.SUGGESTION, suggestion.getType());
-        assertEquals(earlier, suggestion.getCreatedAt());
-        assertEquals(7L, suggestion.getClient().getId());
-        assertEquals("Maria Sousa", suggestion.getClient().getName());
-        assertEquals(DocumentType.CC, suggestion.getClient().getDocumentType());
+        Feedback noClient = list.get(0);
+        assertEquals(13L, noClient.getId());
+        assertEquals(FeedbackType.COMPLAINT, noClient.getType());
+        assertEquals("Barulho.", noClient.getDescription());
+        assertEquals(NOW, noClient.getCreatedAt());
+        assertNull(noClient.getClient());
+        assertNull(noClient.getReservation());
+        Feedback linked = list.get(1);
+        assertEquals(earlier, linked.getCreatedAt());
+        assertEquals(7L, linked.getClient().getId());
+        assertEquals("Maria Sousa", linked.getClient().getName());
+        assertEquals(DocumentType.CC, linked.getClient().getDocumentType());
+        assertEquals(new ClientReservation(21L, 202, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 4),
+                ReservationStatus.CHECKED_OUT), linked.getReservation());
         assertEquals(List.of("result", "statement", "connection"), database.closed);
     }
 
     @Test
-    @Tag("H4Y-131-AC-2")
-    void onFindAll_returnEmptyList_whenTableIsEmpty() {
+    @Tag("H4Y-193-AC-3")
+    void onFindByType_bindSuggestion_whenTypeIsSuggestion() {
         database.rows = List.of();
 
-        assertTrue(repository.findAll().isEmpty());
+        repository.findByType(FeedbackType.SUGGESTION);
+
+        assertEquals(List.of("suggestion"), database.bound);
+    }
+
+    @Test
+    @Tag("H4Y-131-AC-2")
+    @Tag("H4Y-193-AC-4")
+    void onFindByType_returnEmptyList_whenNoRowOfTypeExists() {
+        database.rows = List.of();
+
+        assertTrue(repository.findByType(FeedbackType.COMPLAINT).isEmpty());
         assertEquals(List.of("result", "statement", "connection"), database.closed);
     }
 
     @Test
     @Tag("H4Y-131-AC-4")
-    void onFindAll_throwNotAvailable_whenDatabaseFails() {
+    void onFindByType_throwNotAvailable_whenDatabaseFails() {
         SQLException failure = new SQLException("down");
         database.failure = failure;
         database.rows = List.of();
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, repository::findAll);
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> repository.findByType(FeedbackType.COMPLAINT));
 
         assertEquals(Database.NOT_AVAILABLE, error.getMessage());
         assertSame(failure, error.getCause());
@@ -256,7 +279,7 @@ class JdbcFeedbackRepositoryTest {
                             current[0] = next.hasNext() ? next.next() : null;
                             yield current[0] != null;
                         }
-                        case "getObject", "getLong", "getString", "getTimestamp", "getDate" ->
+                        case "getObject", "getLong", "getInt", "getString", "getTimestamp", "getDate" ->
                                 current[0].get(args[0]);
                         case "close" -> {
                             closed.add("result");

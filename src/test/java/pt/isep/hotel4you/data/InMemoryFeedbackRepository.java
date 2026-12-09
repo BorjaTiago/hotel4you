@@ -23,10 +23,10 @@ public class InMemoryFeedbackRepository implements FeedbackRepository {
         return feedback;
     }
 
-    /** @return the saved rows, the newest first, like the SQL Server repository */
+    /** @return the saved rows of the type, the newest first, like the SQL Server repository */
     @Override
-    public List<Feedback> findAll() {
-        return List.copyOf(saved.reversed());
+    public List<Feedback> findByType(FeedbackType type) {
+        return saved.reversed().stream().filter(feedback -> feedback.getType() == type).toList();
     }
 
     /** @return the saved rows, in save order */

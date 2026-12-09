@@ -21,7 +21,7 @@ import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.User;
 
-/** Tests the suggestion and complaint record and list at the facade boundary (H4Y-111, H4Y-131, H4Y-192). */
+/** Tests the suggestion and complaint record and list at the facade boundary (H4Y-111, H4Y-131, H4Y-192, H4Y-193). */
 class FeedbackFacadeTest {
     private final User manager = new Manager(1L, "Rui Costa", "rui", "hash");
     private final User receptionist = new Receptionist(2L, "Ana Silva", "ana", "hash");
@@ -83,24 +83,29 @@ class FeedbackFacadeTest {
 
     @Test
     @Tag("H4Y-131-AC-4")
-    void onListFeedback_returnSavedRows_whenManagerOpensList() {
+    @Tag("H4Y-193-AC-1")
+    void onListFeedback_returnOnlyComplaints_whenManagerOpensComplaints() {
         facade.saveFeedback(null, null, FeedbackType.SUGGESTION, "Mais toalhas.", receptionist);
         facade.saveFeedback(null, null, FeedbackType.COMPLAINT, "Barulho.", receptionist);
 
-        assertEquals(repository.findAll(), facade.listFeedback(manager));
-        assertEquals(2, facade.listFeedback(manager).size());
+        assertEquals(repository.findByType(FeedbackType.COMPLAINT),
+                facade.listFeedback(FeedbackType.COMPLAINT, manager));
+        assertEquals(1, facade.listFeedback(FeedbackType.COMPLAINT, manager).size());
     }
 
     @Test
     @Tag("H4Y-131-AC-4")
+    @Tag("H4Y-193-AC-4")
     void onListFeedback_returnEmptyList_whenNoFeedbackExists() {
-        assertTrue(facade.listFeedback(manager).isEmpty());
+        assertTrue(facade.listFeedback(FeedbackType.SUGGESTION, manager).isEmpty());
     }
 
     @Test
     @Tag("H4Y-131-AC-3")
+    @Tag("H4Y-193-AC-5")
     void onListFeedback_throwAccessDenied_whenActorIsReceptionist() {
-        assertThrows(AccessDeniedException.class, () -> facade.listFeedback(receptionist));
+        assertThrows(AccessDeniedException.class,
+                () -> facade.listFeedback(FeedbackType.COMPLAINT, receptionist));
     }
 
     @Test
