@@ -152,7 +152,7 @@ public class FeedbackController {
             return "Sem reserva";
         }
         return "Quarto " + datesText(reservation) + " ("
-                + ReservationController.statusText(reservation.status()) + ")";
+                + ReservationsController.statusText(reservation.status()) + ")";
     }
 
     private static String datesText(ClientReservation reservation) {
