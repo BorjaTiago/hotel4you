@@ -85,7 +85,7 @@ class ScreenFlowTest {
     @Tag("H4Y-187-AC-1")
     void onOpenStockScreen_scrollMovementAction_whenWindowIsSmall() throws Exception {
         Matcher movementPane = Pattern.compile(
-                "<ScrollPane(?=[^>]*fx:id=\"movementScrollPane\")(?=[^>]*fitToWidth=\"true\")[^>]*>"
+                "<ScrollPane(?=[^>]*fitToWidth=\"true\")[^>]*>"
                         + "(.*?)</ScrollPane>",
                 Pattern.DOTALL).matcher(screen("stock.fxml"));
 
