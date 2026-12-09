@@ -100,6 +100,7 @@ class JdbcReservationCheckInOutTest {
 
     @Test
     @Tag("H4Y-57-AC-1")
+    @Tag("H4Y-192-AC-6")
     void onDelete_deleteOnlyReservedRow_whenCalled() {
         database.rows = 1;
 
@@ -111,9 +112,11 @@ class JdbcReservationCheckInOutTest {
         assertTrue(database.statements.get(2).contains("DELETE FROM reservation_services"));
         assertTrue(database.statements.get(2).contains("used_at IS NULL"));
         assertTrue(database.statements.get(3).contains("DELETE FROM reservation_locations"));
-        assertEquals(List.of(5L, 5L, 5L, 5L, 5L), database.bound);
+        assertTrue(database.statements.get(4).contains(
+                "UPDATE feedback SET reservation_id = NULL WHERE reservation_id = ?"));
+        assertEquals(List.of(5L, 5L, 5L, 5L, 5L, 5L), database.bound);
         assertEquals(List.of("result", "statement", "statement", "statement", "statement",
-                "statement", "connection"), database.closed);
+                "statement", "statement", "connection"), database.closed);
     }
 
     @Test

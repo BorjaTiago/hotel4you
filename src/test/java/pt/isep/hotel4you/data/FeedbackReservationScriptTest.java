@@ -1,5 +1,6 @@
 package pt.isep.hotel4you.data;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -26,9 +27,12 @@ class FeedbackReservationScriptTest {
 
     @Test
     @Tag("H4Y-192-AC-6")
-    void onRun_clearLinkOnDelete_whenReservationIsDeleted() throws IOException {
-        assertTrue(script().contains("fk_feedback_reservation foreign key (reservation_id) "
-                + "references dbo.reservations (id) on delete set null"));
+    void onRun_linkReservationWithoutCascade_whenScriptRuns() throws IOException {
+        String sql = script();
+
+        assertTrue(sql.contains("fk_feedback_reservation foreign key (reservation_id) "
+                + "references dbo.reservations (id);"));
+        assertFalse(sql.contains("on delete"));
     }
 
     @Test
