@@ -8,11 +8,15 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.util.StringConverter;
 import pt.isep.hotel4you.domain.Client;
+import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
 import pt.isep.hotel4you.service.HotelFacade;
 
-/** Screen where the reception registers a suggestion or a complaint of a client (H4Y-111). */
+/**
+ * Screen where the reception registers a suggestion or a complaint of a client (H4Y-111). A
+ * complaint can name a reservation of the client (H4Y-192).
+ */
 public class FeedbackController {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
@@ -22,6 +26,8 @@ public class FeedbackController {
     @FXML private ComboBox<FeedbackType> typeBox;
     @FXML private Label clientLabel;
     @FXML private ComboBox<Client> clientBox;
+    @FXML private Label reservationLabel;
+    @FXML private ComboBox<ClientReservation> reservationBox;
     @FXML private Label descriptionLabel;
     @FXML private TextArea descriptionArea;
     @FXML private Label messageLabel;
@@ -39,10 +45,20 @@ public class FeedbackController {
     private void initialize() {
         typeLabel.setLabelFor(typeBox);
         clientLabel.setLabelFor(clientBox);
+        reservationLabel.setLabelFor(reservationBox);
         descriptionLabel.setLabelFor(descriptionArea);
         typeBox.getItems().setAll(FeedbackType.values());
         typeBox.setConverter(converter(FeedbackType::displayName));
         clientBox.setConverter(converter(FeedbackController::clientText));
+        reservationBox.setConverter(converter(FeedbackController::reservationText));
+        reservationBox.disableProperty().bind(typeBox.valueProperty()
+                .isNotEqualTo(FeedbackType.COMPLAINT).or(clientBox.valueProperty().isNull()));
+        reservationBox.disabledProperty().addListener((property, was, disabled) -> {
+            if (disabled) {
+                reservationBox.setValue(null);
+            }
+        });
+        clientBox.valueProperty().addListener((property, old, client) -> loadReservations(client));
         try {
             clientBox.getItems().addAll(facade.listClients(HotelApp.currentUser));
         } catch (RuntimeException error) {
@@ -56,12 +72,30 @@ public class FeedbackController {
     }
 
     @FXML
+    private void onNoReservationClicked() {
+        reservationBox.setValue(null);
+    }
+
+    private void loadReservations(Client client) {
+        reservationBox.setValue(null);
+        reservationBox.getItems().clear();
+        if (client == null) {
+            return;
+        }
+        try {
+            reservationBox.getItems().setAll(facade.listClientReservations(client, HotelApp.currentUser));
+        } catch (RuntimeException error) {
+            showMessage(error.getMessage(), false);
+        }
+    }
+
+    @FXML
     private void onSaveFeedbackClicked() {
         showMessage("", false);
         Feedback feedback;
         try {
-            feedback = facade.saveFeedback(clientBox.getValue(), typeBox.getValue(),
-                    descriptionArea.getText(), HotelApp.currentUser);
+            feedback = facade.saveFeedback(clientBox.getValue(), reservationBox.getValue(),
+                    typeBox.getValue(), descriptionArea.getText(), HotelApp.currentUser);
         } catch (RuntimeException error) {
             showMessage(error.getMessage(), false);
             return;
@@ -108,7 +142,26 @@ public class FeedbackController {
     }
 
     /**
-     * Builds the confirmation with the type, the date and time and the client.
+     * Builds the text of one reservation in the list, with its state.
+     *
+     * @param reservation the reservation, or null for no reservation
+     * @return the room, the dates and the state, or "Sem reserva"
+     */
+    static String reservationText(ClientReservation reservation) {
+        if (reservation == null) {
+            return "Sem reserva";
+        }
+        return "Quarto " + datesText(reservation) + " ("
+                + ReservationController.statusText(reservation.status()) + ")";
+    }
+
+    private static String datesText(ClientReservation reservation) {
+        return reservation.roomNumber() + ", " + DATE.format(reservation.startDate()) + " a "
+                + DATE.format(reservation.endDate());
+    }
+
+    /**
+     * Builds the confirmation with the type, the date and time, the client and the reservation.
      *
      * @param feedback the saved feedback
      * @return the text to show
@@ -117,8 +170,11 @@ public class FeedbackController {
         String client = feedback.getClient() == null
                 ? "Sem cliente."
                 : "Cliente: " + feedback.getClient().getName() + ".";
+        String reservation = feedback.getReservation() == null
+                ? ""
+                : " Reserva: quarto " + datesText(feedback.getReservation()) + ".";
         return feedback.getType().displayName() + " registada para o gestor, em "
                 + DATE.format(feedback.getCreatedAt()) + " às " + TIME.format(feedback.getCreatedAt())
-                + ". " + client;
+                + ". " + client + reservation;
     }
 }

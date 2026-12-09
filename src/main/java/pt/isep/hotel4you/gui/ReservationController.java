@@ -228,7 +228,13 @@ public class ReservationController {
                 + priceText(quote.pricePerNight()) + ".";
     }
 
-    private static String statusText(ReservationStatus status) {
+    /**
+     * Builds the Portuguese name of a reservation state.
+     *
+     * @param status the reservation state
+     * @return the text to show, for example "Cancelada"
+     */
+    static String statusText(ReservationStatus status) {
         return switch (status) {
             case RESERVED -> "Reservada";
             case CANCELLED -> "Cancelada";

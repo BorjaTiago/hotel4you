@@ -2,6 +2,7 @@ package pt.isep.hotel4you.service;
 
 import pt.isep.hotel4you.data.FeedbackRepository;
 import pt.isep.hotel4you.domain.Client;
+import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
 import pt.isep.hotel4you.domain.Permission;
@@ -24,21 +25,31 @@ public class FeedbackService {
      * Registers a suggestion or a complaint of a client. Invalid data saves nothing.
      *
      * @param client the saved client, or null if no client is known
+     * @param reservation a reservation of the client that a complaint is about, or null (H4Y-192)
      * @param type the feedback type
      * @param description the text of the client; outer spaces are removed
      * @param actor the logged-in user
      * @return the saved feedback with the date and time
      * @throws AccessDeniedException if the actor may not register feedback
-     * @throws IllegalArgumentException if the type is missing, the text is empty or longer than
-     *         {@link Feedback#MAX_DESCRIPTION_LENGTH}, or the client no longer exists
+     * @throws IllegalArgumentException if the type is missing, a reservation is given for a
+     *         suggestion or without a client, the text is empty or longer than
+     *         {@link Feedback#MAX_DESCRIPTION_LENGTH}, the client no longer exists, or the
+     *         reservation is not of the client
      * @throws IllegalStateException if the database is not available
      */
-    public Feedback save(Client client, FeedbackType type, String description, User actor) {
+    public Feedback save(Client client, ClientReservation reservation, FeedbackType type,
+            String description, User actor) {
         if (!Permission.REGISTER_FEEDBACK.allows(actor)) {
             throw new AccessDeniedException("Não tem permissão para registar sugestões ou reclamações.");
         }
         if (type == null) {
             throw new IllegalArgumentException("Escolha o tipo: sugestão ou reclamação.");
+        }
+        if (reservation != null && type != FeedbackType.COMPLAINT) {
+            throw new IllegalArgumentException("Só uma reclamação pode ficar ligada a uma reserva.");
+        }
+        if (reservation != null && client == null) {
+            throw new IllegalArgumentException("Escolha o cliente da reserva.");
         }
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("Escreva o texto da sugestão ou reclamação.");
@@ -48,6 +59,6 @@ public class FeedbackService {
             throw new IllegalArgumentException(
                     "O texto tem no máximo " + Feedback.MAX_DESCRIPTION_LENGTH + " caracteres.");
         }
-        return repository.save(client, type, text);
+        return repository.save(client, reservation, type, text);
     }
 }
