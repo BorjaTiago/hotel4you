@@ -169,14 +169,12 @@ public class MainController {
 
     @FXML
     private void onStockImportClicked() {
-        Parent screen = new ScreenLoader(facade).load("stock-import.fxml");
-        contentPane.getChildren().setAll(screen);
+        openScreen("stock-import.fxml", stockImportButton);
     }
 
     @FXML
     private void onStockImportReportsClicked() {
-        Parent screen = new ScreenLoader(facade).load("stock-imports.fxml");
-        contentPane.getChildren().setAll(screen);
+        openScreen("stock-imports.fxml", stockImportReportsButton);
     }
 
     @FXML
@@ -213,8 +211,9 @@ public class MainController {
     private void openScreen(String fxmlName, Button menuButton) {
         contentPane.getChildren().setAll(new ScreenLoader(facade).load(fxmlName));
         for (Button button : List.of(staffButton, floorsButton, roomsButton, reservationsListButton,
-                pricesButton, reservationPriceButton, extraPricesButton, stockButton, masterCardsButton, cardPlacesButton,
-                roomPassesButton, roomServiceButton, feedbackButton)) {
+                pricesButton, reservationPriceButton, extraPricesButton, stockButton, stockImportButton,
+                stockImportReportsButton, masterCardsButton, cardPlacesButton, roomPassesButton, roomServiceButton,
+                feedbackButton)) {
             markSelected(button.getStyleClass(), button == menuButton);
         }
     }
