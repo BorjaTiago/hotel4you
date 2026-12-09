@@ -5,5 +5,7 @@ public enum ExtraType {
     /** A special room view, drinks or laundry. */
     ROOM_EXTRA,
     /** Food, cultural events, private pools, spa or conference rooms. */
-    PAID_SERVICE
+    PAID_SERVICE,
+    /** A service requested for a room during the stay. */
+    ROOM_SERVICE
 }

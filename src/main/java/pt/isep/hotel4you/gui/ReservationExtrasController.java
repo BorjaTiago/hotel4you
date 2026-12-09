@@ -46,12 +46,13 @@ public class ReservationExtrasController {
 
     @FXML
     private void initialize() {
-        extraType.getItems().setAll(ExtraType.values());
+        extraType.getItems().setAll(ExtraType.ROOM_EXTRA, ExtraType.PAID_SERVICE);
         extraType.setConverter(new StringConverter<>() {
             @Override public String toString(ExtraType type) {
                 return switch (type) {
                     case ROOM_EXTRA -> "Extras do quarto";
                     case PAID_SERVICE -> "Serviços pagos";
+                    case ROOM_SERVICE -> "Serviço de quarto";
                     case null -> "";
                 };
             }

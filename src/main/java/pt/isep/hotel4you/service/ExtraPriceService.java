@@ -7,8 +7,9 @@ import pt.isep.hotel4you.domain.ExtraService;
 import pt.isep.hotel4you.domain.Permission;
 import pt.isep.hotel4you.domain.User;
 
-/** Applies manager permissions and validates fixed extra prices per night. */
+/** Applies manager permissions and validates catalogue entries and prices. */
 public class ExtraPriceService {
+    private static final int MAX_NAME_LENGTH = 100;
     private final ExtraPriceRepository repository;
 
     /**
@@ -34,7 +35,28 @@ public class ExtraPriceService {
     }
 
     /**
-     * Sets the extra price per night. Invalid data does not update the catalogue.
+     * Adds a room service to the catalogue for requests during a stay.
+     * @param name the service name
+     * @param price the price per request
+     * @param actor the logged-in user
+     * @throws AccessDeniedException if the actor is not a manager
+     * @throws IllegalArgumentException if the name or price is invalid or the name exists
+     */
+    public void createRoomService(String name, BigDecimal price, User actor) {
+        if (!Permission.MANAGE_EXTRA_PRICES.allows(actor)) {
+            throw new AccessDeniedException("Só o gestor pode criar serviços de quarto.");
+        }
+        String cleanName = name == null ? "" : name.strip();
+        if (cleanName.isEmpty() || cleanName.length() > MAX_NAME_LENGTH) {
+            throw new IllegalArgumentException("Indique um nome de serviço com 1 a 100 caracteres.");
+        }
+        if (!repository.insertRoomService(cleanName, PriceRules.normalize(price))) {
+            throw new IllegalArgumentException("Já existe um extra ou serviço com esse nome.");
+        }
+    }
+
+    /**
+     * Sets the price per night or per room service request. Invalid data does not update the catalogue.
      * @param extra the selected saved catalogue entry
      * @param price the price from 0.00 to 999999.99, with at most two decimal places
      * @param actor the logged-in user

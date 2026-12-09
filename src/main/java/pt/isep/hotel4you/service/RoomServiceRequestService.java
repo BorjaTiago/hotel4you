@@ -1,5 +1,7 @@
 package pt.isep.hotel4you.service;
 
+import java.util.List;
+
 import pt.isep.hotel4you.data.RoomServiceRequestRepository;
 import pt.isep.hotel4you.domain.Permission;
 import pt.isep.hotel4you.domain.Room;
@@ -21,7 +23,18 @@ public class RoomServiceRequestService {
     }
 
     /**
-     * Registers a food, drink or laundry request for a room with check-in. Invalid data saves
+     * Lists the services that may be requested for an occupied room.
+     * @param actor the logged-in user
+     * @return the available services
+     * @throws AccessDeniedException if the actor may not register room service requests
+     */
+    public List<RoomServiceType> listServiceTypes(User actor) {
+        requireRoomServicePermission(actor);
+        return repository.findServiceTypes();
+    }
+
+    /**
+     * Registers a catalogue service request for a room with check-in. Invalid data saves
      * nothing. The request does not open the room door (Q-08).
      *
      * @param roomNumber the room number as typed, for example "202"
@@ -35,14 +48,18 @@ public class RoomServiceRequestService {
      * @throws IllegalStateException if the database is not available
      */
     public RoomServiceRequest register(String roomNumber, RoomServiceType type, User actor) {
+        requireRoomServicePermission(actor);
+        int number = parseRoomNumber(roomNumber);
+        if (type == null) {
+            throw new IllegalArgumentException("Escolha um serviço de quarto.");
+        }
+        return repository.save(number, type).orElseThrow(() -> new RoomNotOccupiedException(number));
+    }
+
+    private static void requireRoomServicePermission(User actor) {
         if (!Permission.REGISTER_ROOM_SERVICE.allows(actor)) {
             throw new AccessDeniedException("Não tem permissão para registar pedidos de serviço de quarto.");
         }
-        int number = parseRoomNumber(roomNumber);
-        if (type == null) {
-            throw new IllegalArgumentException("Escolha o tipo de serviço: comida, bebida ou lavandaria.");
-        }
-        return repository.save(number, type).orElseThrow(() -> new RoomNotOccupiedException(number));
     }
 
     private static int parseRoomNumber(String text) {
