@@ -919,14 +919,15 @@ public class HotelFacade {
     }
 
     /**
-     * Sets the quantity of a catalogue item in a room.
+     * Sets the quantity of a catalogue item in a room. The stock goes down or up by the difference.
      *
      * @param room the saved room
      * @param item the catalogue item
      * @param quantity the quantity, from 1 to 255
      * @param actor the logged-in user
      * @throws AccessDeniedException if the actor is not a manager
-     * @throws IllegalArgumentException if the room or the item does not exist or the quantity is invalid
+     * @throws IllegalArgumentException if the room or the item does not exist, the quantity is
+     *         invalid, or the stock of the item is lower than the units to add
      * @throws IllegalStateException if the database is not available
      */
     public void configureRoomItem(Room room, StockItem item, int quantity, User actor) {
@@ -934,7 +935,7 @@ public class HotelFacade {
     }
 
     /**
-     * Removes an item from a room.
+     * Removes an item from a room. Its units go back to the stock.
      *
      * @param room the saved room
      * @param item the item to remove

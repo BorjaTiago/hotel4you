@@ -1,6 +1,7 @@
 package pt.isep.hotel4you.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,10 +18,12 @@ import pt.isep.hotel4you.data.InMemoryReservationRepository;
 import pt.isep.hotel4you.data.InMemoryRoomRepository;
 import pt.isep.hotel4you.data.InMemoryRoomTypeRepository;
 import pt.isep.hotel4you.domain.Manager;
+import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.Receptionist;
 import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.RoomItem;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.User;
 
 /** Tests the items that a manager configures in a room. */
@@ -38,10 +41,10 @@ class RoomServiceItemTest {
 
     @BeforeEach
     void setUp() {
-        rooms = new InMemoryRoomRepository();
+        items = new InMemoryItemRepository();
+        rooms = new InMemoryRoomRepository(items);
         rooms.addFloor(2);
         rooms.addRoomType("duplo");
-        items = new InMemoryItemRepository();
         service = new RoomService(rooms, new InMemoryRoomTypeRepository(),
                 new InMemoryReservationRepository(), items);
         room = rooms.save(new Room(null, 201, 2, "duplo"), 10);
@@ -209,6 +212,136 @@ class RoomServiceItemTest {
                 () -> service.listRoomItems(missing, manager()));
 
         assertEquals("O quarto não existe.", error.getMessage());
+    }
+
+    @Test
+    @Tag("H4Y-190-AC-1")
+    void onConfigureItem_saveUseMovement_whenItemIsNewInRoom() {
+        User manager = manager();
+
+        service.configureItem(room, towels, 2, manager);
+
+        assertEquals(18, stockOf(towels));
+        assertEquals(1, items.movements().size());
+        StockMovement movement = items.movements().get(0);
+        assertEquals(MovementType.USE, movement.getType());
+        assertEquals(2, movement.getQuantity());
+        assertEquals(towels.getId(), movement.getItem().getId());
+        assertNull(movement.getExitReason());
+        assertEquals(manager, movement.getUser());
+        assertEquals(0, movement.getDateTime().getNano());
+    }
+
+    @Test
+    @Tag("H4Y-190-AC-2")
+    void onConfigureItem_saveUseOfDifference_whenQuantityGoesUp() {
+        service.configureItem(room, towels, 2, manager());
+
+        service.configureItem(room, towels, 5, manager());
+
+        assertEquals(15, stockOf(towels));
+        StockMovement movement = items.movements().getLast();
+        assertEquals(MovementType.USE, movement.getType());
+        assertEquals(3, movement.getQuantity());
+    }
+
+    @Test
+    @Tag("H4Y-190-AC-3")
+    void onConfigureItem_saveEntryOfDifference_whenQuantityGoesDown() {
+        service.configureItem(room, towels, 5, manager());
+
+        service.configureItem(room, towels, 2, manager());
+
+        assertEquals(18, stockOf(towels));
+        StockMovement movement = items.movements().getLast();
+        assertEquals(MovementType.ENTRY, movement.getType());
+        assertEquals(3, movement.getQuantity());
+        assertEquals(2, service.listRoomItems(room, manager()).get(0).getQuantity());
+    }
+
+    @Test
+    @Tag("H4Y-190-AC-4")
+    void onRemoveItem_saveEntryOfRoomQuantity_whenRoomHasItem() {
+        service.configureItem(room, towels, 2, manager());
+
+        service.removeItem(room, towels, manager());
+
+        assertEquals(20, stockOf(towels));
+        StockMovement movement = items.movements().getLast();
+        assertEquals(MovementType.ENTRY, movement.getType());
+        assertEquals(2, movement.getQuantity());
+        assertTrue(service.listRoomItems(room, manager()).isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-190-AC-4")
+    void onRemoveItem_saveNoMovement_whenRoomDoesNotHaveItem() {
+        service.removeItem(room, towels, manager());
+
+        assertTrue(items.movements().isEmpty());
+        assertEquals(20, stockOf(towels));
+    }
+
+    @Test
+    @Tag("H4Y-190-AC-4")
+    void onRemoveItem_keepStock_whenItemHasAssociations() {
+        service.configureItem(room, sofa, 1, manager());
+        rooms.markItemInUse(room.getId(), sofa.getId());
+
+        assertThrows(RoomItemInUseException.class, () -> service.removeItem(room, sofa, manager()));
+
+        assertEquals(4, stockOf(sofa));
+        assertEquals(1, items.movements().size());
+    }
+
+    @Test
+    @Tag("H4Y-190-AC-5")
+    void onConfigureItem_throw_whenStockIsTooLow() {
+        StockItem lamp = items.save(new StockItem(null, "candeeiro", "un", 1));
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.configureItem(room, lamp, 2, manager()));
+
+        assertEquals("A quantidade é maior que o stock do item.", error.getMessage());
+        assertTrue(service.listRoomItems(room, manager()).isEmpty());
+        assertEquals(1, stockOf(lamp));
+        assertTrue(items.movements().isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-190-AC-5")
+    void onConfigureItem_throw_whenDifferenceIsAboveStock() {
+        service.configureItem(room, sofa, 1, manager());
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.configureItem(room, sofa, 6, manager()));
+
+        assertEquals("A quantidade é maior que o stock do item.", error.getMessage());
+        assertEquals(1, service.listRoomItems(room, manager()).get(0).getQuantity());
+        assertEquals(4, stockOf(sofa));
+    }
+
+    @Test
+    @Tag("H4Y-190-AC-5")
+    void onConfigureItem_allowDifferenceEqualToStock_whenStockIsExact() {
+        service.configureItem(room, sofa, 5, manager());
+
+        assertEquals(0, stockOf(sofa));
+    }
+
+    @Test
+    @Tag("H4Y-190-AC-6")
+    void onConfigureItem_saveNoMovement_whenQuantityIsTheSame() {
+        service.configureItem(room, towels, 2, manager());
+
+        service.configureItem(room, towels, 2, manager());
+
+        assertEquals(18, stockOf(towels));
+        assertEquals(1, items.movements().size());
+    }
+
+    private int stockOf(StockItem item) {
+        return items.findById(item.getId()).orElseThrow().getStockQuantity();
     }
 
     private static User manager() {

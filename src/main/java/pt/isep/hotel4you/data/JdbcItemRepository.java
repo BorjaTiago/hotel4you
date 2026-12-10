@@ -129,17 +129,34 @@ public class JdbcItemRepository implements ItemRepository {
     private static boolean saveMovement(Connection connection, StockMovement movement)
             throws SQLException {
         try {
-            if (!updateStock(connection, movement)) {
+            if (!applyMovement(connection, movement)) {
                 connection.rollback();
                 return false;
             }
-            insertMovement(connection, movement);
             connection.commit();
             return true;
         } catch (SQLException | RuntimeException e) {
             connection.rollback();
             throw e;
         }
+    }
+
+    /**
+     * Changes the stock of the item and inserts the movement, on an open transaction. The caller
+     * commits or rolls back. The room items use it too (H4Y-190).
+     *
+     * @param connection the connection, with auto-commit off
+     * @param movement the movement to save
+     * @return true if the movement was saved, false if no item has the id of the movement item
+     * @throws NotEnoughStockException if the stock of the item would go below zero
+     * @throws SQLException if a statement fails
+     */
+    static boolean applyMovement(Connection connection, StockMovement movement) throws SQLException {
+        if (!updateStock(connection, movement)) {
+            return false;
+        }
+        insertMovement(connection, movement);
+        return true;
     }
 
     private static boolean updateStock(Connection connection, StockMovement movement)
