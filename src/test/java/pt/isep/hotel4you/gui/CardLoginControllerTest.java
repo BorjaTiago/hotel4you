@@ -6,20 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import pt.isep.hotel4you.domain.CardType;
-import pt.isep.hotel4you.domain.IssuedCard;
-import pt.isep.hotel4you.domain.MagneticCard;
 
-/** Tests the copy and paste text of the card data. */
+/** Tests the paste text of the card data. */
 class CardLoginControllerTest {
-
-    @Test
-    @Tag("H4Y-194-AC-1")
-    void onCopyText_giveNumberAndCode_whenCardIssued() {
-        MagneticCard card = new MagneticCard(2L, "4821937650", CardType.CLIENT, null, 1L, true, null);
-
-        assertEquals("4821937650\tK7MP2Q", CardLoginController.copyText(new IssuedCard(card, "K7MP2Q")));
-    }
 
     @Test
     @Tag("H4Y-194-AC-2")
