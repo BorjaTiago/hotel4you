@@ -109,6 +109,16 @@ class JdbcRoomItemStockTest {
     }
 
     @Test
+    @Tag("H4Y-190-AC-4")
+    void onDeleteItem_saveNoMovement_whenRoomItemIsAlreadyGone() {
+        database.deletedRows = 0;
+
+        assertTrue(repository.deleteItem(7L, 4L, movement(MovementType.ENTRY, 2)));
+
+        assertEquals(List.of("begin", "delete", "commit", "close"), database.events);
+    }
+
+    @Test
     @Tag("H4Y-190-AC-7")
     void onDeleteItem_rollback_whenMovementInsertFails() {
         database.movementFailure = new SQLException("down", "08001", 100);
@@ -131,6 +141,7 @@ class JdbcRoomItemStockTest {
         private SQLException stockFailure;
         private SQLException movementFailure;
         private SQLException deleteFailure;
+        private int deletedRows = 1;
 
         RecordingDatabase() {
             super(null);
@@ -175,6 +186,7 @@ class JdbcRoomItemStockTest {
             } else if (sql.startsWith("DELETE FROM room_items")) {
                 events.add("delete");
                 fail(deleteFailure);
+                return deletedRows;
             } else if (sql.startsWith("UPDATE items")) {
                 events.add("stock");
                 fail(stockFailure);

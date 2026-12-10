@@ -193,10 +193,10 @@ public class InMemoryRoomRepository implements RoomRepository {
         if (itemsInUse.contains(roomId + ":" + itemId)) {
             return false;
         }
-        if (movement != null) {
+        boolean deleted = roomItems.getOrDefault(roomId, new HashMap<>()).remove(itemId) != null;
+        if (deleted && movement != null) {
             items.addMovement(movement);
         }
-        roomItems.getOrDefault(roomId, new HashMap<>()).remove(itemId);
         return true;
     }
 

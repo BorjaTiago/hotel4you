@@ -71,4 +71,11 @@ class RoomControllerTest {
     void onChoiceFor_returnNull_whenNoRowIsChosen() {
         assertNull(RoomController.choiceFor(List.of(new StockItem(4L, "toalhas", "un", 18)), null));
     }
+
+    @Test
+    @Tag("H4Y-190-AC-8")
+    void onRefreshErrorText_keepSavedMessage_whenListReadFails() {
+        assertEquals("Item do quarto guardado. A lista não foi atualizada: Base de dados indisponível.",
+                RoomController.refreshErrorText("Item do quarto guardado.", "Base de dados indisponível."));
+    }
 }
