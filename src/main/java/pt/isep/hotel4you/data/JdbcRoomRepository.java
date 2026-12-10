@@ -11,6 +11,7 @@ import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.RoomItem;
 import pt.isep.hotel4you.domain.RoomSummary;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockMovement;
 
 /** Stores rooms in SQL Server. */
 public class JdbcRoomRepository implements RoomRepository {
@@ -291,21 +292,31 @@ public class JdbcRoomRepository implements RoomRepository {
      * {@inheritDoc}
      * The MERGE uses WITH (HOLDLOCK). Without it, two saves of the same new room item at the same
      * time can both take the "not matched" path. Then the second INSERT fails on the primary key.
+     * The MERGE and the stock movement run in one transaction.
      */
     @Override
-    public void saveItem(long roomId, long itemId, int quantity) {
+    public void saveItem(long roomId, long itemId, int quantity, StockMovement movement) {
         String sql = "MERGE room_items WITH (HOLDLOCK) AS target "
                 + "USING (SELECT ? AS room_id, ? AS item_id, ? AS quantity) AS source "
                 + "ON target.room_id = source.room_id AND target.item_id = source.item_id "
                 + "WHEN MATCHED THEN UPDATE SET quantity = source.quantity "
                 + "WHEN NOT MATCHED THEN INSERT (room_id, item_id, quantity) "
                 + "VALUES (source.room_id, source.item_id, source.quantity);";
-        try (Connection connection = database.connect();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setLong(1, roomId);
-            statement.setLong(2, itemId);
-            statement.setInt(3, quantity);
-            statement.executeUpdate();
+        try (Connection connection = database.connect()) {
+            connection.setAutoCommit(false);
+            try {
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    statement.setLong(1, roomId);
+                    statement.setLong(2, itemId);
+                    statement.setInt(3, quantity);
+                    statement.executeUpdate();
+                }
+                saveMovement(connection, movement);
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                rollback(connection, e);
+                throw e;
+            }
         } catch (SQLException e) {
             throw persistenceError(e);
         }
@@ -315,21 +326,46 @@ public class JdbcRoomRepository implements RoomRepository {
      * {@inheritDoc}
      * It returns false only on SQL error 547. That refusal is reserved for a later table that
      * references room_items (open question Q-36). Deleting a row that does not exist returns true.
+     * The DELETE and the stock movement run in one transaction.
      */
     @Override
-    public boolean deleteItem(long roomId, long itemId) {
+    public boolean deleteItem(long roomId, long itemId, StockMovement movement) {
         String sql = "DELETE FROM room_items WHERE room_id = ? AND item_id = ?";
-        try (Connection connection = database.connect();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setLong(1, roomId);
-            statement.setLong(2, itemId);
-            statement.executeUpdate();
-            return true;
-        } catch (SQLException e) {
-            if (e.getErrorCode() == FOREIGN_KEY_ERROR) {
-                return false;
+        try (Connection connection = database.connect()) {
+            connection.setAutoCommit(false);
+            int deleted;
+            try {
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    statement.setLong(1, roomId);
+                    statement.setLong(2, itemId);
+                    deleted = statement.executeUpdate();
+                }
+            } catch (SQLException e) {
+                rollback(connection, e);
+                if (e.getErrorCode() == FOREIGN_KEY_ERROR) {
+                    return false;
+                }
+                throw e;
             }
+            try {
+                if (deleted > 0) {
+                    saveMovement(connection, movement);
+                }
+                connection.commit();
+                return true;
+            } catch (SQLException | RuntimeException e) {
+                rollback(connection, e);
+                throw e;
+            }
+        } catch (SQLException e) {
             throw persistenceError(e);
+        }
+    }
+
+    /** Saves the stock movement of a room item on the open transaction. A null movement saves nothing. */
+    private static void saveMovement(Connection connection, StockMovement movement) throws SQLException {
+        if (movement != null && !JdbcItemRepository.applyMovement(connection, movement)) {
+            throw new IllegalArgumentException("O item não existe no catálogo.");
         }
     }
 

@@ -46,7 +46,7 @@
                             <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
                         </columnResizePolicy>
                         <columns>
-                            <TableColumn fx:id="roomColumn" text="Quarto" prefWidth="110"/>
+                            <TableColumn fx:id="roomColumn" text="Quarto" prefWidth="110" styleClass="number-column"/>
                             <TableColumn fx:id="startColumn" text="Entrada" prefWidth="150"/>
                             <TableColumn fx:id="endColumn" text="Saída" prefWidth="150"/>
                             <TableColumn fx:id="statusColumn" text="Estado" prefWidth="180"/>

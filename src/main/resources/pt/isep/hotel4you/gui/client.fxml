@@ -6,12 +6,6 @@
 <VBox styleClass="app-view, screen" spacing="10" xmlns:fx="http://javafx.com/fxml"
       fx:controller="pt.isep.hotel4you.gui.ClientController">
 
-    <!-- Next step: the screen title is in reservations.fxml -->
-    <HBox alignment="CENTER_RIGHT">
-        <Button text="Continuar com este cliente →" onAction="#onContinueClicked" styleClass="next-button"
-                minWidth="-Infinity"/>
-    </HBox>
-
     <!-- Search -->
     <HBox spacing="8" alignment="CENTER_LEFT">
         <Label fx:id="searchFieldLabel" text="Procurar por" minWidth="-Infinity"/>
@@ -97,5 +91,8 @@
     <HBox spacing="12" alignment="CENTER_RIGHT">
         <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity" HBox.hgrow="ALWAYS"
                visible="${messageLabel.text != ''}"/>
+        <!-- Next step, after the client is chosen. The screen title is in reservations.fxml. -->
+        <Button text="Continuar com este cliente →" onAction="#onContinueClicked" styleClass="next-button"
+                minWidth="-Infinity"/>
     </HBox>
 </VBox>

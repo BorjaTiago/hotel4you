@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import pt.isep.hotel4you.domain.Client;
+import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
 
@@ -15,8 +16,9 @@ public class InMemoryFeedbackRepository implements FeedbackRepository {
     private final List<Feedback> saved = new ArrayList<>();
 
     @Override
-    public Feedback save(Client client, FeedbackType type, String description) {
-        Feedback feedback = new Feedback(saved.size() + 1L, client, type, description, NOW);
+    public Feedback save(Client client, ClientReservation reservation, FeedbackType type,
+            String description) {
+        Feedback feedback = new Feedback(saved.size() + 1L, client, reservation, type, description, NOW);
         saved.add(feedback);
         return feedback;
     }

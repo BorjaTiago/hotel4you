@@ -3,62 +3,81 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox styleClass="app-view, screen" spacing="12" xmlns:fx="http://javafx.com/fxml"
+<HBox styleClass="app-view, screen" spacing="24" xmlns:fx="http://javafx.com/fxml"
       fx:controller="pt.isep.hotel4you.gui.StockController">
 
-    <Label text="Catálogo de stock" styleClass="subtitle"/>
-    <TableView styleClass="data-table" fx:id="itemTable" accessibleText="Catálogo de stock" VBox.vgrow="ALWAYS" prefWidth="500">
-        <columns>
-            <TableColumn fx:id="nameColumn" text="Nome" prefWidth="180"/>
-            <TableColumn fx:id="unitColumn" text="Unidade" prefWidth="120"/>
-            <TableColumn fx:id="quantityColumn" text="Quantidade em stock" prefWidth="160"/>
-        </columns>
-        <placeholder>
-            <Label text="Não há itens no catálogo."/>
-        </placeholder>
-    </TableView>
-    <VBox spacing="12">
-        <HBox spacing="12">
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label fx:id="nameLabel" text="Nome"/>
-                <TextField fx:id="nameField" promptText="Nome" maxWidth="Infinity"/>
-            </VBox>
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label fx:id="unitLabel" text="Unidade"/>
-                <TextField fx:id="unitField" promptText="Unidade (unidade, kg, litro)" maxWidth="Infinity"/>
-            </VBox>
-        </HBox>
-        <HBox spacing="12">
-            <Button text="Registar item" onAction="#onSaveItemClicked" styleClass="action-button, save-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Button text="Guardar alterações" onAction="#onEditItemClicked" styleClass="action-button, edit-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-            <Button text="Limpar" onAction="#onClearClicked" styleClass="action-button, clear-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
-        </HBox>
+    <!-- Left: the catalogue. Choosing an item fills both parts on the right. -->
+    <VBox spacing="12" HBox.hgrow="ALWAYS">
+        <Label text="Catálogo de stock" styleClass="subtitle"/>
+        <TableView styleClass="data-table" fx:id="itemTable" accessibleText="Catálogo de stock" VBox.vgrow="ALWAYS" prefWidth="460">
+            <columns>
+                <TableColumn fx:id="nameColumn" text="Nome" prefWidth="180"/>
+                <TableColumn fx:id="unitColumn" text="Unidade" prefWidth="120"/>
+                <TableColumn fx:id="quantityColumn" text="Quantidade em stock" prefWidth="160" styleClass="number-column"/>
+            </columns>
+            <placeholder>
+                <Label text="Não há itens no catálogo."/>
+            </placeholder>
+        </TableView>
     </VBox>
-    <Label text="Movimento de stock (entrada, uso ou saída)" styleClass="subtitle"/>
-    <VBox spacing="12">
-        <HBox spacing="12">
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label fx:id="movementItemLabel" text="Item"/>
-                <ComboBox fx:id="movementItemBox" promptText="Escolha o item" maxWidth="Infinity"/>
+
+    <!-- Right: two separate parts, one for the item and one for a movement -->
+    <ScrollPane fitToWidth="true" hbarPolicy="NEVER"
+                prefWidth="420" minWidth="0" styleClass="card-places-scroll">
+        <content>
+            <VBox spacing="16" prefWidth="420" minWidth="0">
+                <VBox spacing="10" styleClass="card">
+                    <Label text="Dados do item" styleClass="section-title"/>
+                    <Label text="Escolha um item na tabela para o editar, ou escreva os dados de um item novo."
+                           wrapText="true" styleClass="hint"/>
+                    <VBox spacing="4">
+                        <Label fx:id="nameLabel" text="Nome"/>
+                        <TextField fx:id="nameField" maxWidth="Infinity"/>
+                    </VBox>
+                    <VBox spacing="4">
+                        <Label fx:id="unitLabel" text="Unidade"/>
+                        <TextField fx:id="unitField" promptText="unidade, kg, litro" maxWidth="Infinity"/>
+                    </VBox>
+                    <HBox spacing="10">
+                        <Button text="Registar novo item" onAction="#onSaveItemClicked" styleClass="action-button, save-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="editButton" text="Guardar alterações" onAction="#onEditItemClicked" disable="true" styleClass="action-button, edit-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                    </HBox>
+                    <Button text="Limpar" onAction="#onClearClicked" styleClass="clear-button"/>
+                </VBox>
+
+                <VBox spacing="10" styleClass="card">
+                    <Label text="Novo movimento" styleClass="section-title"/>
+                    <Label text="Entrada, uso ou saída de stock do item escolhido." wrapText="true" styleClass="hint"/>
+                    <VBox spacing="4">
+                        <Label fx:id="movementItemLabel" text="Item"/>
+                        <ComboBox fx:id="movementItemBox" promptText="Escolha o item" maxWidth="Infinity"/>
+                    </VBox>
+                    <HBox spacing="10">
+                        <VBox spacing="4" HBox.hgrow="ALWAYS">
+                            <Label fx:id="movementTypeLabel" text="Tipo"/>
+                            <ComboBox fx:id="movementTypeBox" promptText="Escolha o tipo" maxWidth="Infinity"/>
+                        </VBox>
+                        <VBox fx:id="exitReasonPane" spacing="4" HBox.hgrow="ALWAYS" visible="false" managed="false">
+                            <Label fx:id="exitReasonLabel" text="Motivo da saída"/>
+                            <ComboBox fx:id="exitReasonBox" promptText="Escolha o motivo" maxWidth="Infinity"/>
+                        </VBox>
+                    </HBox>
+                    <HBox spacing="10">
+                        <VBox spacing="4" HBox.hgrow="ALWAYS">
+                            <Label fx:id="movementQuantityLabel" text="Quantidade"/>
+                            <TextField fx:id="movementQuantityField" maxWidth="Infinity"/>
+                        </VBox>
+                        <VBox spacing="4" HBox.hgrow="ALWAYS">
+                            <Label fx:id="movementDateLabel" text="Data"/>
+                            <TextField fx:id="movementDateField" editable="false" focusTraversable="false" maxWidth="Infinity"
+                                       styleClass="read-only-field"/>
+                        </VBox>
+                    </HBox>
+                    <Button text="Registar movimento" onAction="#onRegisterMovementClicked" styleClass="action-button, save-button" maxWidth="Infinity"/>
+                </VBox>
+
+                <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
             </VBox>
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label fx:id="movementTypeLabel" text="Tipo"/>
-                <ComboBox fx:id="movementTypeBox" promptText="Escolha o tipo" maxWidth="Infinity"/>
-            </VBox>
-            <VBox fx:id="exitReasonPane" spacing="4" HBox.hgrow="ALWAYS" visible="false" managed="false">
-                <Label fx:id="exitReasonLabel" text="Motivo da saída"/>
-                <ComboBox fx:id="exitReasonBox" promptText="Escolha o motivo" maxWidth="Infinity"/>
-            </VBox>
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label fx:id="movementQuantityLabel" text="Quantidade"/>
-                <TextField fx:id="movementQuantityField" promptText="Quantidade" maxWidth="Infinity"/>
-            </VBox>
-            <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label fx:id="movementDateLabel" text="Data"/>
-                <TextField fx:id="movementDateField" editable="false" focusTraversable="false" maxWidth="Infinity"/>
-            </VBox>
-        </HBox>
-        <Button text="Registar movimento" onAction="#onRegisterMovementClicked" styleClass="action-button, save-button" maxWidth="Infinity"/>
-    </VBox>
-    <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
-</VBox>
+        </content>
+    </ScrollPane>
+</HBox>

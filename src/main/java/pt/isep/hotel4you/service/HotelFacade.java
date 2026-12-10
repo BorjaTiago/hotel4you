@@ -37,6 +37,7 @@ import pt.isep.hotel4you.domain.RoomItem;
 import pt.isep.hotel4you.domain.RoomSummary;
 import pt.isep.hotel4you.domain.RoomSearchResult;
 import pt.isep.hotel4you.domain.RoomType;
+import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.RoomServiceRequest;
 import pt.isep.hotel4you.domain.RoomServiceType;
@@ -242,17 +243,20 @@ public class HotelFacade {
      * Registers a suggestion or a complaint of a client for the manager.
      *
      * @param client the saved client, or null if no client is known
+     * @param reservation a reservation of the client that a complaint is about, or null (H4Y-192)
      * @param type the feedback type
      * @param description the text of the client
      * @param actor the logged-in user
      * @return the saved feedback with the date and time
      * @throws AccessDeniedException if the actor may not register feedback
-     * @throws IllegalArgumentException if the type is missing, the text is empty or too long, or
-     *         the client no longer exists
+     * @throws IllegalArgumentException if the type is missing, a reservation is given for a
+     *         suggestion or without a client, the text is empty or too long, the client no longer
+     *         exists, or the reservation is not of the client
      * @throws IllegalStateException if the database is not available
      */
-    public Feedback saveFeedback(Client client, FeedbackType type, String description, User actor) {
-        return feedbackService.save(client, type, description, actor);
+    public Feedback saveFeedback(Client client, ClientReservation reservation, FeedbackType type,
+            String description, User actor) {
+        return feedbackService.save(client, reservation, type, description, actor);
     }
 
     /**
@@ -915,14 +919,15 @@ public class HotelFacade {
     }
 
     /**
-     * Sets the quantity of a catalogue item in a room.
+     * Sets the quantity of a catalogue item in a room. The stock goes down or up by the difference.
      *
      * @param room the saved room
      * @param item the catalogue item
      * @param quantity the quantity, from 1 to 255
      * @param actor the logged-in user
      * @throws AccessDeniedException if the actor is not a manager
-     * @throws IllegalArgumentException if the room or the item does not exist or the quantity is invalid
+     * @throws IllegalArgumentException if the room or the item does not exist, the quantity is
+     *         invalid, or the stock of the item is lower than the units to add
      * @throws IllegalStateException if the database is not available
      */
     public void configureRoomItem(Room room, StockItem item, int quantity, User actor) {
@@ -930,7 +935,7 @@ public class HotelFacade {
     }
 
     /**
-     * Removes an item from a room.
+     * Removes an item from a room. Its units go back to the stock.
      *
      * @param room the saved room
      * @param item the item to remove
@@ -1042,5 +1047,62 @@ public class HotelFacade {
      */
     public int parseQuantity(String text) {
         return stockService.parseQuantity(text);
+    }
+
+    /**
+     * Reads and checks a supplier stock file, XML or JSON, and gives its preview (H4Y-127,
+     * H4Y-128, UC-15 step 4). Nothing is saved until the user confirms.
+     *
+     * @param file the path of the chosen file
+     * @param user the logged-in user who loads the file
+     * @return the preview with one entry movement per item; it has no id
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalArgumentException if no file is chosen, the file is not XML or JSON, or
+     *         the file is not valid
+     */
+    public StockImport prepareImport(String file, User user) {
+        return stockService.prepareImport(file, user);
+    }
+
+    /**
+     * Saves a reviewed preview: the import, the new items, the entry movements and the new stock
+     * together (H4Y-127, H4Y-128, UC-15 steps 5 and 6).
+     *
+     * @param preview the preview from {@link #prepareImport}
+     * @param user the logged-in user who confirms
+     * @return the saved import, the report
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalArgumentException if there is no preview, it is already saved or its data is
+     *         not valid; the stock does not change
+     * @throws IllegalStateException if the database is not available; nothing is saved
+     */
+    public StockImport confirmImport(StockImport preview, User user) {
+        return stockService.confirmImport(preview, user);
+    }
+
+    /**
+     * Lists the supplier file imports, the newest first (H4Y-129).
+     *
+     * @param user the logged-in user who asks
+     * @return the imports with their entry movements
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<StockImport> listImports(User user) {
+        return stockService.listImports(user);
+    }
+
+    /**
+     * Gives the report of one supplier file import (H4Y-129).
+     *
+     * @param importId the id of the import
+     * @param user the logged-in user who asks
+     * @return the import with its entry movements
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws StockImportNotFoundException if no import has this id
+     * @throws IllegalStateException if the database is not available
+     */
+    public StockImport getImport(long importId, User user) {
+        return stockService.getImport(importId, user);
     }
 }

@@ -1,29 +1,59 @@
 /* Shared style for all screens. ScreenLoader applies this file to every screen. */
+/* Palette: navy #1f3a5f (main action), ink #1f2933 (text), muted #5b6876, */
+/* field border #7d8896, line #d3dae2, surface #f4f6f9, red #b42318 (danger and error), green #1e7b45 (success). */
+/* Contrast (WCAG 2.1): text 4.5:1 or more, borders of fields and buttons 3:1 or more. */
+/* Button rule: one main button (navy), the other buttons white with a border, red only for danger. */
 
 .root, .app-view {
     -fx-font-family: "System";
     -fx-font-size: 13px;
-    -fx-accent: #2f6fed;
-    -fx-focus-color: #2f6fed;
+    -fx-accent: #1f3a5f;
+    -fx-focus-color: #1f3a5f;
+    -fx-faint-focus-color: #1f3a5f22;
 }
 
 .label, .check-box, .radio-button {
-    -fx-text-fill: #1f3a5f;
+    -fx-text-fill: #1f2933;
 }
 
-.screen, .reservation-screen, .main-window, .login-box {
+.screen, .reservation-screen, .main-window {
     -fx-background-color: white;
 }
 
 .screen {
-    -fx-padding: 30;
+    -fx-padding: 28 32 28 32;
+    -fx-max-width: 1200px;
 }
 
+/* A form with one column (fields right in the screen) is at most 560 px wide. */
+.screen > .text-field, .screen > .combo-box, .screen > .text-area, .screen > .date-picker,
+.form-row {
+    -fx-max-width: 560px;
+}
+
+/* A button has the size of its text, up to 300 px. Wide buttons across the screen look heavy. */
+.screen .button {
+    -fx-max-width: 300px;
+}
+
+/* Login screens: a narrow centred column instead of fields across the full window. */
 .login-box {
-    -fx-background-color: white;
+    -fx-background-color: #f4f6f9;
     -fx-font-family: "System";
+    -fx-fill-width: false;
 }
 
+.login-box > .label, .login-box > .text-field, .login-box > .password-field,
+.login-box > .button, .login-box > .separator {
+    -fx-pref-width: 360px;
+}
+
+.login-box > .title, .login-box > .subtitle {
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+/* Titles */
 .title {
     -fx-font-size: 26px;
     -fx-font-weight: bold;
@@ -32,217 +62,339 @@
 
 .subtitle {
     -fx-font-size: 13px;
-    -fx-text-fill: #5a6672;
+    -fx-text-fill: #5b6876;
     -fx-padding: 0 0 8 0;
 }
 
+/* Inside a screen, the subtitle is the heading of the screen or of a section. */
+.screen .subtitle {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2933;
+    -fx-padding: 0 0 6 0;
+}
+
+.page-title, .section-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2933;
+}
+
+/* Fields */
 .text-field, .password-field {
-    -fx-pref-height: 38px;
+    -fx-pref-height: 36px;
     -fx-background-radius: 6;
     -fx-border-radius: 6;
-    -fx-border-color: #d0d7de;
-    -fx-background-color: #f6f8fa;
+    -fx-border-color: #7d8896;
+    -fx-background-color: white;
+    -fx-text-fill: #1f2933;
+    -fx-prompt-text-fill: #6b7684;
     -fx-padding: 0 10 0 10;
 }
 
 .text-field:focused, .password-field:focused {
-    -fx-border-color: #2f6fed;
+    -fx-border-color: #1f3a5f;
+}
+
+.text-area {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-color: #7d8896;
     -fx-background-color: white;
+    -fx-prompt-text-fill: #6b7684;
+}
+
+.text-area .content {
+    -fx-background-color: white;
+    -fx-background-radius: 6;
+}
+
+.text-area:focused {
+    -fx-border-color: #1f3a5f;
+}
+
+/* A field that shows a value but cannot be changed, for example today's date. */
+.read-only-field {
+    -fx-background-color: #f4f6f9;
+    -fx-border-color: #d3dae2;
+    -fx-text-fill: #5b6876;
+}
+
+.hint {
+    -fx-text-fill: #5b6876;
 }
 
 .combo-box, .date-picker {
-    -fx-pref-height: 38px;
+    -fx-pref-height: 36px;
     -fx-background-radius: 6;
     -fx-border-radius: 6;
-    -fx-border-color: #d0d7de;
-    -fx-background-color: #f6f8fa;
-}
-
-.combo-box:focused, .date-picker:focused {
-    -fx-border-color: #2f6fed;
+    -fx-border-color: #7d8896;
     -fx-background-color: white;
 }
 
-.primary-button, .next-button {
-    -fx-pref-height: 40px;
-    -fx-background-color: #2f6fed;
-    -fx-text-fill: white;
-    -fx-font-weight: bold;
-    -fx-background-radius: 6;
-    -fx-cursor: hand;
+.combo-box:focused, .date-picker:focused {
+    -fx-border-color: #1f3a5f;
 }
 
-.primary-button:hover, .next-button:hover {
-    -fx-background-color: #1f58c8;
-}
-
-.action-button {
-    -fx-pref-height: 40px;
-    -fx-min-width: 150px;
-    -fx-text-fill: white;
-    -fx-font-weight: bold;
-    -fx-background-radius: 6;
-    -fx-cursor: hand;
-}
-
-.secondary-button, .navigation-button {
-    -fx-background-color: #e8eef6;
+.message-info {
     -fx-text-fill: #1f3a5f;
-    -fx-background-radius: 6;
-    -fx-cursor: hand;
-}
-
-.secondary-button:hover, .navigation-button:hover {
-    -fx-background-color: #dce8fc;
-}
-
-.save-button {
-    -fx-background-color: #2e9e5b;
-}
-
-.save-button:hover {
-    -fx-background-color: #237a45;
-}
-
-.edit-button {
-    -fx-background-color: #2f6fed;
-}
-
-.edit-button:hover {
-    -fx-background-color: #1f58c8;
-}
-
-.danger-button {
-    -fx-background-color: #c0392b;
-}
-
-.danger-button:hover {
-    -fx-background-color: #962d22;
-}
-
-.clear-button {
-    -fx-background-color: #5a6672;
-}
-
-.clear-button:hover {
-    -fx-background-color: #434d57;
-}
-
-.message {
-    -fx-text-fill: #c0392b;
-    -fx-font-family: "System";
-    -fx-font-size: 12px;
-    -fx-font-weight: normal;
-    -fx-min-height: 18px;
-}
-
-.message-success {
-    -fx-text-fill: #2e9e5b;
 }
 
 .text-field.field-error,
 .combo-box-base.field-error,
 .date-picker.field-error {
-    -fx-border-color: #c0392b;
+    -fx-border-color: #b42318;
 }
 
+/* Buttons. Every button has the same height, radius and text weight. */
+.button {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.button:disabled {
+    -fx-opacity: 0.45;
+}
+
+.action-button {
+    -fx-pref-height: 38px;
+    -fx-min-width: 150px;
+}
+
+/* Main action: filled navy. */
+.primary-button, .next-button, .save-button {
+    -fx-pref-height: 38px;
+    -fx-background-color: #1f3a5f;
+    -fx-text-fill: white;
+    -fx-border-color: transparent;
+}
+
+.primary-button:hover, .next-button:hover, .save-button:hover {
+    -fx-background-color: #172d4a;
+}
+
+.primary-button:pressed, .next-button:pressed, .save-button:pressed {
+    -fx-background-color: #10223a;
+}
+
+/* Other actions: white with a border. */
+.secondary-button, .edit-button, .clear-button {
+    -fx-pref-height: 38px;
+    -fx-background-color: white;
+    -fx-text-fill: #1f3a5f;
+    -fx-border-color: #7d8896;
+}
+
+.secondary-button:hover, .edit-button:hover, .clear-button:hover {
+    -fx-background-color: #eef2f6;
+}
+
+/* Danger: white with red text and border. It fills red only on hover. */
+.danger-button {
+    -fx-pref-height: 38px;
+    -fx-background-color: white;
+    -fx-text-fill: #b42318;
+    -fx-border-color: #b42318;
+}
+
+.danger-button:hover {
+    -fx-background-color: #b42318;
+    -fx-text-fill: white;
+    -fx-border-color: #b42318;
+}
+
+/* Messages */
+.message {
+    -fx-text-fill: #b42318;
+    -fx-font-family: "System";
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-min-height: 18px;
+}
+
+.message-success {
+    -fx-text-fill: #1e7b45;
+}
+
+/* Cards and summaries */
 .card, .summary-card {
     -fx-background-color: white;
-    -fx-background-radius: 6;
-}
-
-.page-title, .section-title {
-    -fx-font-size: 13px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #1f3a5f;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: #e1e6ec;
+    -fx-padding: 12;
 }
 
 .summary-footer {
-    -fx-background-color: #f6f8fa;
+    -fx-background-color: #f4f6f9;
     -fx-background-radius: 6;
 }
 
 .summary-total {
     -fx-font-weight: bold;
-    -fx-text-fill: #1f3a5f;
+    -fx-text-fill: #1f2933;
 }
 
+/* Steps of "Reservar quarto" */
 .steps {
     -fx-background-color: transparent;
 }
 
 .steps > .tab-header-area > .tab-header-background {
-    -fx-background-color: #f6f8fa;
+    -fx-background-color: white;
+    -fx-border-color: #d3dae2;
+    -fx-border-width: 0 0 1 0;
 }
 
 .steps > .tab-header-area > .headers-region > .tab {
-    -fx-background-color: #e8eef6;
+    -fx-background-color: transparent;
+    -fx-padding: 6 14 6 14;
 }
 
 .steps > .tab-header-area > .headers-region > .tab:selected {
-    -fx-background-color: white;
+    -fx-background-color: transparent;
+    -fx-border-color: #1f3a5f;
+    -fx-border-width: 0 0 2 0;
+}
+
+.steps .tab .focus-indicator {
+    -fx-border-color: transparent;
 }
 
 .steps .tab-label {
-    -fx-text-fill: #1f3a5f;
+    -fx-text-fill: #6b7684;
 }
 
 .steps .tab:selected .tab-label {
-    -fx-text-fill: #2f6fed;
+    -fx-text-fill: #1f3a5f;
     -fx-font-weight: bold;
 }
 
+/* Tables and lists */
 .data-table, .data-list {
     -fx-background-color: white;
-    -fx-border-color: #d0d7de;
-    -fx-selection-bar: #2f6fed;
-    -fx-selection-bar-non-focused: #dce8fc;
+    -fx-border-color: #d3dae2;
+    -fx-border-radius: 6;
+    -fx-selection-bar: #dbe5f1;
+    -fx-selection-bar-non-focused: #e8eef5;
 }
 
-.data-table .column-header, .data-table .filler {
-    -fx-background-color: #e8eef6;
-    -fx-border-color: #d0d7de;
+.data-table {
+    -fx-fixed-cell-size: 32;
+}
+
+.data-table .column-header, .data-table .filler, .data-table .column-header-background {
+    -fx-background-color: #f4f6f9;
+    -fx-border-color: #d3dae2;
+    -fx-border-width: 0 0 1 0;
 }
 
 .data-table .column-header .label {
     -fx-font-weight: bold;
+    -fx-text-fill: #5b6876;
+    -fx-alignment: center-left;
+    -fx-padding: 0 0 0 8;
 }
 
 .data-table .table-row-cell, .data-list .list-cell {
     -fx-background-color: white;
+    -fx-border-color: transparent transparent #eef1f4 transparent;
 }
 
-.data-table .table-row-cell:odd, .data-list .list-cell:odd {
-    -fx-background-color: #f6f8fa;
+.data-table .table-cell {
+    -fx-border-color: transparent;
+    -fx-padding: 0 8 0 8;
+    -fx-alignment: center-left;
 }
 
 .data-table .table-cell, .data-list .list-cell {
-    -fx-text-fill: #1f3a5f;
+    -fx-text-fill: #1f2933;
+}
+
+.data-table .table-row-cell:hover, .data-list .list-cell:hover {
+    -fx-background-color: #f7f9fb;
+}
+
+.data-table .table-row-cell:empty, .data-table .table-row-cell:empty:hover {
+    -fx-background-color: white;
+    -fx-border-color: transparent;
 }
 
 .data-table .table-row-cell:selected, .data-list .list-cell:selected {
-    -fx-background-color: #2f6fed;
+    -fx-background-color: #dbe5f1;
 }
 
 .data-table .table-row-cell:selected .table-cell, .data-list .list-cell:selected {
-    -fx-text-fill: white;
+    -fx-text-fill: #1f3a5f;
+}
+
+/* Numbers (quantity, price, capacity, room) are right aligned, so they are easy to compare. */
+.number-column {
+    -fx-alignment: center-right;
+}
+
+.data-table .table-cell.number-column {
+    -fx-alignment: center-right;
+}
+
+.data-table .column-header.number-column .label {
+    -fx-alignment: center-right;
+    -fx-padding: 0 8 0 0;
 }
 
 .data-table .placeholder .label {
-    -fx-text-fill: #5a6672;
+    -fx-text-fill: #5b6876;
 }
 
+/* Main window: top bar and side menu */
 .top-bar {
-    -fx-padding: 10;
-    -fx-border-color: #d0d7de;
+    -fx-padding: 10 16 10 16;
+    -fx-background-color: white;
+    -fx-border-color: #d3dae2;
     -fx-border-width: 0 0 1 0;
 }
 
+.top-bar .label {
+    -fx-text-fill: #5b6876;
+}
+
+.brand {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f3a5f;
+}
+
 .menu {
-    -fx-padding: 10;
-    -fx-background-color: #f6f8fa;
-    -fx-border-color: #d0d7de;
+    -fx-pref-width: 230px;
+    -fx-min-width: 230px;
+    -fx-padding: 16 10 16 10;
+    -fx-spacing: 2;
+    -fx-background-color: #f4f6f9;
+    -fx-border-color: #d3dae2;
     -fx-border-width: 0 1 0 0;
+}
+
+.navigation-button {
+    -fx-pref-height: 34px;
+    -fx-max-width: infinity;
+    -fx-alignment: center-left;
+    -fx-padding: 0 12 0 12;
+    -fx-background-color: transparent;
+    -fx-text-fill: #3d4a5a;
+    -fx-font-weight: normal;
+    -fx-border-color: transparent;
+}
+
+.navigation-button:hover {
+    -fx-background-color: #e6ebf1;
+}
+
+.navigation-button.selected {
+    -fx-background-color: #1f3a5f;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
 }
 
 /* Screen "O meu cartão" (H4Y-122): one big button per place. */
@@ -252,31 +404,32 @@
     -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-background-radius: 12;
+    -fx-border-radius: 12;
     -fx-cursor: hand;
     -fx-content-display: top;
     -fx-graphic-text-gap: 8;
 }
 
 .place-allowed {
-    -fx-background-color: #2e9e5b;
+    -fx-background-color: #1e7b45;
     -fx-text-fill: white;
 }
 
 .place-allowed:hover {
-    -fx-background-color: #237a45;
+    -fx-background-color: #186338;
 }
 
 .place-locked {
-    -fx-background-color: #e1e5ea;
-    -fx-text-fill: #5a6672;
+    -fx-background-color: #e6ebf1;
+    -fx-text-fill: #5b6876;
 }
 
 .place-locked:hover {
-    -fx-background-color: #d1d7de;
+    -fx-background-color: #d9e0e8;
 }
 
 .place-lock-icon {
-    -fx-fill: #5a6672;
+    -fx-fill: #5b6876;
 }
 
 .card-result {
@@ -285,11 +438,11 @@
 }
 
 .card-result-allowed {
-    -fx-text-fill: #2e9e5b;
+    -fx-text-fill: #1e7b45;
 }
 
 .card-result-refused {
-    -fx-text-fill: #c0392b;
+    -fx-text-fill: #b42318;
 }
 
 .card-places-scroll, .card-places-scroll > .viewport {

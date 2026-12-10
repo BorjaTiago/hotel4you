@@ -150,6 +150,17 @@ class PermissionTest {
     }
 
     @ParameterizedTest
+    @EnumSource(Role.class)
+    @Tag("H4Y-125-AC-1")
+    void onAllows_onlyReceptionistAndManager_whenImportingStock(Role role) {
+        boolean expected = role == Role.RECEPTIONIST || role == Role.MANAGER;
+
+        User actor = new User(1L, "Utilizador", "user", "hash", role) { };
+
+        assertEquals(expected, Permission.IMPORT_STOCK.allows(actor));
+    }
+
+    @ParameterizedTest
     @EnumSource(Permission.class)
     @Tag("H4Y-23-AC-1")
     void onAllows_returnTrue_whenActorIsManager(Permission permission) {

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox styleClass="app-view, screen" spacing="12" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="pt.isep.hotel4you.gui.StockImportReportController">
+
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <Label text="Relatórios de importação" styleClass="subtitle" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Button text="Atualizar" onAction="#onRefreshClicked" styleClass="secondary-button"/>
+    </HBox>
+    <TableView styleClass="data-table" fx:id="importTable" accessibleText="Importações de ficheiros de fornecedor" VBox.vgrow="ALWAYS" prefWidth="500">
+        <columns>
+            <TableColumn fx:id="dateColumn" text="Data" prefWidth="130"/>
+            <TableColumn fx:id="supplierColumn" text="Fornecedor" prefWidth="180"/>
+            <TableColumn fx:id="formatColumn" text="Formato" prefWidth="80"/>
+            <TableColumn fx:id="userColumn" text="Carregado por" prefWidth="150"/>
+            <TableColumn fx:id="countColumn" text="Itens" prefWidth="60" styleClass="number-column"/>
+        </columns>
+        <placeholder>
+            <Label text="Ainda não há importações."/>
+        </placeholder>
+    </TableView>
+    <Label fx:id="summaryLabel" wrapText="true" maxWidth="Infinity"/>
+    <TableView styleClass="data-table" fx:id="itemTable" accessibleText="Itens da importação escolhida" VBox.vgrow="ALWAYS" prefWidth="500">
+        <columns>
+            <TableColumn fx:id="nameColumn" text="Item" prefWidth="200"/>
+            <TableColumn fx:id="unitColumn" text="Unidade" prefWidth="120"/>
+            <TableColumn fx:id="quantityColumn" text="Quantidade importada" prefWidth="160" styleClass="number-column"/>
+        </columns>
+        <placeholder>
+            <Label text="Escolha uma importação na lista."/>
+        </placeholder>
+    </TableView>
+    <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
+</VBox>
