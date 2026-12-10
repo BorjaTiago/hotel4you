@@ -332,13 +332,12 @@ public class RoomController {
         try {
             int quantity = facade.parseRoomItemQuantity(itemQuantityField.getText());
             facade.configureRoomItem(toRoom(room), item, quantity, HotelApp.currentUser);
-            itemQuantityField.clear();
-            showMessage("Item do quarto guardado.", true);
-            loadRoomItems();
-            loadItemChoices();
         } catch (RuntimeException e) {
             showMessage(e.getMessage(), false);
+            return;
         }
+        itemQuantityField.clear();
+        refreshAfterChange(room, "Item do quarto guardado.");
     }
 
     @FXML
@@ -361,12 +360,39 @@ public class RoomController {
         }
         try {
             facade.removeRoomItem(toRoom(room), chosen.getItem(), HotelApp.currentUser);
-            showMessage("Item do quarto removido.", true);
-            loadRoomItems();
-            loadItemChoices();
         } catch (RuntimeException e) {
             showMessage(e.getMessage(), false);
+            return;
         }
+        refreshAfterChange(room, "Item do quarto removido.");
+    }
+
+    /**
+     * Reads the room items and the item list again after a saved change. A read error does not
+     * hide that the change was saved.
+     *
+     * @param room the chosen room
+     * @param done the message of the saved change
+     */
+    private void refreshAfterChange(RoomSummary room, String done) {
+        try {
+            roomItemTable.getItems().setAll(facade.listRoomItems(toRoom(room), HotelApp.currentUser));
+            loadItemChoices();
+            showMessage(done, true);
+        } catch (RuntimeException e) {
+            showMessage(refreshErrorText(done, e.getMessage()), false);
+        }
+    }
+
+    /**
+     * Gives the message when a change was saved but the lists were not read again.
+     *
+     * @param done the message of the saved change
+     * @param error the message of the read error
+     * @return the two messages together, for example "Item do quarto guardado. A lista não foi atualizada: ..."
+     */
+    static String refreshErrorText(String done, String error) {
+        return done + " A lista não foi atualizada: " + error;
     }
 
     @FXML

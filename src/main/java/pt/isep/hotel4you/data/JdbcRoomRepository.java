@@ -333,11 +333,12 @@ public class JdbcRoomRepository implements RoomRepository {
         String sql = "DELETE FROM room_items WHERE room_id = ? AND item_id = ?";
         try (Connection connection = database.connect()) {
             connection.setAutoCommit(false);
+            int deleted;
             try {
                 try (PreparedStatement statement = connection.prepareStatement(sql)) {
                     statement.setLong(1, roomId);
                     statement.setLong(2, itemId);
-                    statement.executeUpdate();
+                    deleted = statement.executeUpdate();
                 }
             } catch (SQLException e) {
                 rollback(connection, e);
@@ -347,7 +348,9 @@ public class JdbcRoomRepository implements RoomRepository {
                 throw e;
             }
             try {
-                saveMovement(connection, movement);
+                if (deleted > 0) {
+                    saveMovement(connection, movement);
+                }
                 connection.commit();
                 return true;
             } catch (SQLException | RuntimeException e) {

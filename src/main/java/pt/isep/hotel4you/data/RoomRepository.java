@@ -94,7 +94,8 @@ public interface RoomRepository {
      * Removes an item from a room and saves the stock movement that puts its units back in the
      * stock (H4Y-190). Both are saved together, or none is saved.
      * The refusal (false) is reserved for a later table that references room_items (open question Q-36).
-     * Deleting a row that does not exist returns true.
+     * Deleting a row that does not exist returns true and saves no movement, so the stock does not
+     * go up twice when two users remove the same item.
      *
      * @param roomId the room id
      * @param itemId the item id
