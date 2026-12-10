@@ -366,7 +366,7 @@ public class ReservationsController {
         Alert dialog = new Alert(Alert.AlertType.INFORMATION, issuedCardText(issued), ButtonType.OK);
         dialog.setTitle("Cartão emitido");
         dialog.setHeaderText("Cartão do cliente");
-        CardLoginController.addCopyButton(dialog, issued);
+        CardCopy.addCopyButton(dialog, issued);
         dialog.showAndWait();
     }
 
