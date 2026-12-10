@@ -15,20 +15,24 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.isep.hotel4you.data.InMemoryFeedbackRepository;
 import pt.isep.hotel4you.domain.Client;
+import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.DocumentType;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
 import pt.isep.hotel4you.domain.Manager;
 import pt.isep.hotel4you.domain.Receptionist;
+import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.User;
 
-/** Tests the rules to register a suggestion or a complaint (H4Y-111, RF-27). */
+/** Tests the rules to register a suggestion or a complaint (H4Y-111, H4Y-192, RF-27). */
 class FeedbackServiceTest {
     private static final User RECEPTIONIST = new Receptionist(2L, "Ana Silva", "ana", "hash");
     private static final User RESTAURANT_STAFF = new RestaurantStaff(3L, "Joao Lima", "joao", "hash");
     private static final Client CLIENT = new Client(7L, "Maria Sousa", DocumentType.CC, "12345678",
             LocalDate.of(1990, 5, 1), "912345678", "PT", null, null);
+    private static final ClientReservation RESERVATION = new ClientReservation(21L, 202,
+            LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 4), ReservationStatus.CHECKED_OUT);
 
     private InMemoryFeedbackRepository repository;
     private FeedbackService service;
@@ -42,7 +46,7 @@ class FeedbackServiceTest {
     @Test
     @Tag("H4Y-111-AC-1")
     void onSave_saveSuggestionWithClientAndTime_whenReceptionistGivesTextAndClient() {
-        Feedback feedback = service.save(CLIENT, FeedbackType.SUGGESTION, "Pequeno-almoço mais tarde.",
+        Feedback feedback = service.save(CLIENT, null, FeedbackType.SUGGESTION, "Pequeno-almoço mais tarde.",
                 RECEPTIONIST);
 
         assertEquals(FeedbackType.SUGGESTION, feedback.getType());
@@ -54,12 +58,14 @@ class FeedbackServiceTest {
 
     @Test
     @Tag("H4Y-111-AC-2")
+    @Tag("H4Y-192-AC-2")
     void onSave_saveComplaintWithTime_whenNoClientIsChosen() {
-        Feedback feedback = service.save(null, FeedbackType.COMPLAINT, "O ar condicionado faz barulho.",
+        Feedback feedback = service.save(null, null, FeedbackType.COMPLAINT, "O ar condicionado faz barulho.",
                 RECEPTIONIST);
 
         assertEquals(FeedbackType.COMPLAINT, feedback.getType());
         assertNull(feedback.getClient());
+        assertNull(feedback.getReservation());
         assertEquals(InMemoryFeedbackRepository.NOW, feedback.getCreatedAt());
         assertEquals(1, repository.saved().size());
     }
@@ -67,7 +73,7 @@ class FeedbackServiceTest {
     @Test
     @Tag("H4Y-111-AC-1")
     void onSave_removeOuterSpaces_whenTextHasSpaces() {
-        Feedback feedback = service.save(null, FeedbackType.SUGGESTION, "  Mais toalhas.  ", RECEPTIONIST);
+        Feedback feedback = service.save(null, null, FeedbackType.SUGGESTION, "  Mais toalhas.  ", RECEPTIONIST);
 
         assertEquals("Mais toalhas.", feedback.getDescription());
     }
@@ -77,7 +83,7 @@ class FeedbackServiceTest {
     void onSave_saveFeedback_whenActorIsManager() {
         User manager = new Manager(1L, "Rui Costa", "rui", "hash");
 
-        assertEquals(1L, service.save(null, FeedbackType.SUGGESTION, "Mais toalhas.", manager).getId());
+        assertEquals(1L, service.save(null, null, FeedbackType.SUGGESTION, "Mais toalhas.", manager).getId());
     }
 
     @Test
@@ -85,7 +91,7 @@ class FeedbackServiceTest {
     void onSave_saveFeedback_whenTextHasMaximumLength() {
         String text = "a".repeat(Feedback.MAX_DESCRIPTION_LENGTH);
 
-        assertEquals(text, service.save(null, FeedbackType.SUGGESTION, text, RECEPTIONIST).getDescription());
+        assertEquals(text, service.save(null, null, FeedbackType.SUGGESTION, text, RECEPTIONIST).getDescription());
     }
 
     @ParameterizedTest
@@ -94,7 +100,7 @@ class FeedbackServiceTest {
     @Tag("H4Y-111-AC-3")
     void onSave_throwAndSaveNothing_whenTextIsEmpty(String text) {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.save(CLIENT, FeedbackType.SUGGESTION, text, RECEPTIONIST));
+                () -> service.save(CLIENT, null, FeedbackType.SUGGESTION, text, RECEPTIONIST));
 
         assertEquals("Escreva o texto da sugestão ou reclamação.", error.getMessage());
         assertTrue(repository.saved().isEmpty());
@@ -106,7 +112,7 @@ class FeedbackServiceTest {
         String text = "a".repeat(Feedback.MAX_DESCRIPTION_LENGTH + 1);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.save(null, FeedbackType.COMPLAINT, text, RECEPTIONIST));
+                () -> service.save(null, null, FeedbackType.COMPLAINT, text, RECEPTIONIST));
 
         assertEquals("O texto tem no máximo 500 caracteres.", error.getMessage());
         assertTrue(repository.saved().isEmpty());
@@ -116,7 +122,7 @@ class FeedbackServiceTest {
     @Tag("H4Y-111-AC-3")
     void onSave_throwAndSaveNothing_whenTypeIsMissing() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.save(null, null, "Mais toalhas.", RECEPTIONIST));
+                () -> service.save(null, null, null, "Mais toalhas.", RECEPTIONIST));
 
         assertEquals("Escolha o tipo: sugestão ou reclamação.", error.getMessage());
         assertTrue(repository.saved().isEmpty());
@@ -126,7 +132,7 @@ class FeedbackServiceTest {
     @Tag("H4Y-111-AC-4")
     void onSave_throwAccessDenied_whenActorIsRestaurantStaff() {
         AccessDeniedException error = assertThrows(AccessDeniedException.class,
-                () -> service.save(null, FeedbackType.COMPLAINT, "Mais toalhas.", RESTAURANT_STAFF));
+                () -> service.save(null, null, FeedbackType.COMPLAINT, "Mais toalhas.", RESTAURANT_STAFF));
 
         assertEquals("Não tem permissão para registar sugestões ou reclamações.", error.getMessage());
         assertTrue(repository.saved().isEmpty());
@@ -136,13 +142,46 @@ class FeedbackServiceTest {
     @Tag("H4Y-111-AC-4")
     void onSave_throwAccessDenied_whenNoUserIsLoggedIn() {
         assertThrows(AccessDeniedException.class,
-                () -> service.save(null, FeedbackType.COMPLAINT, "Mais toalhas.", null));
+                () -> service.save(null, null, FeedbackType.COMPLAINT, "Mais toalhas.", null));
         assertTrue(repository.saved().isEmpty());
     }
 
     @Test
     @Tag("H4Y-111-AC-4")
     void onSave_checkPermissionFirst_whenDataIsAlsoInvalid() {
-        assertThrows(AccessDeniedException.class, () -> service.save(null, null, "", RESTAURANT_STAFF));
+        assertThrows(AccessDeniedException.class, () -> service.save(null, null, null, "", RESTAURANT_STAFF));
+    }
+
+    @Test
+    @Tag("H4Y-192-AC-1")
+    void onSave_saveComplaintWithReservation_whenReservationIsChosen() {
+        Feedback feedback = service.save(CLIENT, RESERVATION, FeedbackType.COMPLAINT,
+                "O quarto estava frio.", RECEPTIONIST);
+
+        assertSame(CLIENT, feedback.getClient());
+        assertSame(RESERVATION, feedback.getReservation());
+        assertEquals(FeedbackType.COMPLAINT, feedback.getType());
+        assertEquals(1, repository.saved().size());
+    }
+
+    @Test
+    @Tag("H4Y-192-AC-4")
+    void onSave_throwAndSaveNothing_whenSuggestionHasReservation() {
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.save(CLIENT, RESERVATION, FeedbackType.SUGGESTION, "Mais toalhas.",
+                        RECEPTIONIST));
+
+        assertEquals("Só uma reclamação pode ficar ligada a uma reserva.", error.getMessage());
+        assertTrue(repository.saved().isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-192-AC-5")
+    void onSave_throwAndSaveNothing_whenReservationHasNoClient() {
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.save(null, RESERVATION, FeedbackType.COMPLAINT, "Barulho.", RECEPTIONIST));
+
+        assertEquals("Escolha o cliente da reserva.", error.getMessage());
+        assertTrue(repository.saved().isEmpty());
     }
 }

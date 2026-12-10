@@ -15,6 +15,11 @@
         <ComboBox fx:id="clientBox" promptText="Sem cliente" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
         <Button text="Sem cliente" onAction="#onNoClientClicked" styleClass="secondary-button"/>
     </HBox>
+    <Label fx:id="reservationLabel" text="Reserva (opcional, só para reclamações)"/>
+    <HBox spacing="8" styleClass="form-row">
+        <ComboBox fx:id="reservationBox" promptText="Sem reserva" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+        <Button text="Sem reserva" onAction="#onNoReservationClicked" styleClass="secondary-button"/>
+    </HBox>
     <Label fx:id="descriptionLabel" text="Texto"/>
     <TextArea fx:id="descriptionArea" promptText="Escreva o que o cliente disse (máximo 500 caracteres)"
               wrapText="true" prefRowCount="5" maxWidth="Infinity"/>

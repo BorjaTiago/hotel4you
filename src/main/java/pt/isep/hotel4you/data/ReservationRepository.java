@@ -89,7 +89,8 @@ public interface ReservationRepository {
 
     /**
      * Deletes a booking for good. It deletes the row only if the state is RESERVED, in the same
-     * step as the delete. A cancelled booking stays in the history.
+     * step as the delete. A cancelled booking stays in the history. A complaint about the booking
+     * stays and loses only its link to the booking (H4Y-192).
      * @param id the booking identifier
      * @return true if the row was deleted, false if the state is not RESERVED or the row does not
      *         exist
