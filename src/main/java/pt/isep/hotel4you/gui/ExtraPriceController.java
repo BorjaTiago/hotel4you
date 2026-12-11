@@ -9,6 +9,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import pt.isep.hotel4you.domain.ExtraService;
+import pt.isep.hotel4you.domain.ExtraType;
 import pt.isep.hotel4you.service.AccessDeniedException;
 import pt.isep.hotel4you.service.HotelFacade;
 
@@ -20,9 +21,14 @@ public class ExtraPriceController {
     @FXML private TableView<ExtraService> extraTable;
     @FXML private TableColumn<ExtraService, String> nameColumn;
     @FXML private TableColumn<ExtraService, String> priceColumn;
+    @FXML private TableColumn<ExtraService, String> typeColumn;
     @FXML private TextField priceField;
     @FXML private Button saveButton;
     @FXML private Label messageLabel;
+    @FXML private Label serviceNameLabel;
+    @FXML private TextField serviceNameField;
+    @FXML private Label servicePriceLabel;
+    @FXML private TextField servicePriceField;
 
     /**
      * Creates the controller.
@@ -36,8 +42,11 @@ public class ExtraPriceController {
     private void initialize() {
         extraLabel.setLabelFor(extraTable);
         priceLabel.setLabelFor(priceField);
+        serviceNameLabel.setLabelFor(serviceNameField);
+        servicePriceLabel.setLabelFor(servicePriceField);
         nameColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getName()));
         priceColumn.setCellValueFactory(data -> new SimpleStringProperty(priceText(data.getValue().getPrice())));
+        typeColumn.setCellValueFactory(data -> new SimpleStringProperty(typeText(data.getValue().getType())));
         saveButton.disableProperty().bind(extraTable.getSelectionModel().selectedItemProperty().isNull());
         loadPrices();
     }
@@ -69,6 +78,33 @@ public class ExtraPriceController {
             return;
         }
         showMessage("Preço extra guardado.", true);
+    }
+
+    @FXML
+    private void onCreateRoomServiceClicked() {
+        showMessage("", false);
+        try {
+            facade.createRoomService(serviceNameField.getText(), facade.parsePrice(servicePriceField.getText()),
+                    HotelApp.currentUser);
+        } catch (AccessDeniedException | IllegalArgumentException | IllegalStateException error) {
+            showMessage(error.getMessage(), false);
+            return;
+        }
+        serviceNameField.clear();
+        servicePriceField.clear();
+        if (!loadPrices()) {
+            showMessage("Serviço de quarto criado, mas não foi possível atualizar a lista.", false);
+            return;
+        }
+        showMessage("Serviço de quarto criado.", true);
+    }
+
+    private static String typeText(ExtraType type) {
+        return switch (type) {
+            case ROOM_EXTRA -> "Extra do quarto · por noite";
+            case PAID_SERVICE -> "Serviço pago · por noite";
+            case ROOM_SERVICE -> "Serviço de quarto · por pedido";
+        };
     }
 
     private void showMessage(String text, boolean success) {

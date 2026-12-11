@@ -14,6 +14,9 @@ import pt.isep.hotel4you.domain.ExtraType;
 public class JdbcExtraPriceRepository implements ExtraPriceRepository {
     private static final String SELECT = "SELECT id, name, type, price FROM extra_prices ORDER BY id";
     private static final String UPDATE = "UPDATE extra_prices SET price = ? WHERE id = ?";
+    private static final String INSERT_ROOM_SERVICE =
+            "INSERT INTO extra_prices (name, type, price) VALUES (?, 'ROOM_SERVICE', ?)";
+    private static final int CHECK_CONSTRAINT_VIOLATION = 547;
     private final Database database;
 
     /**
@@ -44,6 +47,26 @@ public class JdbcExtraPriceRepository implements ExtraPriceRepository {
             throw new IllegalStateException(Database.NOT_AVAILABLE, error);
         } catch (IllegalArgumentException error) {
             throw new IllegalStateException("O catálogo de preços extra contém um tipo inválido.", error);
+        }
+    }
+
+    @Override
+    public boolean insertRoomService(String name, BigDecimal price) {
+        try (Connection connection = database.connect();
+                PreparedStatement statement = connection.prepareStatement(INSERT_ROOM_SERVICE)) {
+            statement.setNString(1, name);
+            statement.setBigDecimal(2, price);
+            return statement.executeUpdate() == 1;
+        } catch (SQLException error) {
+            if (error.getErrorCode() == 2601 || error.getErrorCode() == 2627) {
+                return false;
+            }
+            if (error.getErrorCode() == CHECK_CONSTRAINT_VIOLATION && error.getMessage() != null
+                    && error.getMessage().contains("ck_extra_prices_type")) {
+                throw new IllegalStateException(
+                        "Falta aplicar a migração v24 para criar serviços de quarto.", error);
+            }
+            throw new IllegalStateException(Database.NOT_AVAILABLE, error);
         }
     }
 

@@ -17,6 +17,17 @@ public class InMemoryRoomServiceRequestRepository implements RoomServiceRequestR
 
     private final Map<Integer, Long> checkedInReservations = new HashMap<>();
     private final List<RoomServiceRequest> saved = new ArrayList<>();
+    private List<RoomServiceType> types = List.of(RoomServiceType.FOOD, RoomServiceType.DRINK, RoomServiceType.LAUNDRY);
+
+    @Override
+    public List<RoomServiceType> findServiceTypes() {
+        return types;
+    }
+
+    /** Sets the available services for a test. */
+    public void setServiceTypes(List<RoomServiceType> types) {
+        this.types = List.copyOf(types);
+    }
 
     @Override
     public Optional<RoomServiceRequest> save(int roomNumber, RoomServiceType type) {

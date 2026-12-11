@@ -10,6 +10,7 @@ import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.domain.ReservationSummary;
 import pt.isep.hotel4you.domain.RoomServiceRequest;
 import pt.isep.hotel4you.domain.RoomServiceType;
+import pt.isep.hotel4you.service.AccessDeniedException;
 import pt.isep.hotel4you.service.HotelFacade;
 
 /** Screen where the receptionist registers a room service request (H4Y-110). */
@@ -38,7 +39,6 @@ public class RoomServiceController {
         roomLabel.setLabelFor(roomBox);
         loadRooms();
         typeLabel.setLabelFor(typeBox);
-        typeBox.getItems().setAll(RoomServiceType.values());
         typeBox.setConverter(new StringConverter<>() {
             @Override
             public String toString(RoomServiceType type) {
@@ -50,6 +50,11 @@ public class RoomServiceController {
                 return null;
             }
         });
+        try {
+            typeBox.getItems().setAll(facade.listRoomServiceTypes(HotelApp.currentUser));
+        } catch (AccessDeniedException | IllegalStateException error) {
+            showMessage(error.getMessage(), false);
+        }
     }
 
     @FXML

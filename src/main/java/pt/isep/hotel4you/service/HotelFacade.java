@@ -223,7 +223,7 @@ public class HotelFacade {
     }
 
     /**
-     * Registers a food, drink or laundry request for a room with check-in.
+     * Registers a catalogue service request for a room with check-in.
      *
      * @param roomNumber the room number as typed, for example "202"
      * @param type the service type
@@ -237,6 +237,15 @@ public class HotelFacade {
      */
     public RoomServiceRequest registerRoomService(String roomNumber, RoomServiceType type, User actor) {
         return roomServiceRequestService.register(roomNumber, type, actor);
+    }
+
+    /**
+     * Lists the services available in the request form.
+     * @param actor the logged-in user
+     * @return the available room services
+     */
+    public List<RoomServiceType> listRoomServiceTypes(User actor) {
+        return roomServiceRequestService.listServiceTypes(actor);
     }
 
     /**
@@ -260,7 +269,7 @@ public class HotelFacade {
     }
 
     /**
-     * Lists the extra prices per night, including those not yet set.
+     * Lists the prices for reservation extras and room service requests.
      * @param actor the logged-in user
      * @return the extra catalogue ordered by identifier
      * @throws AccessDeniedException if the actor is not a manager
@@ -268,6 +277,16 @@ public class HotelFacade {
      */
     public List<ExtraService> listExtraPrices(User actor) {
         return extraPriceService.listPrices(actor);
+    }
+
+    /**
+     * Creates a service that staff can request for a room during a stay.
+     * @param name the service name
+     * @param price the price per request
+     * @param actor the logged-in user
+     */
+    public void createRoomService(String name, BigDecimal price, User actor) {
+        extraPriceService.createRoomService(name, price, actor);
     }
 
     /**
@@ -280,6 +299,7 @@ public class HotelFacade {
         return switch (type) {
             case ROOM_EXTRA -> reservationExtrasService.listCatalogue(actor);
             case PAID_SERVICE -> reservationServicesService.listCatalogue(actor);
+            case ROOM_SERVICE -> throw invalidReservationExtraType();
         };
     }
 
@@ -294,6 +314,7 @@ public class HotelFacade {
         return switch (type) {
             case ROOM_EXTRA -> reservationExtrasService.listExtras(reservationId, actor);
             case PAID_SERVICE -> reservationServicesService.listServices(reservationId, actor);
+            case ROOM_SERVICE -> throw invalidReservationExtraType();
         };
     }
 
@@ -308,6 +329,7 @@ public class HotelFacade {
         switch (type) {
             case ROOM_EXTRA -> reservationExtrasService.addExtra(reservationId, extraPriceId, actor);
             case PAID_SERVICE -> reservationServicesService.addService(reservationId, extraPriceId, actor);
+            case ROOM_SERVICE -> throw invalidReservationExtraType();
         }
     }
 
@@ -322,7 +344,12 @@ public class HotelFacade {
         switch (type) {
             case ROOM_EXTRA -> reservationExtrasService.removeExtra(reservationId, extraPriceId, actor);
             case PAID_SERVICE -> reservationServicesService.removeService(reservationId, extraPriceId, actor);
+            case ROOM_SERVICE -> throw invalidReservationExtraType();
         }
+    }
+
+    private static IllegalArgumentException invalidReservationExtraType() {
+        return new IllegalArgumentException("Escolha uma categoria de extras da reserva.");
     }
 
     /**
@@ -336,9 +363,9 @@ public class HotelFacade {
     }
 
     /**
-     * Sets the fixed extra price per night.
+     * Sets the catalogue price per night or per room service request.
      * @param extra the selected catalogue entry
-     * @param price the new price per night
+     * @param price the new catalogue price
      * @param actor the logged-in user
      * @throws AccessDeniedException if the actor is not a manager
      * @throws IllegalArgumentException if the extra or the price is invalid

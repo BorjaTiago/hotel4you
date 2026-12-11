@@ -77,6 +77,7 @@ public class JdbcReservationExtrasRepository implements ReservationExtrasReposit
         return switch (type) {
             case ROOM_EXTRA -> "reservation_extras";
             case PAID_SERVICE -> "reservation_services";
+            case ROOM_SERVICE -> throw new IllegalArgumentException("Escolha uma categoria de extras da reserva.");
         };
     }
 
