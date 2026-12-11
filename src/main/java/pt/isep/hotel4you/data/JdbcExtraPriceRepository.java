@@ -16,6 +16,7 @@ public class JdbcExtraPriceRepository implements ExtraPriceRepository {
     private static final String UPDATE = "UPDATE extra_prices SET price = ? WHERE id = ?";
     private static final String INSERT_ROOM_SERVICE =
             "INSERT INTO extra_prices (name, type, price) VALUES (?, 'ROOM_SERVICE', ?)";
+    private static final int CHECK_CONSTRAINT_VIOLATION = 547;
     private final Database database;
 
     /**
@@ -59,6 +60,11 @@ public class JdbcExtraPriceRepository implements ExtraPriceRepository {
         } catch (SQLException error) {
             if (error.getErrorCode() == 2601 || error.getErrorCode() == 2627) {
                 return false;
+            }
+            if (error.getErrorCode() == CHECK_CONSTRAINT_VIOLATION && error.getMessage() != null
+                    && error.getMessage().contains("ck_extra_prices_type")) {
+                throw new IllegalStateException(
+                        "Falta aplicar a migração v24 para criar serviços de quarto.", error);
             }
             throw new IllegalStateException(Database.NOT_AVAILABLE, error);
         }

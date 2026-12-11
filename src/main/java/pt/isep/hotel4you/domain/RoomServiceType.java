@@ -13,7 +13,8 @@ public record RoomServiceType(String catalogueName) {
     public static final RoomServiceType LAUNDRY = new RoomServiceType("Lavandaria");
 
     /**
-     * Returns the name to show on the screen.
+     * Returns the name to show on the screen. The original drinks option keeps its
+     * existing screen label {@code Bebida} while the catalogue keeps the name {@code Bebidas}.
      *
      * @return the name in Portuguese
      */

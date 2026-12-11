@@ -1,6 +1,5 @@
--- H4Y-191: allow custom room services in the existing price catalogue.
+-- v24: allow custom room services in the existing price catalogue (H4Y-191).
 -- Run after v14. Existing catalogue entries and requests keep their data.
--- Set the numbered migration name when the team reserves it.
 USE hotel4you;
 
 IF OBJECT_ID('dbo.extra_prices', 'U') IS NULL
