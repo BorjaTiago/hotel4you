@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -16,7 +17,9 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import pt.isep.hotel4you.domain.Client;
@@ -26,7 +29,7 @@ import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
 import pt.isep.hotel4you.domain.ReservationStatus;
 
-/** Checks the feedback SQL with JDBC doubles (H4Y-111, H4Y-192). */
+/** Checks the feedback SQL with JDBC doubles (H4Y-111, H4Y-131, H4Y-192, H4Y-193). */
 class JdbcFeedbackRepositoryTest {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 27, 10, 5);
     private static final Client CLIENT = new Client(7L, "Maria Sousa", DocumentType.CC, "12345678",
@@ -118,12 +121,95 @@ class JdbcFeedbackRepositoryTest {
         assertSame(failure, error.getCause());
     }
 
+    @Test
+    @Tag("H4Y-131-AC-1")
+    @Tag("H4Y-193-AC-1")
+    @Tag("H4Y-193-AC-2")
+    void onFindByType_readComplaintsNewestFirstWithClientAndReservation_whenRowsExist() {
+        LocalDateTime earlier = NOW.minusHours(1);
+        database.rows = List.of(
+                Map.ofEntries(Map.entry("id", 13L), Map.entry("type", "complaint"),
+                        Map.entry("description", "Barulho."), Map.entry("created_at", Timestamp.valueOf(NOW))),
+                Map.ofEntries(Map.entry("id", 12L), Map.entry("type", "complaint"),
+                        Map.entry("description", "Frio."),
+                        Map.entry("created_at", Timestamp.valueOf(earlier)),
+                        Map.entry("customer_id", 7L), Map.entry("customer_name", "Maria Sousa"),
+                        Map.entry("document_type", "cc"), Map.entry("document", "12345678"),
+                        Map.entry("birth_date", Date.valueOf(LocalDate.of(1990, 5, 1))),
+                        Map.entry("phone", "912345678"), Map.entry("nationality", "PT"),
+                        Map.entry("reservation_id", 21L), Map.entry("room_number", 202),
+                        Map.entry("start_date", Date.valueOf(LocalDate.of(2026, 12, 1))),
+                        Map.entry("end_date", Date.valueOf(LocalDate.of(2026, 12, 4))),
+                        Map.entry("reservation_status", "checked_out")));
+
+        List<Feedback> list = repository.findByType(FeedbackType.COMPLAINT);
+
+        String sql = database.sql.replaceAll("\\s+", " ");
+        assertTrue(sql.contains("FROM feedback f LEFT JOIN customers c ON c.id = f.customer_id"));
+        assertTrue(sql.contains("LEFT JOIN reservations r ON r.id = f.reservation_id"));
+        assertTrue(sql.contains("LEFT JOIN rooms rm ON rm.id = r.room_id"));
+        assertTrue(sql.contains("WHERE f.type = ?"));
+        assertTrue(sql.contains("ORDER BY f.created_at DESC, f.id DESC"));
+        assertEquals(List.of("complaint"), database.bound);
+        assertEquals(2, list.size());
+        Feedback noClient = list.get(0);
+        assertEquals(13L, noClient.getId());
+        assertEquals(FeedbackType.COMPLAINT, noClient.getType());
+        assertEquals("Barulho.", noClient.getDescription());
+        assertEquals(NOW, noClient.getCreatedAt());
+        assertNull(noClient.getClient());
+        assertNull(noClient.getReservation());
+        Feedback linked = list.get(1);
+        assertEquals(earlier, linked.getCreatedAt());
+        assertEquals(7L, linked.getClient().getId());
+        assertEquals("Maria Sousa", linked.getClient().getName());
+        assertEquals(DocumentType.CC, linked.getClient().getDocumentType());
+        assertEquals(new ClientReservation(21L, 202, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 4),
+                ReservationStatus.CHECKED_OUT), linked.getReservation());
+        assertEquals(List.of("result", "statement", "connection"), database.closed);
+    }
+
+    @Test
+    @Tag("H4Y-193-AC-3")
+    void onFindByType_bindSuggestion_whenTypeIsSuggestion() {
+        database.rows = List.of();
+
+        repository.findByType(FeedbackType.SUGGESTION);
+
+        assertEquals(List.of("suggestion"), database.bound);
+    }
+
+    @Test
+    @Tag("H4Y-131-AC-2")
+    @Tag("H4Y-193-AC-4")
+    void onFindByType_returnEmptyList_whenNoRowOfTypeExists() {
+        database.rows = List.of();
+
+        assertTrue(repository.findByType(FeedbackType.COMPLAINT).isEmpty());
+        assertEquals(List.of("result", "statement", "connection"), database.closed);
+    }
+
+    @Test
+    @Tag("H4Y-131-AC-4")
+    void onFindByType_throwNotAvailable_whenDatabaseFails() {
+        SQLException failure = new SQLException("down");
+        database.failure = failure;
+        database.rows = List.of();
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> repository.findByType(FeedbackType.COMPLAINT));
+
+        assertEquals(Database.NOT_AVAILABLE, error.getMessage());
+        assertSame(failure, error.getCause());
+    }
+
     private static class RecordingDatabase extends Database {
         private final List<String> closed = new ArrayList<>();
         private final List<Object> bound = new ArrayList<>();
         private String sql;
         private SQLException failure;
         private boolean inserted = true;
+        private List<Map<String, Object>> rows;
 
         RecordingDatabase() {
             super(null);
@@ -161,7 +247,7 @@ class JdbcFeedbackRepositoryTest {
                             if (failure != null) {
                                 throw failure;
                             }
-                            yield result();
+                            yield rows == null ? result() : rows(rows.iterator());
                         }
                         case "close" -> {
                             closed.add("statement");
@@ -177,6 +263,24 @@ class JdbcFeedbackRepositoryTest {
                         case "next" -> inserted;
                         case "getLong" -> 12L;
                         case "getTimestamp" -> Timestamp.valueOf(NOW);
+                        case "close" -> {
+                            closed.add("result");
+                            yield null;
+                        }
+                        default -> throw new UnsupportedOperationException(method.getName());
+                    });
+        }
+
+        private ResultSet rows(Iterator<Map<String, Object>> next) {
+            Map<?, ?>[] current = new Map<?, ?>[1];
+            return (ResultSet) Proxy.newProxyInstance(ResultSet.class.getClassLoader(),
+                    new Class<?>[] {ResultSet.class}, (proxy, method, args) -> switch (method.getName()) {
+                        case "next" -> {
+                            current[0] = next.hasNext() ? next.next() : null;
+                            yield current[0] != null;
+                        }
+                        case "getObject", "getLong", "getInt", "getString", "getTimestamp", "getDate" ->
+                                current[0].get(args[0]);
                         case "close" -> {
                             closed.add("result");
                             yield null;

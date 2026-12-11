@@ -1,11 +1,12 @@
 package pt.isep.hotel4you.data;
 
+import java.util.List;
 import pt.isep.hotel4you.domain.Client;
 import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
 
-/** Saves the client suggestions and complaints. */
+/** Saves and reads the client suggestions and complaints. */
 public interface FeedbackRepository {
     /**
      * Saves a feedback with the current date and time.
@@ -20,4 +21,13 @@ public interface FeedbackRepository {
      * @throws IllegalStateException if the database is not available
      */
     Feedback save(Client client, ClientReservation reservation, FeedbackType type, String description);
+
+    /**
+     * Reads the saved feedback of one type, the newest first (H4Y-193).
+     *
+     * @param type the feedback type of the page
+     * @return the feedback with its client and reservation, or an empty list
+     * @throws IllegalStateException if the database is not available
+     */
+    List<Feedback> findByType(FeedbackType type);
 }

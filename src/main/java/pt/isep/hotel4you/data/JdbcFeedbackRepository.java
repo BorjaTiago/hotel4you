@@ -1,16 +1,21 @@
 package pt.isep.hotel4you.data;
 
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
 import pt.isep.hotel4you.domain.Client;
 import pt.isep.hotel4you.domain.ClientReservation;
+import pt.isep.hotel4you.domain.DocumentType;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
+import pt.isep.hotel4you.domain.ReservationStatus;
 
-/** Saves the client suggestions and complaints in the SQL Server table {@code feedback}. */
+/** Saves and reads the client suggestions and complaints in the SQL Server table {@code feedback}. */
 public class JdbcFeedbackRepository implements FeedbackRepository {
     private static final int FOREIGN_KEY_ERROR = 547;
     /** Inserts nothing when the reservation is not of the client (H4Y-192). */
@@ -19,6 +24,16 @@ public class JdbcFeedbackRepository implements FeedbackRepository {
             + "OUTPUT INSERTED.id, INSERTED.created_at "
             + "SELECT ?, ?, ?, ?, SYSDATETIME() "
             + "WHERE ? IS NULL OR EXISTS (SELECT 1 FROM reservations WHERE id = ? AND customer_id = ?)";
+    private static final String SELECT_BY_TYPE =
+            "SELECT f.id, f.type, f.description, f.created_at, c.id AS customer_id, "
+            + "c.name AS customer_name, c.document_type, c.document, c.birth_date, c.phone, "
+            + "c.nationality, c.email, c.tax_number, r.id AS reservation_id, rm.number AS room_number, "
+            + "r.start_date, r.end_date, r.status AS reservation_status "
+            + "FROM feedback f LEFT JOIN customers c ON c.id = f.customer_id "
+            + "LEFT JOIN reservations r ON r.id = f.reservation_id "
+            + "LEFT JOIN rooms rm ON rm.id = r.room_id "
+            + "WHERE f.type = ? "
+            + "ORDER BY f.created_at DESC, f.id DESC";
 
     private final Database database;
 
@@ -79,5 +94,52 @@ public class JdbcFeedbackRepository implements FeedbackRepository {
         } else {
             statement.setLong(index, id);
         }
+    }
+
+    /**
+     * Reads the rows of one type with their client and reservation, the newest first. A row without
+     * a client or a reservation has a null client or reservation.
+     *
+     * @param type the feedback type of the page
+     * @return the feedback, or an empty list
+     * @throws IllegalStateException if the database is not available
+     */
+    @Override
+    public List<Feedback> findByType(FeedbackType type) {
+        try (Connection connection = database.connect();
+                PreparedStatement statement = connection.prepareStatement(SELECT_BY_TYPE)) {
+            statement.setString(1, type.databaseValue());
+            try (ResultSet rows = statement.executeQuery()) {
+                List<Feedback> list = new ArrayList<>();
+                while (rows.next()) {
+                    list.add(new Feedback(rows.getLong("id"), clientOf(rows), reservationOf(rows),
+                            FeedbackType.fromDatabase(rows.getString("type")), rows.getString("description"),
+                            rows.getTimestamp("created_at").toLocalDateTime()));
+                }
+                return list;
+            }
+        } catch (SQLException error) {
+            throw new IllegalStateException(Database.NOT_AVAILABLE, error);
+        }
+    }
+
+    private static ClientReservation reservationOf(ResultSet row) throws SQLException {
+        if (row.getObject("reservation_id") == null) {
+            return null;
+        }
+        return new ClientReservation(row.getLong("reservation_id"), row.getInt("room_number"),
+                row.getDate("start_date").toLocalDate(), row.getDate("end_date").toLocalDate(),
+                ReservationStatus.fromDatabase(row.getString("reservation_status")));
+    }
+
+    private static Client clientOf(ResultSet row) throws SQLException {
+        if (row.getObject("customer_id") == null) {
+            return null;
+        }
+        Date birthDate = row.getDate("birth_date");
+        return new Client(row.getLong("customer_id"), row.getString("customer_name"),
+                DocumentType.fromDatabase(row.getString("document_type")), row.getString("document"),
+                birthDate.toLocalDate(), row.getString("phone"), row.getString("nationality"),
+                row.getString("email"), row.getString("tax_number"));
     }
 }

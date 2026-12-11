@@ -1,5 +1,6 @@
 package pt.isep.hotel4you.service;
 
+import java.util.List;
 import pt.isep.hotel4you.data.FeedbackRepository;
 import pt.isep.hotel4you.domain.Client;
 import pt.isep.hotel4you.domain.ClientReservation;
@@ -60,5 +61,21 @@ public class FeedbackService {
                     "O texto tem no máximo " + Feedback.MAX_DESCRIPTION_LENGTH + " caracteres.");
         }
         return repository.save(client, reservation, type, text);
+    }
+
+    /**
+     * Lists the suggestions or the complaints for the manager, the newest first (H4Y-193).
+     *
+     * @param type the feedback type of the page
+     * @param actor the logged-in user
+     * @return the saved feedback of the type, or an empty list
+     * @throws AccessDeniedException if the actor may not view feedback
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<Feedback> list(FeedbackType type, User actor) {
+        if (!Permission.VIEW_FEEDBACK.allows(actor)) {
+            throw new AccessDeniedException("Não tem permissão para consultar sugestões ou reclamações.");
+        }
+        return repository.findByType(type);
     }
 }

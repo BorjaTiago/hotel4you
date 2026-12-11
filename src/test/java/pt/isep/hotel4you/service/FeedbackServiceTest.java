@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -25,8 +26,9 @@ import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.User;
 
-/** Tests the rules to register a suggestion or a complaint (H4Y-111, H4Y-192, RF-27). */
+/** Tests the rules to register and list the suggestions and complaints (H4Y-111, H4Y-131, H4Y-192, H4Y-193, RF-27). */
 class FeedbackServiceTest {
+    private static final User MANAGER = new Manager(1L, "Rui Costa", "rui", "hash");
     private static final User RECEPTIONIST = new Receptionist(2L, "Ana Silva", "ana", "hash");
     private static final User RESTAURANT_STAFF = new RestaurantStaff(3L, "Joao Lima", "joao", "hash");
     private static final Client CLIENT = new Client(7L, "Maria Sousa", DocumentType.CC, "12345678",
@@ -183,5 +185,67 @@ class FeedbackServiceTest {
 
         assertEquals("Escolha o cliente da reserva.", error.getMessage());
         assertTrue(repository.saved().isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-131-AC-1")
+    @Tag("H4Y-193-AC-1")
+    void onList_returnOnlyComplaintsNewestFirst_whenTypeIsComplaint() {
+        service.save(CLIENT, null, FeedbackType.SUGGESTION, "Mais toalhas.", RECEPTIONIST);
+        Feedback first = service.save(null, null, FeedbackType.COMPLAINT, "Barulho.", RECEPTIONIST);
+        Feedback second = service.save(CLIENT, RESERVATION, FeedbackType.COMPLAINT, "Frio.", RECEPTIONIST);
+
+        List<Feedback> list = service.list(FeedbackType.COMPLAINT, MANAGER);
+
+        assertEquals(List.of(second, first), list);
+        assertSame(RESERVATION, list.get(0).getReservation());
+        assertEquals(InMemoryFeedbackRepository.NOW, list.get(0).getCreatedAt());
+    }
+
+    @Test
+    @Tag("H4Y-131-AC-1")
+    @Tag("H4Y-193-AC-3")
+    void onList_returnOnlySuggestions_whenTypeIsSuggestion() {
+        Feedback suggestion = service.save(CLIENT, null, FeedbackType.SUGGESTION, "Mais toalhas.",
+                RECEPTIONIST);
+        service.save(null, null, FeedbackType.COMPLAINT, "Barulho.", RECEPTIONIST);
+
+        assertEquals(List.of(suggestion), service.list(FeedbackType.SUGGESTION, MANAGER));
+    }
+
+    @Test
+    @Tag("H4Y-131-AC-2")
+    @Tag("H4Y-193-AC-4")
+    void onList_returnEmptyList_whenNoFeedbackOfTypeExists() {
+        service.save(null, null, FeedbackType.SUGGESTION, "Mais toalhas.", RECEPTIONIST);
+
+        assertTrue(service.list(FeedbackType.COMPLAINT, MANAGER).isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-131-AC-3")
+    @Tag("H4Y-193-AC-5")
+    void onList_throwAccessDenied_whenActorIsReceptionist() {
+        service.save(null, null, FeedbackType.COMPLAINT, "Barulho.", RECEPTIONIST);
+
+        AccessDeniedException error = assertThrows(AccessDeniedException.class,
+                () -> service.list(FeedbackType.COMPLAINT, RECEPTIONIST));
+
+        assertEquals("Não tem permissão para consultar sugestões ou reclamações.", error.getMessage());
+    }
+
+    @Test
+    @Tag("H4Y-131-AC-3")
+    @Tag("H4Y-193-AC-5")
+    void onList_throwAccessDenied_whenActorIsRestaurantStaff() {
+        assertThrows(AccessDeniedException.class,
+                () -> service.list(FeedbackType.SUGGESTION, RESTAURANT_STAFF));
+    }
+
+    @Test
+    @Tag("H4Y-131-AC-3")
+    @Tag("H4Y-193-AC-5")
+    void onList_throwAccessDenied_whenNoUserIsLoggedIn() {
+        assertThrows(AccessDeniedException.class, () -> service.list(FeedbackType.COMPLAINT, null));
     }
 }
