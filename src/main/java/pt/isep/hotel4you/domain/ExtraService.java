@@ -2,7 +2,7 @@ package pt.isep.hotel4you.domain;
 
 import java.math.BigDecimal;
 
-/** A room extra or paid service with a fixed extra price per night. */
+/** A catalogue entry with a price per night or per room service request. */
 public class ExtraService {
     private final Long id;
     private final String name;
@@ -14,7 +14,7 @@ public class ExtraService {
      * @param id the saved identifier, or null before saving
      * @param name the catalogue name
      * @param type the kind of extra cost
-     * @param price the price per night, or null before the manager sets it
+     * @param price the catalogue price, or null before the manager sets it
      */
     public ExtraService(Long id, String name, ExtraType type, BigDecimal price) {
         this.id = id;
@@ -48,8 +48,8 @@ public class ExtraService {
     }
 
     /**
-     * Returns the fixed extra price per night.
-     * @return the price, or null if not set
+     * Returns the catalogue price.
+     * @return the price per night or per request, or null if not set
      */
     public BigDecimal getPrice() {
         return price;

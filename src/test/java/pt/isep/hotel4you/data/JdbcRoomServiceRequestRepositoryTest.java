@@ -85,7 +85,7 @@ class JdbcRoomServiceRequestRepositoryTest {
         IllegalStateException error = assertThrows(IllegalStateException.class,
                 () -> repository.save(202, RoomServiceType.LAUNDRY));
 
-        assertEquals("O catálogo não tem o serviço Lavandaria. Execute o script v14.", error.getMessage());
+        assertEquals("O serviço escolhido não está disponível para pedidos de quarto.", error.getMessage());
         assertEquals(1, database.sql.size());
     }
 

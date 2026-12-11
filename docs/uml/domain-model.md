@@ -64,6 +64,7 @@ classDiagram
         <<enumeration>>
         ROOM_EXTRA
         PAID_SERVICE
+        ROOM_SERVICE
     }
     class ReservationExtra {
         extraPriceId: long
@@ -229,9 +230,9 @@ classDiagram
 
 ## H4Y-103 catalogue
 
-ExtraService has an ExtraType: ROOM_EXTRA or PAID_SERVICE. Its price is a fixed amount per night,
-or null before the manager sets it (RF-07, RF-09, Q-11). SQL v14 stores the catalogue in extra_prices.
+ExtraService has an ExtraType of ROOM_EXTRA, PAID_SERVICE or ROOM_SERVICE. The first two use a fixed price
+per night (RF-07, RF-09, Q-11). A custom ROOM_SERVICE uses a price per request (H4Y-191, RF-15).
 The nine rows cover sea view, mountain view, drinks, laundry, food, cultural events,
 private pools, spa and conference rooms. This step does not attach extras to reservations.
 
-Created by: BorjaTiago. Updated by: jmbcruz. AI use: Claude Code agent, Claude Sonnet 5.5, 2026-10-16; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-192 complaint linked to a reservation by Claude Code (claude-opus-5-5), 2026-12-09. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: pedrocostaisep. AI use: Claude Code agent, Claude Sonnet 5.5, 2026-10-16; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-192 complaint linked to a reservation by Claude Code (claude-opus-5-5), 2026-12-09. Reviewed by: pending.

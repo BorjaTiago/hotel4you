@@ -6,17 +6,26 @@
 <VBox styleClass="app-view, screen" spacing="12" xmlns:fx="http://javafx.com/fxml"
       fx:controller="pt.isep.hotel4you.gui.ExtraPriceController">
     <Label text="Preços extra" styleClass="subtitle"/>
-    <Label fx:id="extraLabel" text="Selecione um extra para definir o preço por noite." wrapText="true"/>
+    <Label fx:id="extraLabel" text="Selecione um extra ou serviço para alterar o preço." wrapText="true"/>
     <TableView fx:id="extraTable" styleClass="data-table" VBox.vgrow="ALWAYS" prefWidth="600">
         <columns>
             <TableColumn fx:id="nameColumn" text="Extra ou serviço" prefWidth="300"/>
-            <TableColumn fx:id="priceColumn" text="Preço por noite (€)" prefWidth="210" styleClass="number-column"/>
+            <TableColumn fx:id="typeColumn" text="Categoria" prefWidth="225"/>
+            <TableColumn fx:id="priceColumn" text="Preço (€)" prefWidth="110" styleClass="number-column"/>
         </columns>
         <placeholder><Label text="Não existem extras no catálogo."/></placeholder>
     </TableView>
-    <Label fx:id="priceLabel" text="Preço por noite (€)"/>
+    <Label fx:id="priceLabel" text="Preço (€)"/>
     <TextField fx:id="priceField" promptText="Ex.: 15,00" maxWidth="Infinity"/>
     <Button fx:id="saveButton" text="Guardar preço" onAction="#onSavePriceClicked"
             styleClass="primary-button" maxWidth="Infinity"/>
+    <VBox spacing="8" styleClass="card">
+        <Label text="Novo serviço de quarto" styleClass="section-title"/>
+        <Label fx:id="serviceNameLabel" text="Nome"/>
+        <TextField fx:id="serviceNameField" maxWidth="420"/>
+        <Label fx:id="servicePriceLabel" text="Preço por pedido (€)"/>
+        <TextField fx:id="servicePriceField" promptText="Ex.: 7,50" maxWidth="150"/>
+        <Button text="Criar serviço" onAction="#onCreateRoomServiceClicked" styleClass="primary-button"/>
+    </VBox>
     <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
 </VBox>

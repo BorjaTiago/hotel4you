@@ -41,6 +41,40 @@ class ExtraPriceServiceTest {
     }
 
     @Test
+    @Tag("H4Y-191-AC-1")
+    void onCreateRoomService_saveTrimmedNameAndPrice_whenManagerCreatesService() {
+        service.createRoomService("  Engomar camisa  ", new BigDecimal("7.5"), MANAGER);
+
+        ExtraService saved = service.listPrices(MANAGER).getLast();
+        assertAll(() -> assertEquals("Engomar camisa", saved.getName()),
+                () -> assertEquals(ExtraType.ROOM_SERVICE, saved.getType()),
+                () -> assertEquals(new BigDecimal("7.50"), saved.getPrice()));
+    }
+
+    @Test
+    @Tag("H4Y-191-AC-2")
+    void onCreateRoomService_keepCatalogue_whenNameOrPriceIsInvalid() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createRoomService("  ", BigDecimal.TEN, MANAGER));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createRoomService("A".repeat(101), BigDecimal.TEN, MANAGER));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createRoomService("Engomar camisa", new BigDecimal("-0.01"), MANAGER));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createRoomService(" spa ", BigDecimal.TEN, MANAGER));
+        assertEquals(2, repository.findAll().size());
+    }
+
+    @Test
+    @Tag("H4Y-191-AC-3")
+    void onCreateRoomService_denyCreation_whenActorIsNotManager() {
+        var receptionist = new User(2L, "Outro", "outro", "hash", Role.RECEPTIONIST) { };
+        assertThrows(AccessDeniedException.class,
+                () -> service.createRoomService("Engomar camisa", BigDecimal.TEN, receptionist));
+        assertEquals(2, repository.findAll().size());
+    }
+
+    @Test
     @Tag("H4Y-93-AC-1")
     void onSetPrice_saveSeaViewPrice_whenManagerSetsPrice() {
         service.setPrice(extra(1), new BigDecimal("15.00"), MANAGER);
