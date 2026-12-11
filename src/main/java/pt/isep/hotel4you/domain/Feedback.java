@@ -13,6 +13,7 @@ public class Feedback {
 
     private final long id;
     private final Client client;
+    private final ClientReservation reservation;
     private final FeedbackType type;
     private final String description;
     private final LocalDateTime createdAt;
@@ -22,14 +23,16 @@ public class Feedback {
      *
      * @param id the saved identifier
      * @param client the client who gave the feedback, or null if no client is known
+     * @param reservation the reservation of the client that a complaint is about, or null
      * @param type the feedback type
      * @param description the text of the client
      * @param createdAt the date and time of the record
      */
-    public Feedback(long id, Client client, FeedbackType type, String description,
-            LocalDateTime createdAt) {
+    public Feedback(long id, Client client, ClientReservation reservation, FeedbackType type,
+            String description, LocalDateTime createdAt) {
         this.id = id;
         this.client = client;
+        this.reservation = reservation;
         this.type = Objects.requireNonNull(type);
         this.description = Objects.requireNonNull(description);
         this.createdAt = Objects.requireNonNull(createdAt);
@@ -39,6 +42,8 @@ public class Feedback {
     public long getId() { return id; }
     /** @return the client who gave the feedback, or null if no client is known */
     public Client getClient() { return client; }
+    /** @return the reservation that a complaint is about, or null (H4Y-192) */
+    public ClientReservation getReservation() { return reservation; }
     /** @return the feedback type */
     public FeedbackType getType() { return type; }
     /** @return the text of the client */

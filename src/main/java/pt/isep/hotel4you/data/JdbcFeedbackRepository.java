@@ -6,16 +6,19 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import pt.isep.hotel4you.domain.Client;
+import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
 
 /** Saves the client suggestions and complaints in the SQL Server table {@code feedback}. */
 public class JdbcFeedbackRepository implements FeedbackRepository {
     private static final int FOREIGN_KEY_ERROR = 547;
+    /** Inserts nothing when the reservation is not of the client (H4Y-192). */
     private static final String INSERT =
-            "INSERT INTO feedback (customer_id, type, description, created_at) "
+            "INSERT INTO feedback (customer_id, reservation_id, type, description, created_at) "
             + "OUTPUT INSERTED.id, INSERTED.created_at "
-            + "VALUES (?, ?, ?, SYSDATETIME())";
+            + "SELECT ?, ?, ?, ?, SYSDATETIME() "
+            + "WHERE ? IS NULL OR EXISTS (SELECT 1 FROM reservations WHERE id = ? AND customer_id = ?)";
 
     private final Database database;
 
@@ -32,26 +35,33 @@ public class JdbcFeedbackRepository implements FeedbackRepository {
      * Inserts one row. The database gives the identifier and the date and time.
      *
      * @param client the saved client, or null if no client is known
+     * @param reservation a reservation of the client, or null
      * @param type the feedback type
      * @param description the checked text
      * @return the saved feedback
-     * @throws IllegalArgumentException if the client no longer exists (SQL error 547)
+     * @throws IllegalArgumentException if the client no longer exists (SQL error 547), or the
+     *         reservation no longer exists or is not of the client (no row inserted)
      * @throws IllegalStateException if the database is not available
      */
     @Override
-    public Feedback save(Client client, FeedbackType type, String description) {
+    public Feedback save(Client client, ClientReservation reservation, FeedbackType type,
+            String description) {
+        Long clientId = client == null ? null : client.getId();
+        Long reservationId = reservation == null ? null : reservation.id();
         try (Connection connection = database.connect();
                 PreparedStatement statement = connection.prepareStatement(INSERT)) {
-            if (client == null) {
-                statement.setNull(1, Types.INTEGER);
-            } else {
-                statement.setLong(1, client.getId());
-            }
-            statement.setString(2, type.databaseValue());
-            statement.setString(3, description);
+            setId(statement, 1, clientId);
+            setId(statement, 2, reservationId);
+            statement.setString(3, type.databaseValue());
+            statement.setString(4, description);
+            setId(statement, 5, reservationId);
+            setId(statement, 6, reservationId);
+            setId(statement, 7, clientId);
             try (ResultSet row = statement.executeQuery()) {
-                row.next();
-                return new Feedback(row.getLong("id"), client, type, description,
+                if (!row.next()) {
+                    throw new IllegalArgumentException("A reserva já não existe ou não é deste cliente.");
+                }
+                return new Feedback(row.getLong("id"), client, reservation, type, description,
                         row.getTimestamp("created_at").toLocalDateTime());
             }
         } catch (SQLException error) {
@@ -60,6 +70,14 @@ public class JdbcFeedbackRepository implements FeedbackRepository {
                         "O cliente já não existe. Escolha outro cliente ou registe sem cliente.", error);
             }
             throw new IllegalStateException(Database.NOT_AVAILABLE, error);
+        }
+    }
+
+    private static void setId(PreparedStatement statement, int index, Long id) throws SQLException {
+        if (id == null) {
+            statement.setNull(index, Types.INTEGER);
+        } else {
+            statement.setLong(index, id);
         }
     }
 }

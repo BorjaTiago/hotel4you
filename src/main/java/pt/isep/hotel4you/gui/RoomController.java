@@ -180,7 +180,7 @@ public class RoomController {
         itemBox.setConverter(new StringConverter<>() {
             @Override
             public String toString(StockItem item) {
-                return item == null ? "" : item.getName();
+                return itemText(item);
             }
 
             @Override
@@ -188,11 +188,62 @@ public class RoomController {
                 return null;
             }
         });
+        roomItemTable.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldRow, row) -> fillItemForm(row));
         try {
-            itemBox.getItems().setAll(facade.listItems(HotelApp.currentUser));
+            loadItemChoices();
         } catch (RuntimeException e) {
             showMessage(e.getMessage(), false);
         }
+    }
+
+    /** Puts the item and the quantity of the chosen row in the fields below the table. */
+    private void fillItemForm(RoomItem row) {
+        if (row == null) {
+            return;
+        }
+        itemBox.setValue(choiceFor(itemBox.getItems(), row));
+        itemQuantityField.setText(String.valueOf(row.getQuantity()));
+    }
+
+    /**
+     * Gives the item of the list that is the item of a table row, so the list shows its stock.
+     *
+     * @param choices the items of the list
+     * @param row the chosen row, or null
+     * @return the item with the same id, or null when no row is chosen or the list does not have it
+     */
+    static StockItem choiceFor(List<StockItem> choices, RoomItem row) {
+        if (row == null) {
+            return null;
+        }
+        return choices.stream()
+                .filter(item -> item.getId().equals(row.getItem().getId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** Reads the catalogue again, so the stock in the list is up to date, and keeps the chosen item. */
+    private void loadItemChoices() {
+        StockItem chosen = itemBox.getValue();
+        List<StockItem> items = facade.listItems(HotelApp.currentUser);
+        itemBox.getItems().setAll(items);
+        if (chosen != null) {
+            itemBox.setValue(items.stream()
+                    .filter(item -> item.getId().equals(chosen.getId()))
+                    .findFirst()
+                    .orElse(null));
+        }
+    }
+
+    /**
+     * Gives the text of an item in the list: its name and its stock, for example "toalhas (18)".
+     *
+     * @param item the catalogue item, or null
+     * @return the text, empty when no item is chosen
+     */
+    static String itemText(StockItem item) {
+        return item == null ? "" : item.getName() + " (" + item.getStockQuantity() + ")";
     }
 
     private void fillForm(RoomSummary selected) {
@@ -281,12 +332,12 @@ public class RoomController {
         try {
             int quantity = facade.parseRoomItemQuantity(itemQuantityField.getText());
             facade.configureRoomItem(toRoom(room), item, quantity, HotelApp.currentUser);
-            itemQuantityField.clear();
-            showMessage("Item do quarto guardado.", true);
-            loadRoomItems();
         } catch (RuntimeException e) {
             showMessage(e.getMessage(), false);
+            return;
         }
+        itemQuantityField.clear();
+        refreshAfterChange(room, "Item do quarto guardado.");
     }
 
     @FXML
@@ -309,11 +360,39 @@ public class RoomController {
         }
         try {
             facade.removeRoomItem(toRoom(room), chosen.getItem(), HotelApp.currentUser);
-            showMessage("Item do quarto removido.", true);
-            loadRoomItems();
         } catch (RuntimeException e) {
             showMessage(e.getMessage(), false);
+            return;
         }
+        refreshAfterChange(room, "Item do quarto removido.");
+    }
+
+    /**
+     * Reads the room items and the item list again after a saved change. A read error does not
+     * hide that the change was saved.
+     *
+     * @param room the chosen room
+     * @param done the message of the saved change
+     */
+    private void refreshAfterChange(RoomSummary room, String done) {
+        try {
+            roomItemTable.getItems().setAll(facade.listRoomItems(toRoom(room), HotelApp.currentUser));
+            loadItemChoices();
+            showMessage(done, true);
+        } catch (RuntimeException e) {
+            showMessage(refreshErrorText(done, e.getMessage()), false);
+        }
+    }
+
+    /**
+     * Gives the message when a change was saved but the lists were not read again.
+     *
+     * @param done the message of the saved change
+     * @param error the message of the read error
+     * @return the two messages together, for example "Item do quarto guardado. A lista não foi atualizada: ..."
+     */
+    static String refreshErrorText(String done, String error) {
+        return done + " A lista não foi atualizada: " + error;
     }
 
     @FXML

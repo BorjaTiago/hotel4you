@@ -15,6 +15,7 @@ import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.RoomItem;
 import pt.isep.hotel4you.domain.RoomSummary;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockMovement;
 
 /** Keeps room and reference data in memory for unit tests. */
 public class InMemoryRoomRepository implements RoomRepository {
@@ -26,6 +27,21 @@ public class InMemoryRoomRepository implements RoomRepository {
     private final Set<Long> inUse = new HashSet<>();
     private final Map<Long, Map<Long, Integer>> roomItems = new HashMap<>();
     private final Set<String> itemsInUse = new HashSet<>();
+    private final InMemoryItemRepository items;
+
+    /** Creates a double with its own empty item store. */
+    public InMemoryRoomRepository() {
+        this(new InMemoryItemRepository());
+    }
+
+    /**
+     * Creates a double that saves the stock movements of the room items in the given item store.
+     *
+     * @param items the item store that holds the stock
+     */
+    public InMemoryRoomRepository(InMemoryItemRepository items) {
+        this.items = items;
+    }
 
     /** Adds a floor to the test catalogue. */
     public synchronized void addFloor(int floorNumber) {
@@ -158,17 +174,29 @@ public class InMemoryRoomRepository implements RoomRepository {
                 .toList();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Like the database transaction, it saves the movement first: if the stock is too low,
+     * the room item does not change.
+     */
     @Override
-    public synchronized void saveItem(long roomId, long itemId, int quantity) {
+    public synchronized void saveItem(long roomId, long itemId, int quantity, StockMovement movement) {
+        if (movement != null) {
+            items.addMovement(movement);
+        }
         roomItems.computeIfAbsent(roomId, id -> new HashMap<>()).put(itemId, quantity);
     }
 
     @Override
-    public synchronized boolean deleteItem(long roomId, long itemId) {
+    public synchronized boolean deleteItem(long roomId, long itemId, StockMovement movement) {
         if (itemsInUse.contains(roomId + ":" + itemId)) {
             return false;
         }
-        roomItems.getOrDefault(roomId, new HashMap<>()).remove(itemId);
+        boolean deleted = roomItems.getOrDefault(roomId, new HashMap<>()).remove(itemId) != null;
+        if (deleted && movement != null) {
+            items.addMovement(movement);
+        }
         return true;
     }
 

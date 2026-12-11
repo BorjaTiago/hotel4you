@@ -2,6 +2,8 @@ package pt.isep.hotel4you.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -9,10 +11,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import pt.isep.hotel4you.data.DuplicateRoomException;
 import pt.isep.hotel4you.data.ItemRepository;
+import pt.isep.hotel4you.data.NotEnoughStockException;
 import pt.isep.hotel4you.data.RoomLimitExceededException;
 import pt.isep.hotel4you.data.RoomRepository;
 import pt.isep.hotel4you.data.RoomTypeRepository;
 import pt.isep.hotel4you.data.ReservationRepository;
+import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.Permission;
 import pt.isep.hotel4you.domain.Reservation;
 import pt.isep.hotel4you.domain.Room;
@@ -21,6 +25,7 @@ import pt.isep.hotel4you.domain.RoomSummary;
 import pt.isep.hotel4you.domain.RoomSearchResult;
 import pt.isep.hotel4you.domain.RoomType;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.User;
 
 /** Applies room registration and base price rules. */
@@ -37,6 +42,7 @@ public class RoomService {
     private static final String INVALID_QUANTITY = "A quantidade é inválida.";
     private static final String MISSING_ROOM = "O quarto não existe.";
     private static final String MISSING_ITEM = "O item não existe no catálogo.";
+    private static final String NOT_ENOUGH_STOCK = "A quantidade é maior que o stock do item.";
 
     /** Fixed labels and provisional Q-01 targets for the room summary. */
     private static final List<RoomTypeTarget> ROOM_TYPE_TARGETS = List.of(
@@ -353,13 +359,17 @@ public class RoomService {
 
     /**
      * Sets the quantity of a catalogue item in a room. It adds the item or changes its quantity.
+     * The stock follows the room (H4Y-190, Q-58): more units in the room save a use movement with
+     * the difference, fewer units save an entry movement with the difference, and the same
+     * quantity saves no movement. The room item and the movement are saved together.
      *
      * @param room the saved room
      * @param item the catalogue item
      * @param quantity the quantity, from 1 to 255
      * @param actor the logged-in user
      * @throws AccessDeniedException if the actor is not a manager
-     * @throws IllegalArgumentException if the room or the item does not exist or the quantity is invalid
+     * @throws IllegalArgumentException if the room or the item does not exist, the quantity is
+     *         invalid, or the stock of the item is lower than the units to add
      * @throws IllegalStateException if the database is not available
      */
     public void configureItem(Room room, StockItem item, int quantity, User actor) {
@@ -372,14 +382,27 @@ public class RoomService {
         if (quantity < 1 || quantity > MAX_ITEM_QUANTITY) {
             throw new IllegalArgumentException(INVALID_QUANTITY);
         }
-        if (item == null || item.getId() == null || itemRepository.findById(item.getId()).isEmpty()) {
+        if (item == null || item.getId() == null) {
             throw new IllegalArgumentException(MISSING_ITEM);
         }
-        roomRepository.saveItem(room.getId(), item.getId(), quantity);
+        StockItem stored = itemRepository.findById(item.getId())
+                .orElseThrow(() -> new IllegalArgumentException(MISSING_ITEM));
+        int change = quantity - quantityInRoom(room, stored.getId());
+        if (change > stored.getStockQuantity()) {
+            throw new IllegalArgumentException(NOT_ENOUGH_STOCK);
+        }
+        StockMovement movement = change == 0 ? null : stockMovement(stored,
+                change > 0 ? MovementType.USE : MovementType.ENTRY, Math.abs(change), actor);
+        try {
+            roomRepository.saveItem(room.getId(), stored.getId(), quantity, movement);
+        } catch (NotEnoughStockException e) {
+            throw new IllegalArgumentException(NOT_ENOUGH_STOCK, e);
+        }
     }
 
     /**
-     * Removes an item from a room.
+     * Removes an item from a room. Its units go back to the stock with an entry movement
+     * (H4Y-190, Q-58). The removal and the movement are saved together.
      *
      * @param room the saved room
      * @param item the item to remove
@@ -399,9 +422,30 @@ public class RoomService {
         if (item == null || item.getId() == null) {
             throw new IllegalArgumentException(MISSING_ITEM);
         }
-        if (!roomRepository.deleteItem(room.getId(), item.getId())) {
+        StockMovement movement = roomRepository.findItems(room.getId()).stream()
+                .filter(roomItem -> item.getId().equals(roomItem.getItem().getId()))
+                .findFirst()
+                .map(roomItem -> stockMovement(roomItem.getItem(), MovementType.ENTRY,
+                        roomItem.getQuantity(), actor))
+                .orElse(null);
+        if (!roomRepository.deleteItem(room.getId(), item.getId(), movement)) {
             throw new RoomItemInUseException();
         }
+    }
+
+    /** Gives the quantity of an item in a room, or 0 when the room does not have it. */
+    private int quantityInRoom(Room room, long itemId) {
+        return roomRepository.findItems(room.getId()).stream()
+                .filter(roomItem -> roomItem.getItem().getId() == itemId)
+                .mapToInt(RoomItem::getQuantity)
+                .findFirst()
+                .orElse(0);
+    }
+
+    /** Creates the stock movement of a room item change, with the time of now in whole seconds. */
+    private static StockMovement stockMovement(StockItem item, MovementType type, int quantity, User actor) {
+        return new StockMovement(item, type, quantity, null,
+                LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS), actor);
     }
 
     /**
