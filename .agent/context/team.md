@@ -32,14 +32,16 @@ Sprint 1: no Team Leader. RNF-14 holds (team decision, user, 2026-10-16, Q-24).
 | 6 | 3 | Antonio Martinho |
 | 7 | 4 | Tiago Borja |
 | 8 | 1 | Lukas Sperandio |
-| 9 | 5 | José Cruz |
-| 10 | 2 | Pedro Costa |
-| 11 | 3 | Antonio Martinho |
-| 12 | 4 | Tiago Borja |
-| 13 | 1 | Lukas Sperandio |
+| 9 | 4 | Tiago Borja (Q-64) |
+| 10 | 4 | Tiago Borja (Q-64) |
+| 11 | 4 | Tiago Borja (Q-64) |
+| 12 | 4 | Tiago Borja (Q-64) |
+| 13 | 4 | Tiago Borja (Q-64) |
 
 Write each further change here, with the Q-NN that approves it.
 
 Change (2026-11-06, Q-57, team decision of BorjaTiago, not confirmed by the teacher): sprint 4 was led by José Cruz instead of Pedro Costa. The first round order is now members 4, 1, 5, 2, 3 (Tiago, Lukas, José, Pedro, Antonio): sprint 2 Tiago, 3 Lukas, 4 José, 5 Pedro, 6 Antonio. The next rounds repeat this order: 7 Tiago, 8 Lukas, 9 José, 10 Pedro, 11 Antonio, 12 Tiago, 13 Lukas. This replaces the order of the 2026-10-16 change.
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; edit of sprint 1 row, rotation table and Q-24 note by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; edit of roster and team size by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; backlog-prioritizer, Claude Code (claude-sonnet-5-5), 2026-11-06. Reviewed by: pending.
+Change (2026-12-12, Q-64, team decision of BorjaTiago, not confirmed by the teacher): Tiago Borja is the Team Leader of sprint 9 and of every sprint after it (sprints 9 to 13). The rotation stops. This replaces the sprint 9 to 13 rows of the Q-57 order.
+
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; edit of sprint 1 row, rotation table and Q-24 note by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; edit of roster and team size by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; backlog-prioritizer, Claude Code (claude-sonnet-5-5), 2026-11-06; Team Leader change Q-64 by Claude Code (claude-opus-5-5), 2026-12-12. Reviewed by: pending.
