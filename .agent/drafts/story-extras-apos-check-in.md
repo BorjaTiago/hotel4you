@@ -3,15 +3,19 @@ type: story
 summary: Adicionar e remover extras depois do check-in e ver o total na lista de reservas
 parent: epic-extra-services-pricing
 requirements: [RF-07, RF-09, RF-11]
-points:
+points: 8
 points_suggested: 8
-status: ready
-jira_key:
+status: published
+jira_key: H4Y-200
 labels: [reservation, extras, pricing, sprint-09-feedback]
 sprint:
 ---
 
 # Título: Adicionar e remover extras depois do check-in e ver o total na lista de reservas
+
+## Contexto
+
+O professor pediu (feedback F5 e F6) que se possa adicionar extras depois do check-in e que o preço apareça no ecrã de reservas. O professor notou que o preço não mudava no ecrã de reservas. Hoje `ReservationExtrasService.checkEditable` e `ReservationExtrasController.canEdit` só deixam alterar extras de reservas no estado RESERVED. O ecrã de reservas não tem coluna de preço e `ReservationSummary` não tem preço.
 
 Como rececionista,
 Eu quero adicionar e remover extras de uma reserva com check-in efetuado e ver o total de cada reserva na lista de reservas,
@@ -102,6 +106,11 @@ Para que o consumo feito durante a estadia seja cobrado e eu confirme o valor se
 - [ ] AC-9: Remover um extra depois do check-in tira o extra e o seu preço do total.
 - [ ] AC-10: Remover um extra por noite tira-o de toda a estadia; o total fica como se nunca tivesse existido.
 
+## Decisões e porquê
+
+- D2 e G15, um extra depois do check-in é cobrado uma só vez e qualquer extra pode ser removido: depois do check-in o extra é consumo, não estadia por noite. Remover permite corrigir enganos. O total volta a ser calculado como se o extra não existisse. As reservas fechadas (canceladas ou com check-out) recusam a alteração para não mexer em contas fechadas. Feedback do professor: o preço não mudava no ecrã de reservas.
+- G14, só os produtos têm IVA na conta: o feedback do professor fala só do IVA dos produtos. Por isso o total na lista de reservas não leva IVA.
+
 ## Notas
 
 Decisões da equipa (2026-12-12, `sprint-09-refinement.md`): D2 (extra depois do check-in cobrado uma única vez, consumo), G14 (o total na lista não leva IVA; só os produtos mostram IVA na conta) e G15 (depois do check-in o rececionista pode adicionar e remover qualquer extra; reserva cancelada ou com check-out recusa com a mensagem fixa). Extras adicionados antes do check-in mantêm a regra atual por noite. Origem: feedback do professor F5 e F6. São decisões da equipa, não confirmadas pelo professor.
@@ -127,4 +136,4 @@ ready: true
 dor_failed: []
 questions: []
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12; jira-publisher rationale section, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer context and rationale, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: BorjaTiago (approved, points set by the team, 2026-12-12).

@@ -3,15 +3,19 @@ type: story
 summary: Guardar o stock em unidades ou quilogramas na importação
 parent: epic-stock-management
 requirements: [RF-28, RF-29]
-points:
+points: 3
 points_suggested: 3
-status: ready
-jira_key:
+status: published
+jira_key: H4Y-196
 labels: [stock, import, unit]
 sprint:
 ---
 
 # Título: Guardar o stock em unidades ou quilogramas na importação
+
+## Contexto
+
+Esta história vem do feedback F1 do professor (importação com valor e IVA). O preço por unidade só faz sentido se cada item tiver uma unidade certa. Hoje a unidade do item é um texto livre ("unidade", "frasco", "kg"), e o formato Order traz linhas em Unit, Box e Kilogram. Esta é a parte 2 da divisão da importação: unidade de stock, migração das unidades antigas e conflitos de unidade.
 
 Como gestor,
 Eu quero que cada item de stock tenha uma unidade (unidade ou quilograma) e que a importação a respeite,
@@ -55,11 +59,18 @@ Para que o stock não misture quantidades em unidades com quantidades em quilogr
 - [ ] AC-3: Item conhecido com unidade diferente recusa o ficheiro todo com mensagem
 - [ ] AC-4: Mesmo item com outra unidade no ficheiro recusa o ficheiro todo com mensagem
 
+## Decisões e porquê
+
+- G4, a caixa (Box) é convertida em unidades e o quilograma entra em kg: o stock conta unidades e quilogramas. O ficheiro já traz o total em Unit (ProductHero linha 1: 50 Box dão 500 un).
+- G5, enum `StockUnit {UNIT, KILOGRAM}`: a Box nunca é guardada porque é sempre convertida. Um enum torna o Java mais simples. A migração converte as unidades em texto livre antigas ("unidade" e "frasco" em UNIT, "kg" em KILOGRAM, desconhecida em UNIT).
+- G12, um item conhecido com outra unidade recusa o ficheiro todo: mantém a regra atual (uma linha má recusa tudo e o stock não muda).
+- G20, o mesmo item com unidades diferentes no mesmo ficheiro é erro de estrutura. Um item novo toma a unidade da sua primeira linha.
+
 ## Notas
 
 - Decisões da equipa G4, G5, G12 e G20 de `.agent/drafts/sprint-09-refinement.md` (utilizador BorjaTiago, 2026-12-12). Q-59 está respondida (2026-12-12), em `questions.md`. Não confirmada pelo professor: Q-10.
 - Parte 2 da divisão de `story-importar-encomenda-preco-iva`.
-- Depende de: `story-importar-encomenda-preco-iva` (leitura do formato `Order`, item e vínculo). Vai para um sprint posterior ao dela. Um só dono.
+- Depende de: `story-importar-encomenda-preco-iva` (leitura do formato `Order`, item e vínculo). Sprint 10, com o mesmo dono da parte 1 (Q-66).
 - Um item novo toma a unidade da sua primeira linha (G20).
 - Documentos a mudar no mesmo PR (AGENTS.md, regra 11): `docs/database/` (unidade do item), `docs/uml/` (unidade de stock), `docs/stock-file-format.md`.
 - Ator: "gestor" (ver nota da história `story-importar-encomenda-preco-iva`).
@@ -74,4 +85,4 @@ ready: true
 dor_failed: []
 questions: []
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12; jira-publisher rationale section, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer context and rationale, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: BorjaTiago (approved, points set by the team, 2026-12-12).

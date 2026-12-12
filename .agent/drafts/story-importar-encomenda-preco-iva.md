@@ -3,15 +3,19 @@ type: story
 summary: Importar a encomenda do fornecedor e dar entrada no stock
 parent: epic-stock-management
 requirements: [RF-28, RF-29]
-points:
+points: 8
 points_suggested: 8
-status: ready
-jira_key:
+status: published
+jira_key: H4Y-195
 labels: [stock, xml, json, import]
 sprint:
 ---
 
 # Título: Importar a encomenda do fornecedor e dar entrada no stock
+
+## Contexto
+
+O professor pediu (feedback F1) que o ficheiro do fornecedor traga o valor e o IVA de cada item e que o sistema os use e os verifique. O professor deu dois ficheiros de exemplo, "Catering.json" e "ProductHero.xml", no formato Order. Hoje o código lê só um formato mais simples (raiz "delivery"), sem preço nem IVA: `StockItem`, `stock_movements`, os leitores e `docs/stock-file-format.md` não têm esses dados. Esta é a parte 1 da divisão: ler o formato Order e dar entrada no stock. O preço e o IVA ficam nas histórias seguintes.
 
 Como gestor,
 Eu quero carregar o ficheiro XML ou JSON de encomenda do fornecedor,
@@ -113,6 +117,19 @@ Para que o stock de cada item aumente com as quantidades recebidas, sem criar it
 - [ ] AC-11: Box sem contagem em Unit recusa o ficheiro todo com mensagem
 - [ ] AC-12: Moeda diferente de EUR recusa o ficheiro todo com mensagem
 
+## Decisões e porquê
+
+- G1, o formato Order substitui o antigo: há um só caminho no código. O formato antigo não traz preço nem IVA. Os ficheiros de exemplo do professor (Catering.json, ProductHero.xml) usam Order.
+- G2, `PartyIdentifier` é a chave do fornecedor: dois fornecedores podem ter o mesmo nome. A morada e o país não são usados por nenhum requisito, por isso não se guardam.
+- G3, o item é encontrado por fornecedor + código e, se o par for novo, pelo nome: no Catering.json as linhas 2 e 3 têm o mesmo nome e códigos diferentes. O mesmo produto de fornecedores diferentes é o mesmo item e soma no mesmo stock (decisão do Tiago).
+- G4, a caixa (Box) é convertida em unidades com o Count em Unit: o stock conta unidades (50 Box dão 500 un na linha 1 do ProductHero). O ficheiro já traz o total em Unit.
+- G5, a unidade de stock é o enum `StockUnit {UNIT, KILOGRAM}`: a caixa (Box) nunca é guardada, porque é sempre convertida. O enum simplifica o Java.
+- G7, aceita-se qualquer `TaxPercent`: o valor aceite é o que vem no ficheiro (20% FR no Catering, 23% PT no ProductHero). Uma tabela de taxas por país não está no enunciado.
+- G12, um erro de estrutura recusa o ficheiro todo: sem preço, IVA ou quantidade válida não há dados para guardar. Mantém a regra atual (uma linha má recusa tudo e o stock não muda). A moeda diferente de EUR é recusada porque o hotel cobra em euros e não há câmbio no enunciado.
+- G20, o mesmo item repetido no ficheiro: as quantidades somam. Fica o preço da última linha, pela mesma regra do preço mais recente.
+- G22, o gestor e o rececionista importam: o RF-28 diz "staff ou o gestor". É a mesma permissão `IMPORT_STOCK` de hoje. A história do rececionista é separada porque o formato de história pede um ator.
+- Q-66, a cadeia do import tem um só dono em vários sprints: a regra da equipa proíbe esperar por outra pessoa. Com o mesmo dono, ninguém espera.
+
 ## Notas
 
 - Decisões da equipa G1 a G5, G7, G12, G20 e G22 de `.agent/drafts/sprint-09-refinement.md` (utilizador BorjaTiago, 2026-12-12). Q-59 (formato JSON) está respondida (2026-12-12), em `questions.md`. Não confirmada pelo professor: Q-10 (formato do ficheiro, resposta da equipa).
@@ -120,9 +137,9 @@ Para que o stock de cada item aumente com as quantidades recebidas, sem criar it
   - `story-unidade-stock-importacao`: unidade de stock (UNIT e KILOGRAM), migração das unidades antigas, conflitos de unidade. Depende desta.
   - `story-guardar-preco-iva-encomenda`: preço por unidade, IVA e local, número e data da encomenda, no item e no movimento. Depende das duas anteriores.
   - `story-verificar-iva-importacao`: verificação do IVA e avisos. Depende de `story-guardar-preco-iva-encomenda`.
-- Dependências: esta história não depende de nenhuma outra. Pode entrar no sprint 09. As três histórias seguintes vão para sprints posteriores, uma por sprint, pela regra "história dependente vai para sprint posterior". Cada história tem um só dono.
+- Dependências: esta história não depende de nenhuma outra e entra no sprint 09. As histórias seguintes têm o mesmo dono (Q-66): sprint 10 `story-unidade-stock-importacao`, `story-rececionista-importar-encomenda` e `story-guardar-preco-iva-encomenda`; sprint 11 `story-verificar-iva-importacao`.
 - Esta parte só lê linhas com UOM Unit e Box. A linha em Kilogram fica na `story-unidade-stock-importacao` (G4).
-- Ator: "gestor", por regra de um ator por história. O rececionista tem a mesma permissão `IMPORT_STOCK` (G22) e fica coberto pela `story-carregar-xml-fornecedor-rececionista`, que precisa de ser alinhada com o novo formato (fora desta edição).
+- Ator: "gestor", por regra de um ator por história. O rececionista tem a mesma permissão `IMPORT_STOCK` (G22) e fica coberto pela `story-rececionista-importar-encomenda`.
 - Documentos a mudar no mesmo PR (AGENTS.md, regra 11): `docs/stock-file-format.md` (novo formato `Order`), `docs/database/` (vínculo fornecedor-item), `docs/uml/` (leitores, linha do ficheiro).
 - Histórias existentes cujos AC usam o formato antigo, sem edição aqui: `story-carregar-xml-fornecedor-gestor`, `story-carregar-xml-fornecedor-rececionista`, `story-ver-relatorio-importacao`.
 - Endereço e país do fornecedor não são guardados (G2). Só o nome é mostrado.
@@ -138,4 +155,4 @@ ready: true
 dor_failed: []
 questions: [Q-59 respondida em 2026-12-12, não bloqueia]
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me round 2, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me round 2, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12; jira-publisher rationale section, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer context and rationale, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: BorjaTiago (approved, points set by the team, 2026-12-12).

@@ -2,16 +2,20 @@
 type: story
 summary: Importar a encomenda do fornecedor no formato Order como rececionista
 parent: epic-stock-management
-requirements: [RF-28, RF-24]
-points:
+requirements: [RF-28, RF-29]
+points: 3
 points_suggested: 3
-status: ready
-jira_key:
+status: published
+jira_key: H4Y-199
 labels: [stock, xml, import]
 sprint:
 ---
 
 # Título: Importar a encomenda do fornecedor no formato Order como rececionista
+
+## Contexto
+
+Feedback F1 do professor: o ficheiro do fornecedor passa a ter o formato Order, com valor e IVA. O RF-28 diz que o "staff ou o gestor" carrega o ficheiro. Hoje o rececionista tem a permissão `IMPORT_STOCK` e a história antiga `story-carregar-xml-fornecedor-rececionista` usa o formato antigo. Esta história prova o caminho do rececionista no formato Order, no mesmo ecrã e com os mesmos leitores da parte 1.
 
 Como rececionista,
 Eu quero carregar o ficheiro de encomenda do fornecedor no formato Order,
@@ -50,11 +54,19 @@ Para que o material recebido entre no stock sem esperar pelo gestor.
 - [ ] AC-3: Campo em falta recusa o ficheiro todo com mensagem e o stock não muda
 - [ ] AC-4: Funcionário do restaurante não tem acesso à importação
 
+## Decisões e porquê
+
+- G22, o gestor e o rececionista importam: o RF-28 diz "staff ou o gestor". É a mesma permissão `IMPORT_STOCK` de hoje, no mesmo ecrã. Esta história é separada da do gestor porque o formato de história pede um ator.
+- G1, o formato Order substitui o antigo: há um só caminho no código. Por isso o rececionista usa os mesmos leitores da parte 1.
+- G4, a caixa (Box) é convertida em unidades com o Count em Unit: 50 Box dão 500 un na linha 1 do ProductHero.
+- G12, um erro de estrutura recusa o ficheiro todo: mantém a regra atual (uma linha má recusa tudo e o stock não muda).
+- Q-66, a cadeia do import tem um só dono em vários sprints: a regra da equipa proíbe esperar por outra pessoa. Com o mesmo dono, ninguém espera.
+
 ## Notas
 
-- Depende de `story-importar-encomenda-preco-iva` (parte 1). Mesmo dono e mesmo sprint 09 (Q-66), por isso a ordem dentro do sprint é a mesma pessoa a fazer as duas. Reutiliza o ecrã, os leitores e as regras. Só prova o caminho do rececionista.
+- Depende de `story-importar-encomenda-preco-iva` (parte 1). Mesmo dono (Q-66). Sprint 10, porque o sprint 09 ficou leve. Reutiliza o ecrã, os leitores e as regras. Só prova o caminho do rececionista.
 - Decisão G22 de `.agent/drafts/sprint-09-refinement.md`: gestor e rececionista importam com a permissão `IMPORT_STOCK`, no mesmo ecrã.
-- RF-28: "staff ou o gestor carrega o ficheiro". RF-24: entrada de stock.
+- RF-28: "staff ou o gestor carrega o ficheiro". RF-29: entrada de stock.
 - As outras recusas (formato antigo, quantidade inválida, moeda, Box sem Unit) valem igual e estão testadas na parte 1. Não se repetem aqui.
 - Esta história substitui, para o formato Order, a `story-carregar-xml-fornecedor-rececionista` (formato antigo, sem edição aqui).
 
@@ -68,4 +80,4 @@ ready: true
 dor_failed: []
 questions: [Q-66 respondida, não bloqueia]
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; jira-publisher rationale section, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer context and rationale, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: BorjaTiago (approved, points set by the team, 2026-12-12).

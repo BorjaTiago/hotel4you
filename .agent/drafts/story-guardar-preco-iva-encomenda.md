@@ -3,15 +3,19 @@ type: story
 summary: Guardar o preço, o IVA e os dados da encomenda na importação
 parent: epic-stock-management
 requirements: [RF-28, RF-29]
-points:
+points: 5
 points_suggested: 5
-status: ready
-jira_key:
+status: published
+jira_key: H4Y-197
 labels: [stock, import, price, vat]
 sprint:
 ---
 
 # Título: Guardar o preço, o IVA e os dados da encomenda na importação
+
+## Contexto
+
+O professor pediu (feedback F1) que o valor e o IVA de cada item do fornecedor entrem no sistema. Hoje `StockItem` e `stock_movements` não têm preço, IVA nem dados da encomenda. Esta é a parte 3 da divisão da importação: guardar o preço por unidade, o IVA e o local, o número e a data da encomenda, no item e no movimento. Os valores guardam-se como vêm no ficheiro. A verificação fica na história seguinte.
 
 Como gestor,
 Eu quero que a importação guarde o preço por unidade, o IVA e os dados da encomenda de cada item,
@@ -58,11 +62,18 @@ Para que o stock entre com o custo real de cada item e o hotel conheça o IVA pa
 - [ ] AC-4: Número e data da encomenda são guardados e o movimento usa a data do carregamento
 - [ ] AC-5: Mesmo item duas vezes guarda o preço da última linha e um preço por movimento
 
+## Decisões e porquê
+
+- G6, preço por unidade = preço da linha ÷ unidades, sempre o mais recente: o consumo (S2) cobra por unidade. Os preços acompanham a inflação, por isso a importação nova atualiza o preço do item. Cada movimento guarda o seu preço para não perder o histórico.
+- G7, aceita-se qualquer `TaxPercent`: o valor aceite é o que vem no ficheiro (20% FR no Catering, 23% PT no ProductHero). O local do IVA é guardado e mostrado. Uma tabela por país não está no enunciado.
+- G11, `OrderDate` é só informativo: o movimento de stock acontece quando a mercadoria é carregada, por isso a data do movimento é a do carregamento.
+- G20, o mesmo item repetido no ficheiro: as quantidades somam e o item fica com o preço da última linha, pela mesma regra do mais recente. Cada movimento guarda o seu preço.
+
 ## Notas
 
 - Decisões da equipa G6, G7, G11 e G20 de `.agent/drafts/sprint-09-refinement.md` (utilizador BorjaTiago, 2026-12-12). Q-59 está respondida (2026-12-12), em `questions.md`. Não confirmada pelo professor: Q-10.
 - Parte 3 da divisão de `story-importar-encomenda-preco-iva`.
-- Depende de: `story-importar-encomenda-preco-iva` (leitura, item e vínculo) e `story-unidade-stock-importacao` (a unidade define o preço por unidade). Vai para um sprint posterior ao da última. Um só dono.
+- Depende de: `story-importar-encomenda-preco-iva` (leitura, item e vínculo) e `story-unidade-stock-importacao` (a unidade define o preço por unidade). Sprint 10, com o mesmo dono (Q-66), depois da `story-unidade-stock-importacao`.
 - Esta história guarda os valores do ficheiro como estão. A verificação do IVA fica na `story-verificar-iva-importacao`, que depende desta.
 - Documentos a mudar no mesmo PR (AGENTS.md, regra 11): `docs/database/` (preço e IVA no item e no movimento, número e data da encomenda), `docs/uml/`, `docs/stock-file-format.md`.
 - Ator: "gestor" (ver nota da história `story-importar-encomenda-preco-iva`).
@@ -77,4 +88,4 @@ ready: true
 dor_failed: []
 questions: []
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12; jira-publisher rationale section, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer context and rationale, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: BorjaTiago (approved, points set by the team, 2026-12-12).

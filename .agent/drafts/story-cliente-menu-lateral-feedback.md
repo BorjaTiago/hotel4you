@@ -3,15 +3,19 @@ type: story
 summary: Ver entradas e sugestões/reclamações da reserva num menu lateral
 parent: epic-guest-support
 requirements: [RF-27, RF-01, RF-19]
-points:
+points: 5
 points_suggested: 5
-status: ready
-jira_key:
+status: published
+jira_key: H4Y-201
 labels: [client, feedback, card-login]
 sprint:
 ---
 
 # Título: Ver entradas e sugestões/reclamações da reserva num menu lateral
+
+## Contexto
+
+O professor pediu (feedback F8 e F10) que o cliente, depois de entrar com o cartão, tenha um menu lateral e veja as sugestões e reclamações da sua reserva. Hoje `CardLoginController` abre só o ecrã `my-card.fxml`, sem menu lateral. A reclamação já tem ligação à reserva (base de dados v23, H4Y-192), e em `origin/main` existem `FeedbackRepository.findByType`, `FeedbackService.list` (só para funcionários) e as páginas `complaints.fxml` e `suggestions.fxml` (H4Y-193). Falta uma consulta por reserva e um caminho de permissão para o cliente.
 
 Como cliente,
 Eu quero, depois de entrar com o meu cartão, ter um menu lateral com "Entradas" e "Sugestões/Reclamações",
@@ -65,6 +69,10 @@ Para que eu veja as passagens do meu cartão e as sugestões e reclamações da 
 - [ ] AC-5: Nenhum registo de outra reserva é visível
 - [ ] AC-6: Cartão inválido é recusado e não mostra o menu
 
+## Decisões e porquê
+
+- D4 e G16, menu lateral do cliente: é um pedido do professor. O cliente vê todo o feedback da sua reserva, só em leitura (tipo, data, texto), criado pela receção ou por ele. Criar feedback fica na história S6b, por isso esta história não depende de outra do mesmo sprint. O RF-27 e a Q-65 mudaram para registar esta decisão.
+
 ## Notas
 - Decisão D4 da equipa (2026-12-12), ver `.agent/drafts/sprint-09-refinement.md`. Esta história é só leitura. Criar sugestão ou reclamação é a história S6b (mais tarde) e fica fora daqui.
 - Decisão G16 (2026-12-12): o cliente vê todos os registos da reserva do cartão, criados pela receção ou por ele, só para leitura (tipo, data, texto). O RF-27 já está atualizado e a Q-65 está registada (2026-12-12).
@@ -83,4 +91,4 @@ ready: true
 dor_failed: []
 questions: []
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12; jira-publisher rationale section, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer context and rationale, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: BorjaTiago (approved, points set by the team, 2026-12-12).

@@ -3,15 +3,19 @@ type: story
 summary: Filtrar o histórico de importações por fornecedor
 parent: epic-stock-management
 requirements: [RF-28]
-points:
+points: 2
 points_suggested: 2
-status: ready
-jira_key:
+status: published
+jira_key: H4Y-203
 labels: [stock, xml, json, sprint-09-feedback]
 sprint:
 ---
 
 # Título: Filtrar o histórico de importações por fornecedor
+
+## Contexto
+
+O professor pediu (feedback F4) o histórico de importações por fornecedor. Hoje `stock_imports` já guarda o fornecedor e a data, mas `StockImportReportController` não tem filtro por fornecedor. A história existente `story-ver-relatorio-importacao` não cobre este filtro.
 
 Como gestor,
 Eu quero filtrar o histórico de importações por fornecedor,
@@ -65,6 +69,10 @@ Para que eu veja só as importações de um fornecedor e as consulte mais depres
 - [ ] AC-5: Atualizar a lista mantém o filtro e inclui as novas importações.
 - [ ] AC-6: Sem importações, a lista é vazia com mensagem e a caixa mostra só "Todos".
 
+## Decisões e porquê
+
+- G18, uma ComboBox com "Todos": o pedido é o histórico por fornecedor. Uma lista evita erros de escrita. Até a história de importação (S1a) existir, o filtro usa `supplier_name` como alternativa. Mostra o nome (`Name`) e usa a chave `PartyIdentifier` (G2: dois fornecedores podem ter o mesmo nome).
+
 ## Notas
 
 Origem: feedback do professor F4 (`sprint-09-refinement.md`, linha S9). Esta história é só o incremento do filtro.
@@ -75,7 +83,7 @@ Dependência: S1a (`PartyIdentifier` vem do formato `Order`, G2). Antes da S1a, 
 
 `story-ver-relatorio-importacao` (RF-28, aprovada) NÃO cobre o histórico por fornecedor: os seus AC-1 a AC-4 tratam do relatório de uma importação escolhida e do ecrã de relatórios com a lista completa. Esta história cita-a e não a altera. O AC-4 desta história reutiliza o comportamento do AC-4 dessa história.
 
-Refinamento (2026-12-12): a dependência da S1a é suave. A história é construível já com `supplier_name`, por isso passa em "Independente". Se a S1a ficar no mesmo sprint, a regra da equipa pede que o dono seja o mesmo ou que esta história vá para um sprint posterior; o planeamento decide.
+Refinamento (2026-12-12): a dependência da S1a é suave. A história é construível já com `supplier_name`, por isso passa em "Independente". A S1a (H4Y-195) está no mesmo sprint 09 com outro dono. Esta história usa `supplier_name` e não espera por ela. A troca para `PartyIdentifier` faz-se depois da S1a.
 
 points_suggested: 2
 reference: Ver o relatório de importação (3)
@@ -87,4 +95,4 @@ ready: true
 dor_failed: []
 questions: []
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12; jira-publisher rationale section, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer context and rationale, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: BorjaTiago (approved, points set by the team, 2026-12-12).

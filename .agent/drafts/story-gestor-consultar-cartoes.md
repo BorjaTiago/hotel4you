@@ -3,15 +3,19 @@ type: story
 summary: Consultar todos os cartões
 parent: epic-magnetic-card-access
 requirements: [RF-16, RF-20, RF-23]
-points:
+points: 5
 points_suggested: 5
-status: ready
-jira_key:
+status: published
+jira_key: H4Y-202
 labels: [manager, card]
 sprint:
 ---
 
 # Título: Consultar todos os cartões
+
+## Contexto
+
+O professor pediu (feedback F3) que o gestor veja os cartões de toda a gente. Hoje só existe a lista de cartões mestres (`MasterCardController`) e a lista de locais de um cartão (`CardPlaces`). `CardRepository` não tem `findAll`. No domínio, `CardType` tem `CLIENT` e `MASTER`, e `MagneticCard` tem `isActive()` e `isBlocked()` (`blockedAt`).
 
 Como gestor,
 Eu quero ver a lista de todos os cartões, de clientes e mestres,
@@ -70,6 +74,10 @@ Para que eu saiba o número, o tipo, o dono, o quarto e o estado de cada cartão
 - [ ] AC-6: O filtro por tipo (Cliente, Mestre, Todos) mostra os cartões desse tipo
 - [ ] AC-7: Duplo clique num cartão abre os locais desse cartão (ecrã existente)
 
+## Decisões e porquê
+
+- G17, três estados "Ativo", "Bloqueado" e "Desativado" sem coluna nova: o domínio já tem `isActive()` e `blockedAt`. "Desativado" é o cartão de cliente depois do check-out. O filtro por tipo e o duplo clique reutilizam o ecrã `CardPlaces` que já existe. É um pedido do professor: ver os cartões de toda a gente.
+
 ## Notas
 - Candidata S8 do sprint 09 (`.agent/drafts/sprint-09-refinement.md`, feedback F3). Sem dependências.
 - Hoje só existe a lista de cartões mestres e a lista de locais de um cartão; não há lista de todos os cartões. Código existente: `CardType` tem `CLIENT` e `MASTER`; `MagneticCard` tem `isActive()` e `isBlocked()` (`blockedAt`). Estados confirmados (G17, 2026-12-12): "Ativo" = `isActive()`; "Bloqueado" = `blockedAt` preenchido; "Desativado" = cartão de cliente depois do check-out (RF-16, Q-30). Decisão da equipa, não confirmada pelo professor.
@@ -86,4 +94,4 @@ ready: true
 dor_failed: []
 questions: []
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12; jira-publisher rationale section, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer context and rationale, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: BorjaTiago (approved, points set by the team, 2026-12-12).
