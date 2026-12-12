@@ -8,7 +8,7 @@ points_suggested: 8
 status: published
 jira_key: H4Y-195
 labels: [stock, xml, json, import]
-sprint:
+sprint: 09
 ---
 
 # Título: Importar a encomenda do fornecedor e dar entrada no stock

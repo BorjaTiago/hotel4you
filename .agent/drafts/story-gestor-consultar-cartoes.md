@@ -8,7 +8,7 @@ points_suggested: 5
 status: published
 jira_key: H4Y-202
 labels: [manager, card]
-sprint:
+sprint: 09
 ---
 
 # Título: Consultar todos os cartões

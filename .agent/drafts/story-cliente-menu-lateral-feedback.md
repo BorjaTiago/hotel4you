@@ -8,7 +8,7 @@ points_suggested: 5
 status: published
 jira_key: H4Y-201
 labels: [client, feedback, card-login]
-sprint:
+sprint: 09
 ---
 
 # Título: Ver entradas e sugestões/reclamações da reserva num menu lateral

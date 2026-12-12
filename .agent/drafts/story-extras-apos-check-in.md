@@ -8,7 +8,7 @@ points_suggested: 8
 status: published
 jira_key: H4Y-200
 labels: [reservation, extras, pricing, sprint-09-feedback]
-sprint:
+sprint: 09
 ---
 
 # Título: Adicionar e remover extras depois do check-in e ver o total na lista de reservas

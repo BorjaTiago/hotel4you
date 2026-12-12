@@ -8,7 +8,7 @@ points_suggested: 2
 status: published
 jira_key: H4Y-203
 labels: [stock, xml, json, sprint-09-feedback]
-sprint:
+sprint: 09
 ---
 
 # Título: Filtrar o histórico de importações por fornecedor
