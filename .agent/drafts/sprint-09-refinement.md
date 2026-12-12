@@ -39,14 +39,17 @@ The team rule says: a story that depends on another story goes to a later sprint
 
 Updated after refine and estimate (2026-12-12). The import is now four stories plus one receptionist story. `points_suggested` in brackets.
 
-- Sprint 09:
+Changed 2026-12-12 (user BorjaTiago): sprint 9 is light. One story per member, no dependency between them. The team gives the rest to whoever has time.
+
+- Sprint 09 (5 stories, 28 points suggested):
+  - `story-importar-encomenda-preco-iva` (8): the import owner.
   - S4 `story-extras-apos-check-in` (8)
   - S6a `story-cliente-menu-lateral-feedback` (5)
   - S8 `story-gestor-consultar-cartoes` (5)
-  - S9 `story-filtrar-importacoes-fornecedor` (2), with the `supplier_name` fallback; or give it the import owner.
-  - Import owner, one person (Q-66): `story-importar-encomenda-preco-iva` (8), `story-unidade-stock-importacao` (3), `story-rececionista-importar-encomenda` (3). Total 14 for one person: the heaviest load of the sprint.
-- Sprint 10: import owner: `story-guardar-preco-iva-encomenda` (5), `story-verificar-iva-importacao` (8). Others: S2, S3, S6b.
-- Sprint 11: S5 and S7 (they depend on S2 and S6b).
+  - S9 `story-filtrar-importacoes-fornecedor` (2), with the `supplier_name` fallback.
+- Ready for extra work in sprint 9 (only for a member who has finished, and only with no wait on another open story): S6b, and for the import owner `story-unidade-stock-importacao` (3) after part 1 is done.
+- Sprint 10: import owner: `story-unidade-stock-importacao` (3), `story-rececionista-importar-encomenda` (3), `story-guardar-preco-iva-encomenda` (5). Others: S2, S3, S6b.
+- Sprint 11: import owner: `story-verificar-iva-importacao` (8). Others: S5 and S7 (they depend on S2 and S6b).
 
 ## Sample file facts (input for the grill-me session)
 
