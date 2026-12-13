@@ -56,6 +56,13 @@ public class InMemoryCardRepository implements CardRepository {
     }
 
     @Override
+    public List<MagneticCard> findAll() {
+        return cards.values().stream()
+                .sorted(Comparator.comparing(MagneticCard::getId))
+                .toList();
+    }
+
+    @Override
     public MagneticCard save(MagneticCard card) {
         MagneticCard saved = new MagneticCard(nextId++, card.getNumber(), card.getType(),
                 card.getReservationId(), card.getUserId(), card.isActive(), card.getBlockedAt(),
