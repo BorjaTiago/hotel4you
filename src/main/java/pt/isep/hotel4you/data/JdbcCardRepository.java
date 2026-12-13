@@ -108,6 +108,22 @@ public class JdbcCardRepository implements CardRepository {
     }
 
     @Override
+    public List<MagneticCard> findAll() {
+        String sql = "SELECT " + COLUMNS + " FROM access_cards ORDER BY id";
+        try (Connection connection = database.connect();
+                PreparedStatement statement = Database.prepare(connection, sql);
+                ResultSet row = statement.executeQuery()) {
+            List<MagneticCard> cards = new ArrayList<>();
+            while (row.next()) {
+                cards.add(read(row));
+            }
+            return cards;
+        } catch (SQLException e) {
+            throw new IllegalStateException(Database.NOT_AVAILABLE, e);
+        }
+    }
+
+    @Override
     public MagneticCard save(MagneticCard card) {
         String sql = """
                 INSERT INTO access_cards (card_number, reservation_id, user_id, is_master, active, blocked_at,

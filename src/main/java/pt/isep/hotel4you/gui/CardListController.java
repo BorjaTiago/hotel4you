@@ -1,0 +1,137 @@
+package pt.isep.hotel4you.gui;
+
+import java.util.List;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.fxml.FXML;
+import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
+import javafx.scene.control.TableView;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.MouseButton;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
+import pt.isep.hotel4you.domain.CardSummary;
+import pt.isep.hotel4you.domain.CardType;
+import pt.isep.hotel4you.service.HotelFacade;
+
+/**
+ * Shows all cards, client and master, with the reservation, the owner, the room and the state
+ * (H4Y-202). The manager filters by type. A double click on a card opens its places.
+ */
+public class CardListController {
+
+    private final HotelFacade facade;
+    private List<CardSummary> allCards = List.of();
+    @FXML private VBox screenRoot;
+    @FXML private ToggleGroup typeGroup;
+    @FXML private RadioButton clientToggle;
+    @FXML private RadioButton masterToggle;
+    @FXML private TableView<CardSummary> cardTable;
+    @FXML private TableColumn<CardSummary, String> numberColumn;
+    @FXML private TableColumn<CardSummary, String> typeColumn;
+    @FXML private TableColumn<CardSummary, String> reservationColumn;
+    @FXML private TableColumn<CardSummary, String> ownerColumn;
+    @FXML private TableColumn<CardSummary, String> roomColumn;
+    @FXML private TableColumn<CardSummary, String> stateColumn;
+    @FXML private Label messageLabel;
+
+    /**
+     * Creates the controller.
+     *
+     * @param facade the facade that reads the cards
+     */
+    public CardListController(HotelFacade facade) {
+        this.facade = facade;
+    }
+
+    @FXML
+    private void initialize() {
+        numberColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().number()));
+        typeColumn.setCellValueFactory(data -> new SimpleStringProperty(typeText(data.getValue().type())));
+        reservationColumn.setCellValueFactory(data -> new SimpleStringProperty(reservationText(data.getValue())));
+        ownerColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().owner()));
+        roomColumn.setCellValueFactory(data -> new SimpleStringProperty(roomText(data.getValue())));
+        stateColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().state().displayName()));
+        cardTable.setRowFactory(table -> {
+            TableRow<CardSummary> row = new TableRow<>();
+            row.setOnMouseClicked(event -> {
+                if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && !row.isEmpty()) {
+                    openPlaces(row.getItem());
+                }
+            });
+            return row;
+        });
+        typeGroup.selectedToggleProperty().addListener((value, before, chosen) -> applyFilter());
+        loadCards();
+    }
+
+    private void loadCards() {
+        try {
+            allCards = facade.listAllCards(HotelApp.currentUser);
+            applyFilter();
+        } catch (RuntimeException error) {
+            allCards = List.of();
+            cardTable.getItems().clear();
+            showMessage(error.getMessage(), false);
+        }
+    }
+
+    private void applyFilter() {
+        List<CardSummary> shown = filter(allCards, chosenType());
+        cardTable.getItems().setAll(shown);
+        showMessage(resultMessage(shown), !shown.isEmpty());
+    }
+
+    private CardType chosenType() {
+        if (typeGroup.getSelectedToggle() == clientToggle) {
+            return CardType.CLIENT;
+        }
+        return typeGroup.getSelectedToggle() == masterToggle ? CardType.MASTER : null;
+    }
+
+    private void openPlaces(CardSummary card) {
+        if (!(screenRoot.getParent() instanceof Pane parent)) {
+            return;
+        }
+        parent.getChildren().setAll(new ScreenLoader(facade).load(
+                "card-places.fxml", CardPlacesController.class, places -> places.showCard(card.number())));
+    }
+
+    private void showMessage(String text, boolean success) {
+        messageLabel.setText(text);
+        MessageStyle.markSuccess(messageLabel.getStyleClass(), success);
+    }
+
+    /** Gives the type of a card for the table. */
+    static String typeText(CardType type) {
+        return type == CardType.MASTER ? "Mestre" : "Cliente";
+    }
+
+    /** Gives the reservation of a card for the table, or an empty text. */
+    static String reservationText(CardSummary card) {
+        return card.reservationId() == null ? "" : String.valueOf(card.reservationId());
+    }
+
+    /** Gives the room of a card for the table, or an empty text. */
+    static String roomText(CardSummary card) {
+        return card.roomNumber() == null ? "" : String.valueOf(card.roomNumber());
+    }
+
+    /** Keeps the cards of one type, or all cards when the type is null. */
+    static List<CardSummary> filter(List<CardSummary> cards, CardType type) {
+        if (type == null) {
+            return cards;
+        }
+        return cards.stream().filter(card -> card.type() == type).toList();
+    }
+
+    /** Tells how many cards the list shows, or that no card exists. */
+    static String resultMessage(List<CardSummary> cards) {
+        if (cards.isEmpty()) {
+            return "Não existem cartões.";
+        }
+        return cards.size() == 1 ? "1 cartão." : cards.size() + " cartões.";
+    }
+}

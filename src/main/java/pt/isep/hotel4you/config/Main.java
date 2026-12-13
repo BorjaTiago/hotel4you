@@ -66,7 +66,8 @@ public class Main {
             RoomService roomService = new RoomService(
                     roomRepository, roomTypeRepository, reservationRepository, itemRepository);
             StockService stockService = new StockService(itemRepository);
-            ClientService clientService = new ClientService(new JdbcClientRepository(database));
+            JdbcClientRepository clientRepository = new JdbcClientRepository(database);
+            ClientService clientService = new ClientService(clientRepository);
             ReservationService reservationService = new ReservationService(reservationRepository,
                     roomService, roomTypeRepository);
             JdbcExtraPriceRepository extraPrices = new JdbcExtraPriceRepository(database);
@@ -82,7 +83,7 @@ public class Main {
                     roomRepository, floorRepository, locationService, new CardNumberGenerator(cardRepository),
                     new AccessCodeGenerator(), authService, Clock.systemDefaultZone());
             CardQueryService cardQueryService = new CardQueryService(cardAccessService, cardRepository,
-                    roomRepository, locationRepository);
+                    roomRepository, locationRepository, reservationRepository, clientRepository, userRepository);
             RoomServiceRequestService roomServiceRequestService = new RoomServiceRequestService(
                     new JdbcRoomServiceRequestRepository(database));
             FeedbackService feedbackService = new FeedbackService(new JdbcFeedbackRepository(database));

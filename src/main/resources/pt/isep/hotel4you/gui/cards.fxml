@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox fx:id="screenRoot" styleClass="app-view, screen" spacing="12" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="pt.isep.hotel4you.gui.CardListController">
+
+    <fx:define>
+        <ToggleGroup fx:id="typeGroup"/>
+    </fx:define>
+
+    <Label text="Cartões" styleClass="subtitle"/>
+    <Label text="Faça duplo clique num cartão para ver os locais onde entrou." wrapText="true"/>
+    <HBox spacing="8">
+        <RadioButton text="Todos" toggleGroup="$typeGroup" selected="true"/>
+        <RadioButton fx:id="clientToggle" text="Cliente" toggleGroup="$typeGroup"/>
+        <RadioButton fx:id="masterToggle" text="Mestre" toggleGroup="$typeGroup"/>
+    </HBox>
+    <TableView fx:id="cardTable" styleClass="data-table" accessibleText="Cartões" VBox.vgrow="ALWAYS" prefWidth="700">
+        <columns>
+            <TableColumn fx:id="numberColumn" text="Número" prefWidth="120" styleClass="number-column"/>
+            <TableColumn fx:id="typeColumn" text="Tipo" prefWidth="80"/>
+            <TableColumn fx:id="reservationColumn" text="Reserva" prefWidth="80" styleClass="number-column"/>
+            <TableColumn fx:id="ownerColumn" text="Cliente ou gestor" prefWidth="180"/>
+            <TableColumn fx:id="roomColumn" text="Quarto" prefWidth="70" styleClass="number-column"/>
+            <TableColumn fx:id="stateColumn" text="Estado" prefWidth="110"/>
+        </columns>
+        <placeholder><Label text="Não existem cartões."/></placeholder>
+    </TableView>
+    <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
+</VBox>

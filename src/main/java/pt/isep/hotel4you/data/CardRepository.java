@@ -61,6 +61,14 @@ public interface CardRepository {
     List<MagneticCard> findMasters();
 
     /**
+     * Finds all cards, client and master, the oldest card first (H4Y-202).
+     *
+     * @return the cards, or an empty list
+     * @throws IllegalStateException if the database is not available
+     */
+    List<MagneticCard> findAll();
+
+    /**
      * Saves a new card with the hash of its access code.
      *
      * @param card the new card, its id is ignored
