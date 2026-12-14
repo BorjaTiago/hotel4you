@@ -1301,22 +1301,8 @@ classDiagram
         +format() StockFileFormat
         +read(content: String) List~StockFileLine~
     }
-    class OrderLineFields {
-        <<record>>
-        +lineNumber: int
-        +supplierName: String
-        +supplierPartyId: String
-        +supplierItemCode: String
-        +itemName: String
-        +uom: String
-        +quantityText: String
-        +informationalUnitCountText: String
-        +pricePerUnitText: String
-        +currencyType: String
-        +taxPercentText: String
-    }
     class OrderLineValidator {
-        +validate(fields: OrderLineFields) StockFileLine$
+        +validate(line: int, supplierName: String, partyId: String, itemCode: String, itemName: String, uom: String, quantity: String, boxCount: String, price: String, currency: String, tax: String) StockFileLine$
     }
     class StockFileLine {
         <<record>>
@@ -1379,7 +1365,6 @@ classDiagram
     JsonStockFileReader ..|> StockFileReader : implements
     XmlStockFileReader ..> OrderLineValidator : uses
     JsonStockFileReader ..> OrderLineValidator : uses
-    OrderLineValidator ..> OrderLineFields : reads
     OrderLineValidator ..> StockFileLine : creates
     StockFileReader ..> StockFileLine : reads
     StockService ..> StockFileReader : picks by format

@@ -13,41 +13,49 @@ public final class OrderLineValidator {
     }
 
     /**
-     * Checks the fields of a line. A line in Box becomes a line in Unit, with the count of
-     * the informational quantity.
+     * Checks the text of a line. A line in Box becomes a line in Unit, with the count of the
+     * informational quantity. A field that the file does not have is {@code null}.
      *
-     * @param fields the text of the line
+     * @param line the position of the line in the file, starting at 1
+     * @param supplierName the name of the supplier
+     * @param partyId the party identifier of the supplier
+     * @param itemCode the product identifier of the supplier
+     * @param itemName the product description
+     * @param uom the unit of measure of the quantity
+     * @param quantity the quantity
+     * @param boxCount the count in Unit of an informational quantity
+     * @param price the price of one unit
+     * @param currency the currency of the price
+     * @param tax the tax percentage
      * @return the checked line
      * @throws IllegalArgumentException if a field is missing, is not a valid number, the
      *         quantity is not positive, the currency is not EUR, or a Box has no count in Unit
      */
-    public static StockFileLine validate(OrderLineFields fields) {
-        int line = fields.lineNumber();
-        String partyId = required(fields.supplierPartyId(), "PartyIdentifier", line);
-        String itemCode = required(fields.supplierItemCode(), "ProductIdentifier", line);
-        String itemName = required(fields.itemName(), "ProductDescription", line);
-        String quantityText = required(fields.quantityText(), "Quantity", line);
-        String priceText = required(fields.pricePerUnitText(), "PricePerUnit", line);
-        String taxText = required(fields.taxPercentText(), "TaxPercent", line);
-        if (!EURO.equals(trim(fields.currencyType()))) {
+    @SuppressWarnings("java:S107") // one argument per field of a line, as the readers find them
+    public static StockFileLine validate(int line, String supplierName, String partyId,
+            String itemCode, String itemName, String uom, String quantity, String boxCount,
+            String price, String currency, String tax) {
+        String id = required(partyId, "PartyIdentifier", line);
+        String code = required(itemCode, "ProductIdentifier", line);
+        String name = required(itemName, "ProductDescription", line);
+        String quantityText = required(quantity, "Quantity", line);
+        String priceText = required(price, "PricePerUnit", line);
+        String taxText = required(tax, "TaxPercent", line);
+        if (!EURO.equals(trim(currency))) {
             throw new IllegalArgumentException("A moeda da linha " + line + " tem de ser EUR.");
         }
-        int quantity = parseQuantity(quantityText, line);
-        BigDecimal price = parseDecimal(priceText, "O preço da linha " + line);
-        BigDecimal tax = parseDecimal(taxText, "A taxa de imposto da linha " + line);
-        if (BOX.equalsIgnoreCase(trim(fields.uom()))) {
-            return new StockFileLine(trim(fields.supplierName()), partyId, itemCode, itemName,
-                    UNIT, boxUnitCount(fields), price, tax);
-        }
-        return new StockFileLine(trim(fields.supplierName()), partyId, itemCode, itemName,
-                trim(fields.uom()), quantity, price, tax);
+        int amount = parseQuantity(quantityText, line);
+        BigDecimal unitPrice = parseDecimal(priceText, "O preço da linha " + line);
+        BigDecimal taxPercent = parseDecimal(taxText, "A taxa de imposto da linha " + line);
+        boolean box = BOX.equalsIgnoreCase(trim(uom));
+        return new StockFileLine(trim(supplierName), id, code, name, box ? UNIT : trim(uom),
+                box ? boxUnitCount(trim(boxCount), line) : amount, unitPrice, taxPercent);
     }
 
-    private static int boxUnitCount(OrderLineFields fields) {
-        String count = trim(fields.informationalUnitCountText());
+    private static int boxUnitCount(String count, int line) {
         if (count.isEmpty()) {
             throw new IllegalArgumentException(
-                    "A linha " + fields.lineNumber() + " tem unidade Box sem contagem em Unit.");
+                    "A linha " + line + " tem unidade Box sem contagem em Unit.");
         }
         try {
             int value = Integer.parseInt(count);
@@ -55,9 +63,9 @@ public final class OrderLineValidator {
                 return value;
             }
         } catch (NumberFormatException e) {
-            throw invalidCount(fields.lineNumber(), e);
+            throw invalidCount(line, e);
         }
-        throw invalidCount(fields.lineNumber(), null);
+        throw invalidCount(line, null);
     }
 
     private static IllegalArgumentException invalidCount(int line, Exception cause) {

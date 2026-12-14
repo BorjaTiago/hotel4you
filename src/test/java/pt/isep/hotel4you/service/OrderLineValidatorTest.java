@@ -7,24 +7,31 @@ import java.math.BigDecimal;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Tests the checks that apply to one Order line, whatever the file format. */
 class OrderLineValidatorTest {
 
-    private static OrderLineFields unitLine() {
-        return new OrderLineFields(1, "ProductHero", "11PT920", "PZ-1989", "Toalha", "Unit",
-                "100", null, "2.51", "EUR", "23");
+    private static StockFileLine validate(String partyId, String itemCode, String itemName,
+            String uom, String quantity, String boxCount, String price, String currency,
+            String tax) {
+        return OrderLineValidator.validate(2, "ProductHero", partyId, itemCode, itemName, uom,
+                quantity, boxCount, price, currency, tax);
     }
 
-    private static IllegalArgumentException refuse(OrderLineFields fields) {
-        return assertThrows(IllegalArgumentException.class, () -> OrderLineValidator.validate(fields));
+    private static void assertRefused(String message, String partyId, String itemCode,
+            String itemName, String uom, String quantity, String boxCount, String price,
+            String currency, String tax) {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> validate(
+                partyId, itemCode, itemName, uom, quantity, boxCount, price, currency, tax));
+        assertEquals(message, e.getMessage());
     }
 
     @Test
     @Tag("H4Y-195-AC-1")
     void onValidate_returnLine_whenUnitLineIsValid() {
-        StockFileLine line = OrderLineValidator.validate(unitLine());
+        StockFileLine line = validate("11PT920", "PZ-1989", "Toalha", "Unit", "100", null,
+                "2.51", "EUR", "23");
 
         assertEquals("ProductHero", line.supplierName());
         assertEquals("11PT920", line.supplierPartyId());
@@ -39,110 +46,63 @@ class OrderLineValidatorTest {
     @Test
     @Tag("H4Y-195-AC-11")
     void onValidate_returnUnitCount_whenBoxHasInformationalCount() {
-        OrderLineFields fields = new OrderLineFields(1, "ProductHero", "11PT920", "PZ-1989",
-                "Toalha", "Box", "50", "500", "2.51", "EUR", "23");
-
-        StockFileLine line = OrderLineValidator.validate(fields);
+        StockFileLine line = validate("1", "C", "N", "Box", "50", "500", "2.51", "EUR", "23");
 
         assertEquals("Unit", line.unit());
         assertEquals(500, line.quantity());
     }
 
-    @Test
-    @Tag("H4Y-195-AC-11")
-    void onValidate_throw_whenBoxHasNoInformationalCount() {
-        OrderLineFields fields = new OrderLineFields(3, "ProductHero", "11PT920", "PZ-1989",
-                "Toalha", "Box", "50", null, "2.51", "EUR", "23");
-
-        assertEquals("A linha 3 tem unidade Box sem contagem em Unit.", refuse(fields).getMessage());
-    }
-
     @ParameterizedTest
     @Tag("H4Y-195-AC-8")
-    @ValueSource(strings = {"PartyIdentifier", "ProductIdentifier", "ProductDescription",
-        "Quantity", "PricePerUnit", "TaxPercent"})
-    void onValidate_throw_whenMandatoryFieldIsMissing(String field) {
-        OrderLineFields f = unitLine();
-        OrderLineFields fields = new OrderLineFields(2, f.supplierName(),
-                "PartyIdentifier".equals(field) ? null : f.supplierPartyId(),
-                "ProductIdentifier".equals(field) ? null : f.supplierItemCode(),
-                "ProductDescription".equals(field) ? "  " : f.itemName(), f.uom(),
-                "Quantity".equals(field) ? null : f.quantityText(), null,
-                "PricePerUnit".equals(field) ? null : f.pricePerUnitText(), f.currencyType(),
-                "TaxPercent".equals(field) ? "" : f.taxPercentText());
-
-        assertEquals("Campo em falta na linha 2: " + field + ".", refuse(fields).getMessage());
+    @CsvSource(nullValues = "NULL", value = {
+        "NULL, C, N, 10, 2.51, 23, PartyIdentifier",
+        "1, NULL, N, 10, 2.51, 23, ProductIdentifier",
+        "1, C, '  ', 10, 2.51, 23, ProductDescription",
+        "1, C, N, NULL, 2.51, 23, Quantity",
+        "1, C, N, 10, NULL, 23, PricePerUnit",
+        "1, C, N, 10, 2.51, '', TaxPercent"})
+    void onValidate_throw_whenMandatoryFieldIsMissing(String partyId, String itemCode,
+            String itemName, String quantity, String price, String tax, String field) {
+        assertRefused("Campo em falta na linha 2: " + field + ".", partyId, itemCode, itemName,
+                "Unit", quantity, null, price, "EUR", tax);
     }
 
     @ParameterizedTest
     @Tag("H4Y-195-AC-9")
-    @ValueSource(strings = {"0", "-5"})
+    @CsvSource({"0", "-5"})
     void onValidate_throw_whenQuantityIsNotPositive(String quantity) {
-        OrderLineFields f = unitLine();
-        OrderLineFields fields = new OrderLineFields(4, f.supplierName(), f.supplierPartyId(),
-                f.supplierItemCode(), f.itemName(), "Unit", quantity, null, f.pricePerUnitText(),
-                "EUR", f.taxPercentText());
-
-        assertEquals("A quantidade da linha 4 tem de ser maior que zero.",
-                refuse(fields).getMessage());
+        assertRefused("A quantidade da linha 2 tem de ser maior que zero.", "1", "C", "N",
+                "Unit", quantity, null, "2.51", "EUR", "23");
     }
 
     @ParameterizedTest
     @Tag("H4Y-195-AC-10")
-    @ValueSource(strings = {"dez", "1.5", "99999999999"})
-    void onValidate_throw_whenQuantityIsMalformed(String quantity) {
-        OrderLineFields f = unitLine();
-        OrderLineFields fields = new OrderLineFields(2, f.supplierName(), f.supplierPartyId(),
-                f.supplierItemCode(), f.itemName(), "Unit", quantity, null, f.pricePerUnitText(),
-                "EUR", f.taxPercentText());
-
-        assertEquals("A quantidade da linha 2 não é um número válido.", refuse(fields).getMessage());
+    @CsvSource(nullValues = "NULL", value = {
+        "Unit, dez, NULL, 2.51, 23, A quantidade da linha 2 não é um número válido.",
+        "Unit, 1.5, NULL, 2.51, 23, A quantidade da linha 2 não é um número válido.",
+        "Unit, 99999999999, NULL, 2.51, 23, A quantidade da linha 2 não é um número válido.",
+        "Unit, 10, NULL, abc, 23, O preço da linha 2 não é um número válido.",
+        "Unit, 10, NULL, 2.51, vinte, A taxa de imposto da linha 2 não é um número válido.",
+        "Box, 10, muitos, 2.51, 23, A contagem em Unit da linha 2 não é um número válido.",
+        "Box, 10, 0, 2.51, 23, A contagem em Unit da linha 2 não é um número válido."})
+    void onValidate_throw_whenNumberIsMalformed(String uom, String quantity, String boxCount,
+            String price, String tax, String message) {
+        assertRefused(message, "1", "C", "N", uom, quantity, boxCount, price, "EUR", tax);
     }
 
-    @Test
-    @Tag("H4Y-195-AC-10")
-    void onValidate_throw_whenPricePerUnitIsMalformed() {
-        OrderLineFields f = unitLine();
-        OrderLineFields fields = new OrderLineFields(2, f.supplierName(), f.supplierPartyId(),
-                f.supplierItemCode(), f.itemName(), "Unit", "10", null, "abc", "EUR",
-                f.taxPercentText());
-
-        assertEquals("O preço da linha 2 não é um número válido.", refuse(fields).getMessage());
-    }
-
-    @Test
-    @Tag("H4Y-195-AC-10")
-    void onValidate_throw_whenTaxPercentIsMalformed() {
-        OrderLineFields f = unitLine();
-        OrderLineFields fields = new OrderLineFields(2, f.supplierName(), f.supplierPartyId(),
-                f.supplierItemCode(), f.itemName(), "Unit", "10", null, f.pricePerUnitText(),
-                "EUR", "vinte");
-
-        assertEquals("A taxa de imposto da linha 2 não é um número válido.",
-                refuse(fields).getMessage());
-    }
-
-    @Test
-    @Tag("H4Y-195-AC-10")
-    void onValidate_throw_whenInformationalCountIsMalformed() {
-        OrderLineFields f = unitLine();
-        OrderLineFields fields = new OrderLineFields(2, f.supplierName(), f.supplierPartyId(),
-                f.supplierItemCode(), f.itemName(), "Box", "10", "muitos", f.pricePerUnitText(),
-                "EUR", f.taxPercentText());
-
-        assertEquals("A contagem em Unit da linha 2 não é um número válido.",
-                refuse(fields).getMessage());
+    @ParameterizedTest
+    @Tag("H4Y-195-AC-11")
+    @CsvSource(nullValues = "NULL", value = {"NULL", "'  '"})
+    void onValidate_throw_whenBoxHasNoInformationalCount(String boxCount) {
+        assertRefused("A linha 2 tem unidade Box sem contagem em Unit.", "1", "C", "N", "Box",
+                "50", boxCount, "2.51", "EUR", "23");
     }
 
     @ParameterizedTest
     @Tag("H4Y-195-AC-12")
-    @ValueSource(strings = {"USD", "GBP", ""})
+    @CsvSource(nullValues = "NULL", value = {"USD", "GBP", "''", "NULL"})
     void onValidate_throw_whenCurrencyIsNotEur(String currency) {
-        OrderLineFields f = unitLine();
-        OrderLineFields fields = new OrderLineFields(5, f.supplierName(), f.supplierPartyId(),
-                f.supplierItemCode(), f.itemName(), "Unit", "10", null, f.pricePerUnitText(),
-                currency, f.taxPercentText());
-
-        assertEquals("A moeda da linha 5 tem de ser EUR.", refuse(fields).getMessage());
+        assertRefused("A moeda da linha 2 tem de ser EUR.", "1", "C", "N", "Unit", "10", null,
+                "2.51", currency, "23");
     }
 }
