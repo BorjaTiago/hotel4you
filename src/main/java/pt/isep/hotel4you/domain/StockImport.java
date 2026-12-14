@@ -11,6 +11,7 @@ public class StockImport {
 
     private final Long id;
     private final String supplierName;
+    private final String supplierPartyId;
     private final LocalDateTime importedAt;
     private final StockFileFormat fileFormat;
     private final User user;
@@ -28,8 +29,26 @@ public class StockImport {
      */
     public StockImport(Long id, String supplierName, LocalDateTime importedAt,
             StockFileFormat fileFormat, User user, List<StockMovement> movements) {
+        this(id, supplierName, null, importedAt, fileFormat, user, movements);
+    }
+
+    /**
+     * Creates a stock import linked to a supplier party.
+     *
+     * @param id the identifier, or null if the import is not saved yet
+     * @param supplierName the supplier of the file
+     * @param supplierPartyId the identifier of the supplier party, or null if there is none
+     * @param importedAt the date and time of the load
+     * @param fileFormat the format of the file
+     * @param user the user who loaded the file
+     * @param movements the entry movement of each item, in the order of the file
+     */
+    public StockImport(Long id, String supplierName, String supplierPartyId,
+            LocalDateTime importedAt, StockFileFormat fileFormat, User user,
+            List<StockMovement> movements) {
         this.id = id;
         this.supplierName = supplierName;
+        this.supplierPartyId = supplierPartyId;
         this.importedAt = importedAt;
         this.fileFormat = fileFormat;
         this.user = user;
@@ -52,6 +71,15 @@ public class StockImport {
      */
     public String getSupplierName() {
         return supplierName;
+    }
+
+    /**
+     * Returns the identifier of the supplier party.
+     *
+     * @return the supplier party identifier, or null if there is none
+     */
+    public String getSupplierPartyId() {
+        return supplierPartyId;
     }
 
     /**

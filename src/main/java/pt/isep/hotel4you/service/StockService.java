@@ -1,6 +1,7 @@
 package pt.isep.hotel4you.service;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import pt.isep.hotel4you.data.DuplicateItemException;
 import pt.isep.hotel4you.data.ItemRepository;
@@ -106,13 +108,18 @@ public class StockService {
             throw new IllegalArgumentException("O ficheiro não tem itens.");
         }
         String supplier = checkText(lines.get(0).supplierName(), "fornecedor", MAX_SUPPLIER_LENGTH);
+        String partyId = lines.get(0).supplierPartyId();
         LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         List<StockMovement> entries = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
-            StockMovement entry = toEntry(lines.get(i), i + 1, supplier, now, user);
-            entries.add(withCatalogueUnit(entry, now, user));
+            StockFileLine line = lines.get(i);
+            if (!Objects.equals(partyId, line.supplierPartyId())) {
+                throw new IllegalArgumentException("O ficheiro só pode ter um fornecedor.");
+            }
+            StockMovement entry = toEntry(line, i + 1, supplier, now, user);
+            entries.add(withCatalogueItem(entry, partyId, now, user));
         }
-        return new StockImport(null, supplier, now, format, user, entries);
+        return new StockImport(null, supplier, partyId, now, format, user, entries);
     }
 
     /**
@@ -146,13 +153,14 @@ public class StockService {
         for (int i = 0; i < preview.getMovements().size(); i++) {
             StockMovement reviewed = preview.getMovements().get(i);
             StockItem item = reviewed.getItem();
-            StockFileLine line = new StockFileLine(supplier,
+            StockFileLine line = new StockFileLine(supplier, preview.getSupplierPartyId(),
+                    reviewed.getSupplierItemCode(),
                     item == null ? null : item.getName(), item == null ? null : item.getUnit(),
-                    reviewed.getQuantity());
+                    reviewed.getQuantity(), BigDecimal.ZERO, BigDecimal.ZERO);
             entries.add(toEntry(line, i + 1, supplier, now, user));
         }
-        return itemRepository.saveImport(
-                new StockImport(null, supplier, now, preview.getFileFormat(), user, entries));
+        return itemRepository.saveImport(new StockImport(null, supplier,
+                preview.getSupplierPartyId(), now, preview.getFileFormat(), user, entries));
     }
 
     /**
@@ -189,15 +197,29 @@ public class StockService {
     }
 
     /**
-     * Gives the entry with the unit of the catalogue when the item is in the catalogue (same
-     * name, case is not important). The save keeps that unit, so the preview shows it too.
+     * Gives the entry with the name and the unit of the catalogue item. The item that the
+     * supplier links to the code comes first, then the item with the same name (case is not
+     * important). The save keeps that unit, so the preview shows it too.
      */
-    private StockMovement withCatalogueUnit(StockMovement entry, LocalDateTime now, User user) {
+    private StockMovement withCatalogueItem(StockMovement entry, String supplierPartyId,
+            LocalDateTime now, User user) {
         StockItem item = entry.getItem();
-        return itemRepository.findByName(item.getName())
-                .map(saved -> new StockMovement(new StockItem(null, item.getName(), saved.getUnit(), 0),
-                        MovementType.ENTRY, entry.getQuantity(), null, now, user))
+        String code = entry.getSupplierItemCode();
+        return resolveCatalogueItem(supplierPartyId, code, item.getName())
+                .map(saved -> new StockMovement(
+                        new StockItem(null, saved.getName(), saved.getUnit(), 0),
+                        MovementType.ENTRY, entry.getQuantity(), null, now, user, code))
                 .orElse(entry);
+    }
+
+    private Optional<StockItem> resolveCatalogueItem(String supplierPartyId,
+            String supplierItemCode, String itemName) {
+        boolean hasLinkKey = supplierPartyId != null && !supplierPartyId.isBlank()
+                && supplierItemCode != null && !supplierItemCode.isBlank();
+        Optional<StockItem> linked = hasLinkKey
+                ? itemRepository.findBySupplierItem(supplierPartyId, supplierItemCode)
+                : Optional.empty();
+        return linked.isPresent() ? linked : itemRepository.findByName(itemName);
     }
 
     /** Reads the file as UTF-8 and drops a byte order mark at the start. */
@@ -228,7 +250,7 @@ public class StockService {
                     "A quantidade máxima do item " + number + " é " + MAX_MOVEMENT_QUANTITY + ".");
         }
         return new StockMovement(new StockItem(null, name, unit, 0), MovementType.ENTRY,
-                line.quantity(), null, now, user);
+                line.quantity(), null, now, user, line.supplierItemCode());
     }
 
     private static String checkItemText(String text, String field, int maxLength, int number) {
