@@ -9,6 +9,7 @@ import java.util.List;
 import pt.isep.hotel4you.domain.ExtraService;
 import pt.isep.hotel4you.domain.ExtraType;
 import pt.isep.hotel4you.domain.ReservationExtra;
+import pt.isep.hotel4you.domain.ReservationStatus;
 
 /** Stores reservation extras and their price snapshots in SQL Server. */
 public class JdbcReservationExtrasRepository implements ReservationExtrasRepository {
@@ -24,7 +25,7 @@ public class JdbcReservationExtrasRepository implements ReservationExtrasReposit
 
     @Override
     public List<ReservationExtra> findByReservation(long reservationId, ExtraType type) {
-        String sql = "SELECT x.extra_price_id, p.name, x.unit_price FROM " + tableFor(type) + " x "
+        String sql = "SELECT x.extra_price_id, p.name, x.unit_price, x.charged_once FROM " + tableFor(type) + " x "
                 + "JOIN extra_prices p ON p.id = x.extra_price_id "
                 + "WHERE x.reservation_id = ?" + includedOnly(type) + " ORDER BY x.extra_price_id";
         List<ReservationExtra> items = new ArrayList<>();
@@ -33,7 +34,7 @@ public class JdbcReservationExtrasRepository implements ReservationExtrasReposit
                 ResultSet rows = statement.executeQuery()) {
             while (rows.next()) {
                 items.add(new ReservationExtra(rows.getLong("extra_price_id"),
-                        rows.getString("name"), rows.getBigDecimal("unit_price")));
+                        rows.getString("name"), rows.getBigDecimal("unit_price"), rows.getBoolean("charged_once")));
             }
             return items;
         } catch (SQLException error) {
@@ -45,15 +46,16 @@ public class JdbcReservationExtrasRepository implements ReservationExtrasReposit
     public boolean add(long reservationId, ExtraService extra, Long replacedExtraId) {
         ExtraType type = extra.getType();
         String table = tableFor(type);
-        return edit(reservationId, connection -> {
+        return edit(reservationId, (connection, status) -> {
             if (replacedExtraId != null) {
                 deleteExtra(connection, reservationId, replacedExtraId, type);
             }
-            String sql = "INSERT INTO " + table + " (reservation_id, extra_price_id, unit_price) "
-                    + "SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM " + table + " x "
+            String sql = "INSERT INTO " + table + " (reservation_id, extra_price_id, unit_price, charged_once) "
+                    + "SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM " + table + " x "
                     + "WHERE x.reservation_id = ? AND x.extra_price_id = ?" + includedOnly(type) + ")";
             try (PreparedStatement statement = Database.prepare(connection, sql,
-                    reservationId, extra.getId(), extra.getPrice(), reservationId, extra.getId())) {
+                    reservationId, extra.getId(), extra.getPrice(), status == ReservationStatus.CHECKED_IN,
+                    reservationId, extra.getId())) {
                 statement.executeUpdate();
             }
         });
@@ -61,7 +63,7 @@ public class JdbcReservationExtrasRepository implements ReservationExtrasReposit
 
     @Override
     public boolean remove(long reservationId, long extraPriceId, ExtraType type) {
-        return edit(reservationId, connection -> deleteExtra(connection, reservationId, extraPriceId, type));
+        return edit(reservationId, (connection, status) -> deleteExtra(connection, reservationId, extraPriceId, type));
     }
 
     private static void deleteExtra(Connection connection, long reservationId, long extraPriceId, ExtraType type)
@@ -96,20 +98,29 @@ public class JdbcReservationExtrasRepository implements ReservationExtrasReposit
 
     private static boolean edit(Connection connection, long reservationId, Change change) throws SQLException {
         try {
-            if (!JdbcReservationRepository.lockReserved(connection, reservationId)) {
+            ReservationStatus status = lockStatus(connection, reservationId);
+            if (status == null || !status.allowsExtraChanges()) {
                 connection.rollback();
                 return false;
             }
-            change.apply(connection);
+            change.apply(connection, status);
             connection.commit();
             return true;
-        } catch (SQLException error) {
+        } catch (SQLException | RuntimeException error) {
             connection.rollback();
             throw error;
         }
     }
 
+    private static ReservationStatus lockStatus(Connection connection, long reservationId) throws SQLException {
+        String sql = "SELECT status FROM reservations WITH (UPDLOCK, HOLDLOCK) WHERE id = ?";
+        try (PreparedStatement statement = Database.prepare(connection, sql, reservationId);
+                ResultSet row = statement.executeQuery()) {
+            return row.next() ? ReservationStatus.fromDatabase(row.getString("status")) : null;
+        }
+    }
+
     private interface Change {
-        void apply(Connection connection) throws SQLException;
+        void apply(Connection connection, ReservationStatus status) throws SQLException;
     }
 }

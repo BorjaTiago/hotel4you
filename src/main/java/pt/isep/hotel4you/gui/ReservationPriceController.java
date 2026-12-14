@@ -76,7 +76,8 @@ public class ReservationPriceController {
             if (price.pricePerNight() == null) {
                 message.setText(totalText(price));
             } else {
-                breakdown.setText(breakdown.getText() + "\nPreço por noite: " + money(price.pricePerNight()));
+                breakdown.setText(breakdown.getText() + "\nPreço por noite: " + money(price.pricePerNight())
+                        + "\nExtras cobrados uma vez: " + money(price.oneTimeCharges()));
                 total.setText(totalText(price));
             }
         } catch (AccessDeniedException | ReservationNotFoundException | IllegalStateException error) {

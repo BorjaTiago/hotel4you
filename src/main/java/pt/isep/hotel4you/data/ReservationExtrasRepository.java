@@ -16,8 +16,9 @@ public interface ReservationExtrasRepository {
     List<ReservationExtra> findByReservation(long reservationId, ExtraType type);
 
     /**
-     * Adds an extra while the reservation is still reserved. Replaces the other view in the
-     * same transaction when it is given. A repeat add keeps the price already saved.
+     * Adds an extra to an active reservation. The state at save time sets the charge frequency.
+     * Replaces the other view in the same transaction when it is given.
+     * A repeat add keeps the saved price and charge frequency.
      * @param reservationId the reservation identifier
      * @param extra the priced catalogue entry
      * @param replacedExtraId the other view, or null
@@ -26,7 +27,7 @@ public interface ReservationExtrasRepository {
     boolean add(long reservationId, ExtraService extra, Long replacedExtraId);
 
     /**
-     * Removes the extra while the reservation is still reserved.
+     * Removes the extra from an active reservation.
      * @param reservationId the reservation identifier
      * @param extraPriceId the catalogue identifier
      * @param type the catalogue group

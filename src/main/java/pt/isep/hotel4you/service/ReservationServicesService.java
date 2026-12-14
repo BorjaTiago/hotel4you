@@ -6,7 +6,7 @@ import pt.isep.hotel4you.domain.ExtraType;
 import pt.isep.hotel4you.domain.ReservationExtra;
 import pt.isep.hotel4you.domain.User;
 
-/** Manages paid services included in a reservation before check-in. */
+/** Manages paid services included in an active reservation. */
 public class ReservationServicesService {
     private final ReservationExtrasService extras;
 
@@ -28,7 +28,7 @@ public class ReservationServicesService {
     }
 
     /**
-     * Lists the paid services already included with their prices per night.
+     * Lists the included paid services with their saved prices.
      * @param reservationId the reservation identifier
      * @param actor the logged-in user
      * @return the included paid services
@@ -38,7 +38,7 @@ public class ReservationServicesService {
     }
 
     /**
-     * Adds a paid service at its current price per night.
+     * Adds a paid service at its current price. The reservation state sets the charge frequency.
      * @param reservationId the reservation identifier
      * @param extraPriceId the catalogue identifier
      * @param actor the logged-in user
@@ -48,7 +48,7 @@ public class ReservationServicesService {
     }
 
     /**
-     * Removes a paid service before check-in.
+     * Removes a paid service from an active reservation.
      * @param reservationId the reservation identifier
      * @param extraPriceId the catalogue identifier
      * @param actor the logged-in user

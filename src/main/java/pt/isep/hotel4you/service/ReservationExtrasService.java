@@ -9,14 +9,15 @@ import pt.isep.hotel4you.domain.ExtraType;
 import pt.isep.hotel4you.domain.Permission;
 import pt.isep.hotel4you.domain.Reservation;
 import pt.isep.hotel4you.domain.ReservationExtra;
-import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.domain.User;
 
 /** Applies the rules for room extras on a reservation. */
 public class ReservationExtrasService {
+    /** Message shown when a reservation no longer accepts changes to extras. */
+    public static final String INACTIVE_RESERVATION = "Só pode alterar extras de reservas ativas.";
+
     private static final String SEA_VIEW = "Vista mar";
     private static final String MOUNTAIN_VIEW = "Vista montanha";
-    private static final String STATE_CHANGED = "A reserva mudou de estado. Não é possível alterar os extras.";
 
     private final ReservationRepository reservations;
     private final ExtraPriceRepository catalogue;
@@ -45,7 +46,7 @@ public class ReservationExtrasService {
     }
 
     /**
-     * Reads the room extras of the reservation with the saved price per night.
+     * Reads the room extras of the reservation with their saved prices.
      * @param reservationId the reservation identifier
      * @param actor the logged-in user
      * @return the room extras included in this reservation
@@ -55,7 +56,7 @@ public class ReservationExtrasService {
     }
 
     /**
-     * Adds a priced room extra before check-in. A different view replaces the old view.
+     * Adds a priced room extra to an active reservation. A different view replaces the old view.
      * @param reservationId the reservation identifier
      * @param extraPriceId the catalogue identifier
      * @param actor the logged-in user
@@ -65,7 +66,7 @@ public class ReservationExtrasService {
     }
 
     /**
-     * Removes a room extra before check-in.
+     * Removes a room extra from an active reservation.
      * @param reservationId the reservation identifier
      * @param extraPriceId the catalogue identifier
      * @param actor the logged-in user
@@ -95,7 +96,7 @@ public class ReservationExtrasService {
 
         Long replacedId = type == ExtraType.ROOM_EXTRA ? otherViewId(entries, extra.getName()) : null;
         if (!extras.add(reservationId, extra, replacedId)) {
-            throw new IllegalStateException(STATE_CHANGED);
+            throw new IllegalStateException(INACTIVE_RESERVATION);
         }
     }
 
@@ -103,7 +104,7 @@ public class ReservationExtrasService {
         checkEditable(reservationId, actor);
         findEntry(listCatalogue(type, actor), extraPriceId);
         if (!extras.remove(reservationId, extraPriceId, type)) {
-            throw new IllegalStateException(STATE_CHANGED);
+            throw new IllegalStateException(INACTIVE_RESERVATION);
         }
     }
 
@@ -127,8 +128,8 @@ public class ReservationExtrasService {
     }
 
     private void checkEditable(long reservationId, User actor) {
-        if (findReservation(reservationId, actor).getStatus() != ReservationStatus.RESERVED) {
-            throw new IllegalStateException("Só pode alterar extras de reservas ativas antes do check-in.");
+        if (!findReservation(reservationId, actor).getStatus().allowsExtraChanges()) {
+            throw new IllegalStateException(INACTIVE_RESERVATION);
         }
     }
 
