@@ -140,20 +140,20 @@ H4Y-72 implements a read-only Reservation with id, roomId, startDate, endDate an
 | Room | Domain - entity class | MAX_NUMBER, id, number, floorNumber, roomTypeName | Room(id, number, floorNumber, roomTypeName), getId(), getNumber(), getFloorNumber(), getRoomTypeName() | RF-04, RF-05 |
 | RoomTypeTarget | Business - fixed summary record nested in RoomService | name, label, total | name(), label(), total() | RF-04, Q-01 |
 | ClientReservation | Domain - read record | id, roomNumber, startDate, endDate, status | record accessors | RF-11 |
-| ReservationSummary | Domain - read record | id, clientName, document, roomNumber, startDate, endDate, status, locations (H4Y-92: zone names separated by ", ", or empty) | record accessors | RF-13, RF-14, RF-18 |
+| ReservationSummary | Domain - read record | id, clientName, document, roomNumber, startDate, endDate, status, locations (zone names or empty), totalPrice (null when the base price is missing) | record accessors | RF-07, RF-09, RF-11, RF-13, RF-14, RF-18 |
 | ReservationQuote | Domain - response record | pricePerNight (null if not set), nights | record accessors | RF-06, RF-11 |
 | RoomSearchResult | Domain - response record | rooms, message | rooms(), message(); immutable list | RF-05, AC-5 |
 | RoomSummary | Domain (record) | id, number, floorNumber, floorDescription, roomTypeName, basePrice (null when not set) | - | RF-04, RF-06 |
 | RoomType | Domain | id, name, capacity, basePrice | totalFor(start, end) (base price times the nights, null without a price, H4Y-73) | RF-04, RF-05, RF-06 |
 | RoomItem | Domain (class) | item (StockItem), quantity (1 to 255) | getItem(), getQuantity() (H4Y-91) | RF-08 |
 | Reservation | Domain | id, clientId, roomId, startDate, endDate, status, createdByUserId (implemented; clientId and createdByUserId are null in the availability reads); locationIds (H4Y-92: ids of the included zones, empty if none); checkedInAt, checkedOutAt (planned) | getId(), getClientId(), getRoomId(), getCreatedByUserId(), getLocationIds() (H4Y-92), getStartDate(), getEndDate(), getStatus(), validatePeriod(), overlaps() implemented; checkCanCheckIn(today) and checkCanCheckOut() implemented (H4Y-82: only check the state and do not change the booking; IllegalStateException "A reserva está cancelada.", "A reserva já tem check-in.", "A reserva não tem check-in." or "A reserva já tem check-out."; Q-61 adds "O check-in só é possível a partir do dia de entrada." before the start date and "A data de saída da reserva já passou." on or after the end date); checkCanCancel() implemented (H4Y-55: "A reserva já está cancelada.", "A reserva já tem check-in." or "A reserva já tem check-out.") | RF-05, RF-11 to RF-15, RF-22 |
-| ReservationExtra | Domain | extraPriceId, name, unitPrice | accessors | RF-07 |
+| ReservationExtra | Domain | extraPriceId, name, unitPrice, chargedOnce | accessors | RF-07, RF-09 |
 | ReservationExtrasService | Business | reservations, catalogue, extras | listCatalogue(actor), listExtras(reservationId, actor), addExtra(reservationId, extraPriceId, actor), removeExtra(reservationId, extraPriceId, actor) | RF-07 |
 | ReservationServicesService | Business | extras | listCatalogue(actor), listServices(reservationId, actor), addService(reservationId, extraPriceId, actor), removeService(reservationId, extraPriceId, actor) | RF-09 |
-| ReservationExtrasController | Interface | selected reservation | selectReservation(selected), onAddClicked(), onRemoveClicked() | RF-07 |
+| ReservationExtrasController | Interface | selected reservation, change callback | selectReservation(selected), setOnChanged(onChanged), onAddClicked(), onRemoveClicked() | RF-07, RF-09, RF-11 |
 | ReservationExtrasRepository | Data | - | findByReservation(reservationId, type), add(reservationId, extra, replacedExtraId), remove(reservationId, extraPriceId, type) | RF-07 |
 | ReservationPriceService | Business | reservations, rooms, types, extras | quote(reservationId, actor) | RF-06, RF-07 |
-| ReservationPrice | Domain | basePrice, extrasPerNight, servicesPerNight, nights | pricePerNight(), total() | RF-06, RF-07, RF-09 |
+| ReservationPrice | Domain | basePrice, extrasPerNight, servicesPerNight, nights, oneTimeCharges | pricePerNight(), total() | RF-06, RF-07, RF-09, RF-11 |
 | ReservationPriceController | Interface | current selection | showPrice(), opened by MainController.onReservationPriceClicked() | RF-06, RF-07, RF-09 |
 | ExtraService | Domain | id, name, type, price | constructor, getId(), getName(), getType(), getPrice() | RF-07, RF-09 |
 | MagneticCard | Domain | id (null until saved), number (not blank, at most 20 characters), type, reservationId, userId (exactly one is set; a MASTER card has a userId), active, blockedAt (H4Y-121), accessCodeHash (BCrypt hash of the access code, null for a card without code; H4Y-132) | getters, isBlocked(); the constructor throws IllegalArgumentException when a rule breaks | RF-16, RF-17, RF-23, RF-30 |
@@ -185,7 +185,7 @@ H4Y-127 (manager) and H4Y-128 (receptionist) add the screen "Importar stock" (`s
 |-------|-------|-----------------|--------------|-------------|
 | Role | Enum | CLIENT, RECEPTIONIST, MANAGER, RESTAURANT, SUPPLIER; displayName | displayName() | RF-02 |
 | Permission | Enum | MANAGE_STAFF, MANAGE_FLOORS, MANAGE_ROOMS, MANAGE_PRICES, MANAGE_EXTRA_PRICES (manager only), LIST_ROOMS, MANAGE_STOCK, MANAGE_CLIENTS, SEARCH_ROOMS, MANAGE_RESERVATIONS (receptionist and manager), DELETE_RESERVATIONS (manager only, H4Y-57), MANAGE_CARDS (manager only, H4Y-132), REGISTER_ROOM_SERVICE (receptionist and manager, H4Y-110), REGISTER_FEEDBACK (receptionist and manager, H4Y-111), IMPORT_STOCK (receptionist and manager, H4Y-125), VIEW_FEEDBACK (manager only, H4Y-131); allowedRoles | allows(actor) | RF-02, RF-04, RF-06, RF-10, RF-11, RF-15, RF-27, RF-28, RF-29 |
-| ReservationStatus | Enum | RESERVED, CANCELLED, CHECKED_IN, CHECKED_OUT | fromDatabase(value) | RF-05, RF-11 to RF-15 |
+| ReservationStatus | Enum | RESERVED, CANCELLED, CHECKED_IN, CHECKED_OUT | fromDatabase(value), allowsExtraChanges() | RF-05, RF-07, RF-09, RF-11 to RF-15 |
 | DocumentType | Enum | CC, PASSPORT, OTHER; displayName | displayName(), fromDatabase(value) | RF-10 |
 | ClientSearchField | Enum | DOCUMENT, NAME, PHONE; displayName | displayName() | RF-10 |
 | CardType | Enum | CLIENT, MASTER | - | RF-16, RF-23 |

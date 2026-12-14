@@ -110,7 +110,8 @@ extra_prices
 reservation_extras
   reservation_id        INT NOT NULL FK reservations  -- Part of the primary key.
   extra_price_id        SMALLINT NOT NULL FK extra_prices -- Part of the primary key.
-  unit_price            DECIMAL(8,2) NOT NULL         -- Saved charge per night.
+  unit_price            DECIMAL(8,2) NOT NULL         -- Saved price.
+  charged_once          BIT NOT NULL DEFAULT 0        -- 1 for an extra added after check-in (v25).
 
 reservation_services
   id                    INT IDENTITY PK               -- Internal ID of the service in the reservation.
@@ -118,6 +119,7 @@ reservation_services
   extra_price_id        SMALLINT NOT NULL FK extra_prices -- Service included or used.
   unit_price            DECIMAL(8,2) NULL             -- Price at that time. Does not change if the service price changes. NULL = no price.
   used_at               DATETIME2(0) NULL             -- When the service was used. For a room service request: the time of the request. NULL = included but not used yet.
+  charged_once          BIT NOT NULL DEFAULT 0        -- 1 for an included paid service added after check-in (v25).
 
 access_cards
   id                    INT IDENTITY PK                 -- Internal card ID.
@@ -169,7 +171,7 @@ feedback
 - `reservations`: one customer, one room, a date range and a `status` (reserved, cancelled, checked_in, checked_out). Stores the real check-in and check-out times and the user who created it. No price column: the total is computed from `base_price` and the services.
 - `extra_prices`: SQL v14 creates the nine initial room extras and paid services without overwriting saved prices. `ROOM_EXTRA` and `PAID_SERVICE` use a price per night. [SQL v24](../../database/v24-alter-extra-prices-room-service.sql) adds `ROOM_SERVICE` for custom services with a price per request (H4Y-191). SQL v18 creates `reservation_services` for the requests. Run v18 and v24 after v14.
 - `reservation_services`: services used in a reservation. `unit_price` is a copy of the price at that time. `used_at = NULL` means included but not used yet. Room service requests (food, drink, laundry) use this table. `used_at` is the time of the request. SQL v18 (H4Y-110) creates it. The room service save adds a row only for a `checked_in` reservation of the room.
-- `reservation_extras`: v20 stores room extras and their saved price per night. The repository locks the reservation while it replaces a view or removes an extra.
+- `reservation_extras`: v20 stores room extras and their saved prices. [SQL v25](../../database/v25-alter-reservation-extra-charges.sql) adds `charged_once` here and to `reservation_services`. The repository locks the reservation before it changes the extras. An extra added after check-in uses one charge. Existing entries keep their nightly charge. The reservation total uses only included service rows, where `used_at IS NULL`.
 
 ### Access control
 - `access_cards`: a card belongs to a reservation (customer) or to a user (staff). `is_master = 1` opens everything. `blocked_at` records a block. SQL v16 (H4Y-121) creates it. Checks: `ck_access_cards_owner` (exactly one of `reservation_id` and `user_id`) and `ck_access_cards_master` (a master card has a `user_id`). The Java `CardType` is `MASTER` when `is_master = 1`, else `CLIENT`. SQL v17 (H4Y-132) adds `access_code_hash`: the BCrypt hash of the access code, like `users.password_hash`. The clear code is never saved.

@@ -4,6 +4,8 @@ summary: Calcular o preço total da reserva
 parent: epic-extra-services-pricing
 requirements: [RF-06, RF-07, RF-09]
 points: 5
+Na H4Y-200, o total soma as cobranças únicas aos preços por noite multiplicados pelas noites. Um extra adicionado depois do check-in é cobrado uma vez. A lista e os detalhes mostram o mesmo total, sem IVA.
+
 points_suggested: 5
 status: approved
 jira_key:

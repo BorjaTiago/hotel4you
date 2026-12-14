@@ -855,6 +855,7 @@ classDiagram
         -endDate: LocalDate
         -status: ReservationStatus
         -locations: String
+        -totalPrice: BigDecimal
     }
     class ReservationQuote {
         <<record>>
@@ -922,8 +923,10 @@ classDiagram
         +extraPriceId() long
         +name() String
         +unitPrice() BigDecimal
+        +chargedOnce() boolean
     }
     class ReservationExtrasController {
+        ~setOnChanged(onChanged: Runnable) void
         ~selectReservation(selected: ReservationSummary) void
         -onAddClicked() void
         -onRemoveClicked() void
@@ -954,6 +957,7 @@ classDiagram
         +quote(reservationId: long, actor: User) ReservationPrice
     }
     class ReservationPrice {
+        +oneTimeCharges() BigDecimal
         +pricePerNight() BigDecimal
         +total() BigDecimal
     }
@@ -1236,6 +1240,7 @@ classDiagram
     }
     class ReservationStatus {
         +fromDatabase(value: String) ReservationStatus$
+        +allowsExtraChanges() boolean
         <<enumeration>>
         RESERVED
         CANCELLED
