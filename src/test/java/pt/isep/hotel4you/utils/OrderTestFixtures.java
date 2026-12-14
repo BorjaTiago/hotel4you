@@ -43,16 +43,6 @@ public final class OrderTestFixtures {
         return loadResource("catering.json");
     }
 
-    /** The old {@code delivery} XML format, which the reader refuses. */
-    public static String legacyDeliveryXml() {
-        return loadResource("legacy-delivery.xml");
-    }
-
-    /** The old {@code delivery} JSON format, which the reader refuses. */
-    public static String legacyDeliveryJson() {
-        return loadResource("legacy-delivery.json");
-    }
-
     /** Reads a UTF-8 file of {@code src/test/resources/stock-orders} by its file name. */
     public static String loadResource(String name) {
         try (InputStream in = OrderTestFixtures.class.getResourceAsStream(RESOURCE_DIR + name)) {

@@ -5,17 +5,18 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Function;
+import java.util.Optional;
+import java.util.stream.IntStream;
 
 /**
  * The Order of a supplier file, as one model for both the XML and the JSON format. Jackson
  * fills it from either format, so the readers have no code that walks the file. The nested
  * records are the schema: a name here is the name of the element in XML and of the field in
  * JSON. The text of an XML element is read as the name {@code Value}. Elements and fields
- * that are not listed here are ignored.
+ * that are not listed here are ignored. Examples of both formats are in
+ * {@code docs/stock-file-format.md} and {@code src/test/resources/stock-orders/}.
  *
  * @param header the header with the supplier
  * @param lines the lines of the order; a single line is read as a list of one
@@ -30,6 +31,7 @@ record OrderDocument(
 
     private static final String UNIT = "Unit";
     private static final String TAX = "Tax";
+    private static final int FIRST_LINE_NUMBER = 1;
 
     /**
      * Checks every line of the order and turns it into a {@link StockFileLine}.
@@ -41,54 +43,53 @@ record OrderDocument(
         if (lines == null || lines.isEmpty()) {
             throw new IllegalArgumentException("O ficheiro não tem itens.");
         }
-        SupplierParty party = header == null ? null : header.supplierParty();
-        List<StockFileLine> result = new ArrayList<>();
-        for (int i = 0; i < lines.size(); i++) {
-            result.add(OrderLineValidator.validate(toFields(party, lines.get(i), i + 1)));
-        }
-        return result;
+        Optional<SupplierParty> party = Optional.ofNullable(header).map(Header::supplierParty);
+        return IntStream.range(0, lines.size())
+                .mapToObj(i -> toFields(party, lines.get(i), i + FIRST_LINE_NUMBER))
+                .map(OrderLineValidator::validate)
+                .toList();
     }
 
-    private static OrderLineFields toFields(SupplierParty party, Line line, int number) {
-        Line safeLine = line == null ? new Line(null, null, null, null, null) : line;
-        MeasureValue quantity = safeLine.quantity() == null ? null : safeLine.quantity().value();
-        CurrencyValue price = safeLine.pricePerUnit() == null
-                ? null : safeLine.pricePerUnit().currencyValue();
-        Product product = safeLine.product();
+    private static OrderLineFields toFields(Optional<SupplierParty> party, Line line, int number) {
+        Optional<Line> optLine = Optional.ofNullable(line);
+        Optional<Product> product = optLine.map(Line::product);
+        Optional<MeasureValue> quantity = optLine.map(Line::quantity).map(Quantity::value);
+        Optional<CurrencyValue> price = optLine.map(Line::pricePerUnit)
+                .map(PricePerUnit::currencyValue);
         return new OrderLineFields(number,
-                from(party, p -> p.nameAddress() == null ? null : p.nameAddress().name()),
-                from(party, SupplierParty::partyIdentifier),
-                from(product, Product::effectiveCode),
-                from(product, Product::description),
-                from(quantity, MeasureValue::uom),
-                from(quantity, MeasureValue::value),
-                unitCount(safeLine),
-                from(price, CurrencyValue::value),
-                from(price, CurrencyValue::currencyType),
-                taxPercent(safeLine));
+                text(party.map(SupplierParty::nameAddress).map(NameAddress::name)),
+                text(party.map(SupplierParty::partyIdentifier)),
+                text(product.map(Product::effectiveCode)),
+                text(product.map(Product::description)),
+                text(quantity.map(MeasureValue::uom)),
+                text(quantity.map(MeasureValue::value)),
+                text(optLine.map(OrderDocument::unitCount)),
+                text(price.map(CurrencyValue::value)),
+                text(price.map(CurrencyValue::currencyType)),
+                text(optLine.map(OrderDocument::taxPercent)));
+    }
+
+    private static String text(Optional<String> value) {
+        return value.orElse(null);
     }
 
     private static String unitCount(Line line) {
-        for (InformationalQuantity informational : nullToEmpty(line.informationalQuantities())) {
-            MeasureValue value = informational == null ? null : informational.value();
-            if (value != null && UNIT.equals(value.uom())) {
-                return value.value();
-            }
-        }
-        return null;
+        return nullToEmpty(line.informationalQuantities()).stream()
+                .filter(Objects::nonNull)
+                .map(InformationalQuantity::value)
+                .filter(value -> value != null && UNIT.equals(value.uom()))
+                .map(MeasureValue::value)
+                .findFirst()
+                .orElse(null);
     }
 
     private static String taxPercent(Line line) {
-        for (MonetaryAdjustment adjustment : nullToEmpty(line.monetaryAdjustments())) {
-            if (adjustment != null && TAX.equals(adjustment.adjustmentType())) {
-                return from(adjustment.taxAdjustment(), TaxAdjustment::taxPercent);
-            }
-        }
-        return null;
-    }
-
-    private static <T> String from(T source, Function<T, String> getter) {
-        return source == null ? null : getter.apply(source);
+        return nullToEmpty(line.monetaryAdjustments()).stream()
+                .filter(adjustment -> adjustment != null && TAX.equals(adjustment.adjustmentType()))
+                .findFirst()
+                .map(MonetaryAdjustment::taxAdjustment)
+                .map(TaxAdjustment::taxPercent)
+                .orElse(null);
     }
 
     private static <T> List<T> nullToEmpty(List<T> list) {
@@ -164,10 +165,10 @@ record OrderDocument(
             @JsonProperty("ProductDescription") String description) {
 
         String effectiveCode() {
-            if (identifiers == null || identifiers.isEmpty() || identifiers.get(0) == null) {
-                return null;
-            }
-            return identifiers.get(0).effectiveCode();
+            return nullToEmpty(identifiers).stream()
+                    .findFirst()
+                    .map(ProductIdentifier::effectiveCode)
+                    .orElse(null);
         }
     }
 

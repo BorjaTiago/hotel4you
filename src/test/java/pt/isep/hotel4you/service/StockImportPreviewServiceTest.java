@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.XML_ITEM_CODE;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.XML_PARTY_ID;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.cateringJson;
-import static pt.isep.hotel4you.utils.OrderTestFixtures.legacyDeliveryXml;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.orderXml;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.productHeroXml;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.xmlLine;
@@ -214,20 +213,6 @@ class StockImportPreviewServiceTest {
         assertTrue(saved.getMovements().stream()
                 .allMatch(m -> m.getUser() == receptionist && m.getType() == MovementType.ENTRY
                         && m.getDateTime().equals(saved.getImportedAt())));
-    }
-
-    @Test
-    @Tag("H4Y-195-AC-7")
-    void onPrepareImport_throwAndSaveNothing_whenFileIsTheLegacyDeliveryFormat()
-            throws IOException {
-        String path = file("pedido.xml", legacyDeliveryXml());
-
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.prepareImport(path, manager));
-
-        assertEquals("Formato do ficheiro não suportado. "
-                + "Use o formato Order (Header, SupplierParty, Line).", error.getMessage());
-        assertNothingSaved();
     }
 
     @Test

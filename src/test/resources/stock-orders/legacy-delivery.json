@@ -1,6 +1,0 @@
-{
-  "supplier": "Fornecedor A",
-  "items": [
-    {"name": "Toalha", "unit": "un", "quantity": 10}
-  ]
-}

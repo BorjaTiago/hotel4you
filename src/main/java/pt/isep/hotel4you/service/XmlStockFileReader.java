@@ -17,22 +17,8 @@ import pt.isep.hotel4you.domain.StockFileFormat;
  * same model that the JSON reader uses. A file with a DOCTYPE is refused, so the file cannot
  * load other files.
  *
- * <pre>{@code
- * <Order>
- *   <Header><SupplierParty><PartyIdentifier>11PT920</PartyIdentifier>
- *     <NameAddress><Name>ProductHero</Name></NameAddress></SupplierParty></Header>
- *   <Line>
- *     <Product><ProductIdentifier>PZ-1989</ProductIdentifier>
- *       <ProductDescription>Toalha</ProductDescription></Product>
- *     <Quantity><Value UOM="Unit">10</Value></Quantity>
- *     <PricePerUnit><CurrencyValue CurrencyType="EUR">2.51</CurrencyValue></PricePerUnit>
- *     <MonetaryAdjustment AdjustmentType="Tax"><TaxAdjustment>
- *       <TaxPercent>23</TaxPercent></TaxAdjustment></MonetaryAdjustment>
- *   </Line>
- * </Order>
- * }</pre>
- *
- * <p>Other elements are ignored.
+ * <p>Other elements are ignored. The format is described in {@code docs/stock-file-format.md};
+ * examples are in {@code src/test/resources/stock-orders/}.
  */
 public class XmlStockFileReader implements StockFileReader {
 

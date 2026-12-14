@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.cateringJson;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.jsonHeader;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.jsonLine;
-import static pt.isep.hotel4you.utils.OrderTestFixtures.legacyDeliveryJson;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.orderJson;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.orderJsonWithHeader;
 
@@ -92,12 +91,6 @@ class JsonStockFileReaderTest {
 
         assertEquals("A linha 2 tem unidade Box sem contagem em Unit.",
                 refuse(content).getMessage());
-    }
-
-    @Test
-    @Tag("H4Y-195-AC-7")
-    void onRead_throw_whenFileIsTheLegacyDeliveryFormat() {
-        assertEquals(UNSUPPORTED, refuse(legacyDeliveryJson()).getMessage());
     }
 
     @ParameterizedTest

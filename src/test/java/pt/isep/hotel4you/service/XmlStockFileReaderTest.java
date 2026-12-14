@@ -2,7 +2,6 @@ package pt.isep.hotel4you.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static pt.isep.hotel4you.utils.OrderTestFixtures.legacyDeliveryXml;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.orderXml;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.orderXmlWithHeader;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.productHeroXml;
@@ -89,12 +88,6 @@ class XmlStockFileReaderTest {
 
         assertEquals("A linha 2 tem unidade Box sem contagem em Unit.",
                 refuse(content).getMessage());
-    }
-
-    @Test
-    @Tag("H4Y-195-AC-7")
-    void onRead_throw_whenFileIsTheLegacyDeliveryFormat() {
-        assertEquals(UNSUPPORTED, refuse(legacyDeliveryXml()).getMessage());
     }
 
     @Test

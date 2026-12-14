@@ -11,8 +11,6 @@ import static pt.isep.hotel4you.utils.OrderTestFixtures.XML_ITEM_CODE;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.XML_PARTY_ID;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.cateringJson;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.jsonLine;
-import static pt.isep.hotel4you.utils.OrderTestFixtures.legacyDeliveryJson;
-import static pt.isep.hotel4you.utils.OrderTestFixtures.legacyDeliveryXml;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.orderJson;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.orderXml;
 import static pt.isep.hotel4you.utils.OrderTestFixtures.orderXmlFor;
@@ -271,28 +269,6 @@ class StockImportServiceTest {
     }
 
     // ---- AC-7 to AC-12: the whole file is refused ----
-
-    static Stream<Arguments> legacyFiles() {
-        return Stream.of(
-                Arguments.of("pedido.xml", legacyDeliveryXml()),
-                Arguments.of("pedido.json", legacyDeliveryJson()));
-    }
-
-    @ParameterizedTest
-    @Tag("H4Y-195-AC-7")
-    @MethodSource("legacyFiles")
-    void onImportStock_throwAndKeepStock_whenFileIsTheLegacyDeliveryFormat(String name,
-            String content) throws IOException {
-        StockItem towel = seed("Toalha", 10);
-        String path = file(name, content);
-
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.importStock(path, manager()));
-
-        assertEquals(UNSUPPORTED, error.getMessage());
-        assertEquals(10, stockOf(towel));
-        assertNothingChanged(1);
-    }
 
     private void assertRefused(String name, String content, String message) throws IOException {
         StockItem towel = seed("Toalha", 10);

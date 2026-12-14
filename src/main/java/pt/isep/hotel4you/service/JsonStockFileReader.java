@@ -14,21 +14,8 @@ import pt.isep.hotel4you.domain.StockFileFormat;
  * elements of the XML file. Text after the JSON value makes the file invalid (see
  * {@code docs/libraries.md}).
  *
- * <pre>{@code
- * {"Order": {
- *   "Header": {"SupplierParty": {"PartyIdentifier": "964070328",
- *     "NameAddress": {"Name": "ProductHero"}}},
- *   "Line": [{
- *     "Product": {"ProductIdentifier": [{"Code": "63279196"}],
- *       "ProductDescription": "Croissant"},
- *     "Quantity": {"Value": {"UOM": "Unit", "Value": 10000}},
- *     "PricePerUnit": {"CurrencyValue": {"CurrencyType": "EUR", "Value": 0.25}},
- *     "MonetaryAdjustment": {"AdjustmentType": "Tax", "TaxAdjustment": {"TaxPercent": 20}}
- *   }]
- * }}
- * }</pre>
- *
- * <p>Other fields are ignored. A number may also be a text, for example "40".
+ * <p>Other fields are ignored. The format is described in {@code docs/stock-file-format.md};
+ * examples are in {@code src/test/resources/stock-orders/}. A number may also be a text, for example "40".
  */
 public class JsonStockFileReader implements StockFileReader {
 

@@ -3,7 +3,11 @@ package pt.isep.hotel4you.service;
 import java.util.List;
 import pt.isep.hotel4you.domain.StockFileFormat;
 
-/** Reads the item lines of a supplier stock file of one format, the Order format (RF-28). */
+/**
+ * Reads the item lines of a supplier stock file of one format, the Order format (RF-28).
+ * The format is described in {@code docs/stock-file-format.md}; examples are in
+ * {@code src/test/resources/stock-orders/}.
+ */
 public interface StockFileReader {
 
     /**
