@@ -1,6 +1,8 @@
 package pt.isep.hotel4you.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -15,7 +17,10 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import pt.isep.hotel4you.config.AppConfig;
 import pt.isep.hotel4you.domain.ExtraService;
 import pt.isep.hotel4you.domain.ExtraType;
+import pt.isep.hotel4you.domain.Receptionist;
 import pt.isep.hotel4you.domain.ReservationExtra;
+import pt.isep.hotel4you.domain.ReservationSummary;
+import pt.isep.hotel4you.service.ReservationPriceService;
 
 /** Uses a migrated, disposable SQL Server database to check the paid service queries. */
 @EnabledIfEnvironmentVariable(named = "H4Y_TEST_SQL_URL", matches = ".+")
@@ -52,7 +57,67 @@ class JdbcReservationPaidServicesIntegrationTest {
         }
     }
 
+    @Test
+    @Tag("H4Y-200-AC-6")
+    @Tag("H4Y-200-AC-7")
+    @Tag("H4Y-200-AC-8")
+    void onListActive_matchPriceDetailsAfterEachEdit_whenChargesHaveDifferentFrequencies() throws SQLException {
+        var reservations = new JdbcReservationRepository(database);
+        var prices = new ReservationPriceService(reservations, new JdbcRoomRepository(database),
+                new JdbcRoomTypeRepository(database), repository);
+        var actor = new Receptionist(1L, "Reception", "reception", "hash");
+        try (Connection connection = database.connect()) {
+            assertTrue(connection.getCatalog().startsWith("hotel4you_test_"),
+                    "Use a disposable SQL Server database named hotel4you_test_*.");
+            String type = "test_" + UUID.randomUUID().toString().substring(0, 12);
+            long typeId = number(connection, """
+                    INSERT INTO room_types (name, capacity, base_price) OUTPUT INSERTED.id VALUES (?, 2, 80.00)
+                    """, type);
+            try {
+                Fixture fixture = seed(connection, type);
+                try {
+                    long id = fixture.reservationId();
+                    var sea = new ExtraService(number(connection, "SELECT id FROM extra_prices WHERE name = 'Vista mar'"),
+                            "Vista mar", ExtraType.ROOM_EXTRA, new BigDecimal("15.00"));
+                    var spa = new ExtraService(fixture.spaId(), "Spa", ExtraType.PAID_SERVICE, new BigDecimal("40.00"));
+
+                    assertEquals(new BigDecimal("240.00"), active(reservations, id).totalPrice());
+                    assertTrue(repository.add(id, sea, null));
+                    assertEquals(new BigDecimal("285.00"), active(reservations, id).totalPrice());
+                    assertTrue(reservations.checkIn(id));
+                    assertTrue(repository.add(id, spa, null));
+                    assertTrue(repository.add(id, spa, null));
+                    assertEquals(new BigDecimal("325.00"), active(reservations, id).totalPrice());
+                    assertEquals(prices.quote(id, actor).total(), active(reservations, id).totalPrice());
+                    assertTrue(repository.remove(id, sea.getId(), ExtraType.ROOM_EXTRA));
+                    assertEquals(new BigDecimal("280.00"), active(reservations, id).totalPrice());
+                    assertTrue(repository.remove(id, spa.getId(), ExtraType.PAID_SERVICE));
+                    assertEquals(new BigDecimal("240.00"), active(reservations, id).totalPrice());
+
+                    update(connection, "UPDATE room_types SET base_price = NULL WHERE id = ?", typeId);
+                    assertNull(active(reservations, id).totalPrice());
+                    assertNull(prices.quote(id, actor).total());
+                    assertTrue(reservations.checkOut(id));
+                    assertFalse(repository.add(id, spa, null));
+                    assertFalse(repository.remove(id, spa.getId(), ExtraType.PAID_SERVICE));
+                } finally {
+                    deleteFixture(connection, fixture);
+                }
+            } finally {
+                update(connection, "DELETE FROM room_types WHERE id = ?", typeId);
+            }
+        }
+    }
+
+    private static ReservationSummary active(JdbcReservationRepository reservations, long id) {
+        return reservations.findActive().stream().filter(row -> row.id() == id).findFirst().orElseThrow();
+    }
+
     private static Fixture seed(Connection connection) throws SQLException {
+        return seed(connection, "duplo");
+    }
+
+    private static Fixture seed(Connection connection, String type) throws SQLException {
         try (var statement = connection.createStatement();
                 ResultSet rows = statement.executeQuery("SELECT DB_NAME()")) {
             assertTrue(rows.next());
@@ -70,8 +135,8 @@ class JdbcReservationPaidServicesIntegrationTest {
             long roomId = number(connection, """
                     INSERT INTO rooms (number, floor_id, room_type_id) OUTPUT INSERTED.id
                     SELECT 32000, f.id, t.id FROM floors f CROSS JOIN room_types t
-                    WHERE f.number = 2 AND t.name = 'duplo'
-                    """);
+                    WHERE f.number = 2 AND t.name = ?
+                    """, type);
             long reservationId = number(connection, """
                     INSERT INTO reservations (customer_id, room_id, start_date, end_date, created_by_user_id)
                     OUTPUT INSERTED.id SELECT ?, ?, '2026-12-01', '2026-12-04', id
@@ -92,6 +157,7 @@ class JdbcReservationPaidServicesIntegrationTest {
     }
 
     private static void deleteFixture(Connection connection, Fixture fixture) throws SQLException {
+        update(connection, "DELETE FROM reservation_extras WHERE reservation_id = ?", fixture.reservationId());
         update(connection, "DELETE FROM reservation_services WHERE reservation_id = ?", fixture.reservationId());
         update(connection, "DELETE FROM reservations WHERE id = ?", fixture.reservationId());
         update(connection, "DELETE FROM rooms WHERE id = ?", fixture.roomId());

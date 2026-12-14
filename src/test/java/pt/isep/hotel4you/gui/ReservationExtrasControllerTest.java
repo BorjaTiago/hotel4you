@@ -40,8 +40,13 @@ class ReservationExtrasControllerTest {
 
     @Test
     @Tag("H4Y-107-AC-7")
-    void onCanEdit_returnFalse_whenReservationHasCheckedInOrNoRowIsSelected() {
-        assertFalse(ReservationExtrasController.canEdit(row(ReservationStatus.CHECKED_IN)));
+    @Tag("H4Y-200-AC-1")
+    @Tag("H4Y-200-AC-4")
+    @Tag("H4Y-200-AC-5")
+    void onCanEdit_allowOnlyActiveReservations_whenSelectingRows() {
+        assertTrue(ReservationExtrasController.canEdit(row(ReservationStatus.CHECKED_IN)));
+        assertFalse(ReservationExtrasController.canEdit(row(ReservationStatus.CANCELLED)));
+        assertFalse(ReservationExtrasController.canEdit(row(ReservationStatus.CHECKED_OUT)));
         assertFalse(ReservationExtrasController.canEdit(null));
     }
 

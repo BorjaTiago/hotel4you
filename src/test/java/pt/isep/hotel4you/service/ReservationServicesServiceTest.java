@@ -81,13 +81,15 @@ class ReservationServicesServiceTest {
 
     @Test
     @Tag("H4Y-108-AC-4")
-    void onEditServices_refuseAndKeepServices_whenReservationIsCheckedIn() {
+    @Tag("H4Y-200-AC-1")
+    @Tag("H4Y-200-AC-10")
+    void onEditServices_addAndRemoveServices_whenReservationIsCheckedIn() {
         service.addService(BOOKING, SPA, actor);
         reservations.checkIn(BOOKING);
 
-        assertThrows(IllegalStateException.class, () -> service.addService(BOOKING, FOOD, actor));
-        assertThrows(IllegalStateException.class, () -> service.removeService(BOOKING, SPA, actor));
-        assertEquals(List.of(SPA), service.listServices(BOOKING, actor).stream()
+        service.addService(BOOKING, FOOD, actor);
+        service.removeService(BOOKING, SPA, actor);
+        assertEquals(List.of(FOOD), service.listServices(BOOKING, actor).stream()
                 .map(ReservationExtra::extraPriceId).toList());
     }
 
