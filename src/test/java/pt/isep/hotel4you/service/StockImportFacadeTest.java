@@ -4,6 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.XML_ITEM_CODE;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.XML_PARTY_ID;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.cateringJson;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.legacyDeliveryXml;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.orderXml;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.productHeroXml;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.xmlLine;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,12 +32,12 @@ import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.User;
 
 /**
- * Tests that the screens load a supplier file and read the import reports through the facade
- * (H4Y-127 manager, H4Y-128 receptionist, H4Y-129 report).
+ * Tests that the screens load a supplier Order file and read the import reports through the
+ * facade (H4Y-127 manager, H4Y-128 receptionist, H4Y-129 report, H4Y-195 Order format).
  */
 class StockImportFacadeTest {
 
-    private static final String SUPPLIER = "Têxteis do Norte";
+    private static final String TOWEL = "Toalha de banho 400g cinza";
 
     private final User manager = new Manager(1L, "Rui Costa", "rui", "hash");
     private final User receptionist = new Receptionist(2L, "Ana Silva", "ana", "hash");
@@ -48,31 +55,13 @@ class StockImportFacadeTest {
         repository = new InMemoryItemRepository();
         facade = new HotelFacade(null, null, null, null, new StockService(repository), null, null,
                 null, null, null, null, null, null, null, null);
-        towel = repository.save(new StockItem(null, "Toalha", "unidade", 10));
+        towel = repository.save(new StockItem(null, TOWEL, "Unit", 10));
     }
 
     private String file(String name, String content) throws IOException {
         Path path = folder.resolve(name);
         Files.writeString(path, content, StandardCharsets.UTF_8);
         return path.toString();
-    }
-
-    private String xmlFile(String items) throws IOException {
-        return file("entrega.xml", """
-                <?xml version="1.0" encoding="UTF-8"?>
-                <delivery><supplier>%s</supplier><items>%s</items></delivery>
-                """.formatted(SUPPLIER, items));
-    }
-
-    private static String xmlItem(String name, String unit, int quantity) {
-        return "<item><name>%s</name><unit>%s</unit><quantity>%d</quantity></item>"
-                .formatted(name, unit, quantity);
-    }
-
-    private String jsonFile(int towels) throws IOException {
-        return file("entrega.json", """
-                {"supplier": "%s", "items": [{"name": "Toalha", "unit": "unidade", "quantity": %d}]}
-                """.formatted(SUPPLIER, towels));
     }
 
     /** Loads a file as the screen does: preview first, then the user confirms. */
@@ -87,43 +76,48 @@ class StockImportFacadeTest {
     private void assertNothingSaved() {
         assertEquals(10, stockOf(towel));
         assertTrue(repository.findImports().isEmpty());
+        assertEquals(0, repository.linkCount());
     }
 
     @Test
-    @Tag("H4Y-127-AC-1")
-    void onImportStock_raiseStock_whenManagerLoadsXmlFile() throws IOException {
-        StockImport result = load(xmlFile(xmlItem("Toalha", "unidade", 40)), manager);
+    @Tag("H4Y-195-AC-1")
+    void onImportStock_raiseStockAndLinkItem_whenManagerLoadsXmlFile() throws IOException {
+        StockImport result = load(file("pedido.xml", productHeroXml()), manager);
 
-        assertEquals(50, stockOf(towel));
+        assertEquals(510, stockOf(towel));
         assertEquals(StockFileFormat.XML, result.getFileFormat());
         assertEquals(manager, result.getUser());
         assertEquals(1, result.getMovements().size());
+        assertEquals(towel.getId(), repository.findBySupplierItem(XML_PARTY_ID, XML_ITEM_CODE)
+                .orElseThrow().getId());
     }
 
     @Test
-    @Tag("H4Y-127-AC-5")
-    void onImportStock_raiseStock_whenManagerLoadsJsonFile() throws IOException {
-        StockImport result = load(jsonFile(7), manager);
+    @Tag("H4Y-195-AC-2")
+    void onImportStock_createItemsAndLinks_whenManagerLoadsJsonFile() throws IOException {
+        StockImport result = load(file("pedido.json", cateringJson()), manager);
 
-        assertEquals(17, stockOf(towel));
         assertEquals(StockFileFormat.JSON, result.getFileFormat());
+        assertEquals(10000, repository.findByName("Croissant Brioche délifrance").orElseThrow()
+                .getStockQuantity());
+        assertEquals(200, repository.findByName("Pão Campagne Francês").orElseThrow()
+                .getStockQuantity());
+        assertEquals(3, repository.linkCount());
     }
 
     @Test
-    @Tag("H4Y-127-AC-2")
+    @Tag("H4Y-195-AC-1")
     void onImportStock_createItem_whenManagerFileHasUnknownItem() throws IOException {
-        load(xmlFile(xmlItem("Toalha", "unidade", 40)
-                + xmlItem("Lençol", "unidade", 15)), manager);
+        load(file("pedido.xml", orderXml(xmlLine(1),
+                xmlLine(2, "NEW-1", "Lençol", "Unit", "15", null, "5.00", "EUR", "23"))), manager);
 
-        assertEquals(50, stockOf(towel));
         assertEquals(15, repository.findByName("Lençol").orElseThrow().getStockQuantity());
     }
 
     @Test
-    @Tag("H4Y-127-AC-3")
-    @Tag("H4Y-128-AC-3")
+    @Tag("H4Y-195-AC-1")
     void onImportStock_throwAndKeepStock_whenFileIsNotValid() throws IOException {
-        String bad = file("entrega.xml", "isto não é XML");
+        String bad = file("pedido.xml", "isto não é XML");
 
         assertThrows(IllegalArgumentException.class, () -> load(bad, manager));
         assertThrows(IllegalArgumentException.class, () -> load(bad, receptionist));
@@ -131,9 +125,22 @@ class StockImportFacadeTest {
     }
 
     @Test
-    @Tag("H4Y-127-AC-6")
+    @Tag("H4Y-195-AC-7")
+    void onImportStock_throwAndKeepStock_whenFileIsTheLegacyDeliveryFormat() throws IOException {
+        String legacy = file("pedido.xml", legacyDeliveryXml());
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> load(legacy, manager));
+
+        assertEquals("Formato do ficheiro não suportado. "
+                + "Use o formato Order (Header, SupplierParty, Line).", error.getMessage());
+        assertNothingSaved();
+    }
+
+    @Test
+    @Tag("H4Y-195-AC-1")
     void onImportStock_throwAndKeepStock_whenExtensionIsUnknown() throws IOException {
-        String text = file("entrega.txt", "Toalha;unidade;40");
+        String text = file("pedido.txt", productHeroXml());
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> load(text, manager));
@@ -143,19 +150,17 @@ class StockImportFacadeTest {
     }
 
     @Test
-    @Tag("H4Y-127-AC-4")
+    @Tag("H4Y-195-AC-1")
     void onImportStock_throwAccessDeniedAndKeepStock_whenRestaurantStaffLoadsFile()
             throws IOException {
-        String delivery = xmlFile(xmlItem("Toalha", "unidade", 40));
+        String order = file("pedido.xml", productHeroXml());
 
-        assertThrows(AccessDeniedException.class,
-                () -> load(delivery, restaurantStaff));
+        assertThrows(AccessDeniedException.class, () -> load(order, restaurantStaff));
         assertNothingSaved();
     }
 
     @Test
-    @Tag("H4Y-127-AC-4")
-    @Tag("H4Y-128-AC-5")
+    @Tag("H4Y-195-AC-1")
     void onCanUse_showImportMenuOnlyToReceptionAndManager_whenImportPermission() {
         assertTrue(facade.canUse(manager, Permission.IMPORT_STOCK));
         assertTrue(facade.canUse(receptionist, Permission.IMPORT_STOCK));
@@ -163,37 +168,42 @@ class StockImportFacadeTest {
     }
 
     @Test
-    @Tag("H4Y-128-AC-1")
+    @Tag("H4Y-195-AC-1")
     void onImportStock_raiseStock_whenReceptionistLoadsXmlFile() throws IOException {
-        StockImport result = load(xmlFile(xmlItem("Toalha", "unidade", 40)),
-                receptionist);
+        StockImport result = load(file("pedido.xml", productHeroXml()), receptionist);
 
-        assertEquals(50, stockOf(towel));
+        assertEquals(510, stockOf(towel));
         assertEquals(receptionist, result.getUser());
     }
 
     @Test
-    @Tag("H4Y-128-AC-2")
-    void onImportStock_createItem_whenReceptionistFileHasUnknownItem() throws IOException {
-        load(xmlFile(xmlItem("Toalha", "unidade", 40)
-                + xmlItem("Lençol", "unidade", 15)), receptionist);
+    @Tag("H4Y-195-AC-4")
+    void onImportStock_useLinkedItem_whenReceptionistFileHasKnownSupplierCode()
+            throws IOException {
+        load(file("antes.xml", orderXml(xmlLine(1, XML_ITEM_CODE, "Toalha de banho", "Unit", "5",
+                null, "2.51", "EUR", "23"))), receptionist);
+        StockItem linked = repository.findByName("Toalha de banho").orElseThrow();
 
-        assertEquals(50, stockOf(towel));
-        assertTrue(repository.findByName("Lençol").isPresent());
+        load(file("pedido.xml", productHeroXml()), receptionist);
+
+        assertEquals(505, stockOf(linked));
+        assertEquals(10, stockOf(towel));
+        assertEquals(1, repository.linkCount());
     }
 
     @Test
-    @Tag("H4Y-128-AC-4")
+    @Tag("H4Y-195-AC-2")
     void onImportStock_raiseStock_whenReceptionistLoadsJsonFile() throws IOException {
-        load(jsonFile(7), receptionist);
+        load(file("pedido.json", cateringJson()), receptionist);
 
-        assertEquals(17, stockOf(towel));
+        assertEquals(10000, repository.findByName("Croissant Brioche délifrance").orElseThrow()
+                .getStockQuantity());
     }
 
     @Test
-    @Tag("H4Y-129-AC-4")
+    @Tag("H4Y-195-AC-1")
     void onListImports_returnSavedImports_whenManagerOpensReports() throws IOException {
-        StockImport first = load(xmlFile(xmlItem("Toalha", "unidade", 40)), manager);
+        StockImport first = load(file("pedido.xml", productHeroXml()), manager);
 
         List<StockImport> imports = facade.listImports(manager);
 
@@ -201,26 +211,27 @@ class StockImportFacadeTest {
     }
 
     @Test
-    @Tag("H4Y-129-AC-4")
+    @Tag("H4Y-195-AC-1")
     void onGetImport_returnImportWithItems_whenManagerChoosesImport() throws IOException {
-        StockImport saved = load(xmlFile(xmlItem("Toalha", "unidade", 40)
-                + xmlItem("Lençol", "unidade", 15)), manager);
+        StockImport saved = load(file("pedido.json", cateringJson()), manager);
 
         StockImport report = facade.getImport(saved.getId(), manager);
 
-        assertEquals(SUPPLIER, report.getSupplierName());
-        assertEquals(List.of("Toalha", "Lençol"),
+        assertEquals("L'industrie Alimentaire", report.getSupplierName());
+        assertEquals(List.of("Croissant Brioche délifrance", "Pão Campagne Francês",
+                "Pão Campagne Francês"),
                 report.getMovements().stream().map(m -> m.getItem().getName()).toList());
     }
 
     @Test
-    @Tag("H4Y-127-AC-8")
-    @Tag("H4Y-128-AC-6")
+    @Tag("H4Y-195-AC-1")
     void onPrepareImport_showPreviewAndSaveNothing_whenUserHasNotConfirmed() throws IOException {
-        StockImport preview = facade.prepareImport(xmlFile(xmlItem("Toalha", "unidade", 40)),
+        StockImport preview = facade.prepareImport(file("pedido.xml", productHeroXml()),
                 receptionist);
 
         assertEquals(1, preview.getMovements().size());
+        assertEquals(XML_PARTY_ID, preview.getSupplierPartyId());
+        assertEquals(XML_ITEM_CODE, preview.getMovements().get(0).getSupplierItemCode());
         assertNothingSaved();
     }
 

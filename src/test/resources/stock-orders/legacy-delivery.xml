@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<delivery>
+  <supplier>Fornecedor A</supplier>
+  <items>
+    <item>
+      <name>Toalha</name>
+      <unit>un</unit>
+      <quantity>10</quantity>
+    </item>
+  </items>
+</delivery>

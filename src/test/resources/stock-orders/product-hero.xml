@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Order>
+  <Header>
+    <OrderNumber>OC56974</OrderNumber>
+    <SupplierParty>
+      <PartyIdentifier>11PT920</PartyIdentifier>
+      <NameAddress>
+        <Name>ProductHero</Name>
+      </NameAddress>
+    </SupplierParty>
+  </Header>
+  <Line>
+    <LineNumber>1</LineNumber>
+    <Product>
+      <ProductIdentifier Agency="Supplier">PZ-1989</ProductIdentifier>
+      <ProductDescription>Toalha de banho 400g cinza</ProductDescription>
+    </Product>
+    <Quantity QuantityType="Count">
+      <Value UOM="Box">50</Value>
+    </Quantity>
+    <InformationalQuantity QuantityType="NetWeight">
+      <Value UOM="Kilogram">200</Value>
+    </InformationalQuantity>
+    <InformationalQuantity QuantityType="Count">
+      <Value UOM="Unit">500</Value>
+    </InformationalQuantity>
+    <PricePerUnit>
+      <CurrencyValue CurrencyType="EUR">2.51</CurrencyValue>
+      <Value UOM="Unit">1</Value>
+    </PricePerUnit>
+    <MonetaryAdjustment AdjustmentType="Tax">
+      <TaxAdjustment TaxType="VAT">
+        <TaxPercent>23</TaxPercent>
+        <TaxLocation>PT</TaxLocation>
+      </TaxAdjustment>
+    </MonetaryAdjustment>
+  </Line>
+</Order>

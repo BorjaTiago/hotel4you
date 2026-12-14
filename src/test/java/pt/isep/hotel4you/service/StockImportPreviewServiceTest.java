@@ -5,6 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.XML_ITEM_CODE;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.XML_PARTY_ID;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.cateringJson;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.legacyDeliveryXml;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.orderXml;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.productHeroXml;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.xmlLine;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,17 +32,18 @@ import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
-import pt.isep.hotel4you.domain.User;
 
 /**
- * Tests the preview of a supplier file before the save (UC-15 steps 4 and 5, teacher feedback
- * of 2026-10-30): prepareImport checks the file and saves nothing, confirmImport saves the
- * reviewed items.
+ * Tests the preview of a supplier Order file before the save: prepareImport checks the file and
+ * saves nothing, confirmImport saves the reviewed items and the supplier item links.
  */
 class StockImportPreviewServiceTest {
 
-    private final User manager = new Manager(1L, "Rui Costa", "rui", "hash");
-    private final User receptionist = new Receptionist(2L, "Ana Silva", "ana", "hash");
+    private static final String TOWEL = "Toalha de banho 400g cinza";
+    private static final String OLD_TOWEL = "Toalha de banho";
+
+    private final Manager manager = new Manager(1L, "Rui Costa", "rui", "hash");
+    private final Receptionist receptionist = new Receptionist(2L, "Ana Silva", "ana", "hash");
 
     @TempDir
     Path folder;
@@ -48,18 +56,13 @@ class StockImportPreviewServiceTest {
     void setUp() {
         repository = new InMemoryItemRepository();
         service = new StockService(repository);
-        towel = repository.save(new StockItem(null, "Toalha", "unidade", 10));
+        towel = repository.save(new StockItem(null, TOWEL, "unidade", 10));
     }
 
-    private Path delivery(int towels) throws IOException {
-        Path path = folder.resolve("entrega.xml");
-        Files.writeString(path, """
-                <delivery><supplier>Têxteis do Norte</supplier><items>
-                  <item><name>Toalha</name><unit>unidade</unit><quantity>%d</quantity></item>
-                  <item><name>Lençol</name><unit>unidade</unit><quantity>15</quantity></item>
-                </items></delivery>
-                """.formatted(towels), StandardCharsets.UTF_8);
-        return path;
+    private String file(String name, String content) throws IOException {
+        Path path = folder.resolve(name);
+        Files.writeString(path, content, StandardCharsets.UTF_8);
+        return path.toString();
     }
 
     private int stockOf(StockItem item) {
@@ -68,78 +71,140 @@ class StockImportPreviewServiceTest {
 
     private void assertNothingSaved() {
         assertEquals(10, stockOf(towel));
-        assertTrue(repository.findByName("Lençol").isEmpty());
+        assertEquals(1, repository.count());
         assertTrue(repository.findImports().isEmpty());
         assertTrue(repository.movements().isEmpty());
+        assertEquals(0, repository.linkCount());
+    }
+
+    /** Imports an older file that links the supplier code to an item with another description. */
+    private StockItem importLinkedItem() throws IOException {
+        service.importStock(file("antes.xml", orderXml(xmlLine(1, XML_ITEM_CODE, OLD_TOWEL, "Unit",
+                "5", null, "2.51", "EUR", "23"))), manager);
+        return repository.findByName(OLD_TOWEL).orElseThrow();
     }
 
     @Test
-    @Tag("H4Y-127-AC-8")
-    @Tag("H4Y-128-AC-6")
+    @Tag("H4Y-195-AC-1")
     void onPrepareImport_returnUnsavedPreviewAndSaveNothing_whenFileIsValid() throws IOException {
-        StockImport preview = service.prepareImport(delivery(40).toString(), receptionist);
+        StockImport preview = service.prepareImport(file("pedido.xml", productHeroXml()),
+                receptionist);
 
         assertNull(preview.getId());
-        assertEquals("Têxteis do Norte", preview.getSupplierName());
+        assertEquals("ProductHero", preview.getSupplierName());
         assertEquals(StockFileFormat.XML, preview.getFileFormat());
-        assertEquals(List.of("Toalha", "Lençol"),
+        assertEquals(List.of(TOWEL),
                 preview.getMovements().stream().map(m -> m.getItem().getName()).toList());
-        assertEquals(List.of(40, 15),
+        assertEquals(List.of(500),
                 preview.getMovements().stream().map(StockMovement::getQuantity).toList());
         assertNothingSaved();
     }
 
     @Test
-    @Tag("H4Y-127-AC-8")
-    @Tag("H4Y-128-AC-6")
+    @Tag("H4Y-195-AC-1")
+    void onPrepareImport_carrySupplierPartyAndItemCode_whenFileIsValid() throws IOException {
+        StockImport preview = service.prepareImport(file("pedido.xml", productHeroXml()), manager);
+
+        assertEquals(XML_PARTY_ID, preview.getSupplierPartyId());
+        assertEquals(XML_ITEM_CODE, preview.getMovements().get(0).getSupplierItemCode());
+        assertNothingSaved();
+    }
+
+    @Test
+    @Tag("H4Y-195-AC-1")
     void onPrepareImport_showCatalogueUnit_whenItemIsInCatalogue() throws IOException {
-        Path path = folder.resolve("entrega.xml");
-        Files.writeString(path, """
-                <delivery><supplier>Têxteis do Norte</supplier><items>
-                  <item><name>toalha</name><unit>caixa</unit><quantity>4</quantity></item>
-                  <item><name>Lençol</name><unit>caixa</unit><quantity>15</quantity></item>
-                </items></delivery>
-                """, StandardCharsets.UTF_8);
+        StockImport preview = service.prepareImport(file("pedido.xml", orderXml(
+                xmlLine(1, XML_ITEM_CODE, "toalha de banho 400g CINZA", "Box", "4", "40", "2.51",
+                        "EUR", "23"),
+                xmlLine(2, "NEW-1", "Lençol", "Unit", "15", null, "5.00", "EUR", "23"))),
+                manager);
 
-        StockImport preview = service.prepareImport(path.toString(), manager);
-
-        assertEquals(List.of("unidade", "caixa"),
+        assertEquals(List.of("unidade", "Unit"),
                 preview.getMovements().stream().map(m -> m.getItem().getUnit()).toList());
         assertNothingSaved();
     }
 
     @Test
-    @Tag("H4Y-127-AC-1")
-    @Tag("H4Y-127-AC-2")
-    void onConfirmImport_saveReviewedItems_whenUserConfirmsPreview() throws IOException {
-        StockImport preview = service.prepareImport(delivery(40).toString(), manager);
+    @Tag("H4Y-195-AC-4")
+    void onPrepareImport_resolveLinkedItem_whenSupplierCodeIsKnownWithOtherDescription()
+            throws IOException {
+        StockItem linked = importLinkedItem();
+        repository.update(new StockItem(linked.getId(), OLD_TOWEL, "caixa", 5));
+
+        StockImport preview = service.prepareImport(file("pedido.xml", productHeroXml()), manager);
+
+        StockItem shown = preview.getMovements().get(0).getItem();
+        assertEquals(OLD_TOWEL, shown.getName());
+        assertEquals("caixa", shown.getUnit());
+        assertEquals(2, repository.count());
+        assertEquals(1, repository.linkCount());
+    }
+
+    @Test
+    @Tag("H4Y-195-AC-4")
+    void onConfirmImport_addStockToLinkedItem_whenPreviewResolvedLinkedItem() throws IOException {
+        StockItem linked = importLinkedItem();
+        StockImport preview = service.prepareImport(file("pedido.xml", productHeroXml()), manager);
+
+        service.confirmImport(preview, manager);
+
+        assertEquals(505, stockOf(linked));
+        assertEquals(2, repository.count());
+        assertEquals(10, stockOf(towel));
+        assertEquals(1, repository.linkCount());
+    }
+
+    @Test
+    @Tag("H4Y-195-AC-3")
+    void onConfirmImport_saveStockAndSupplierLinks_whenUserConfirmsPreview() throws IOException {
+        StockImport preview = service.prepareImport(file("pedido.json", cateringJson()), manager);
 
         StockImport saved = service.confirmImport(preview, manager);
 
         assertNotNull(saved.getId());
-        assertEquals(50, stockOf(towel));
-        assertEquals(15, repository.findByName("Lençol").orElseThrow().getStockQuantity());
+        assertEquals("964070328", saved.getSupplierPartyId());
+        assertEquals(10000, repository.findByName("Croissant Brioche délifrance").orElseThrow()
+                .getStockQuantity());
+        assertEquals(200, repository.findByName("Pão Campagne Francês").orElseThrow()
+                .getStockQuantity());
+        assertEquals(3, repository.linkCount());
+        assertEquals(repository.findBySupplierItem("964070328", "13576129").orElseThrow().getId(),
+                repository.findBySupplierItem("964070328", "659985100").orElseThrow().getId());
         assertEquals(1, repository.findImports().size());
     }
 
     @Test
-    @Tag("H4Y-127-AC-8")
-    @Tag("H4Y-128-AC-6")
-    void onConfirmImport_saveReviewedQuantities_whenFileChangesAfterPreview() throws IOException {
-        Path file = delivery(40);
-        StockImport preview = service.prepareImport(file.toString(), manager);
-        delivery(999);
+    @Tag("H4Y-195-AC-1")
+    void onConfirmImport_saveLinkAndStock_whenCatalogueItemIsMatchedByName() throws IOException {
+        StockImport preview = service.prepareImport(file("pedido.xml", productHeroXml()), manager);
 
-        service.confirmImport(preview, manager);
+        StockImport saved = service.confirmImport(preview, manager);
 
-        assertEquals(50, stockOf(towel));
+        assertEquals(510, stockOf(towel));
+        assertEquals(towel.getId(), repository.findBySupplierItem(XML_PARTY_ID, XML_ITEM_CODE)
+                .orElseThrow().getId());
+        assertEquals(XML_ITEM_CODE, saved.getMovements().get(0).getSupplierItemCode());
     }
 
     @Test
-    @Tag("H4Y-128-AC-1")
+    @Tag("H4Y-195-AC-1")
+    void onConfirmImport_saveReviewedQuantities_whenFileChangesAfterPreview() throws IOException {
+        String path = file("pedido.xml", productHeroXml());
+        StockImport preview = service.prepareImport(path, manager);
+        file("pedido.xml", orderXml(xmlLine(1, XML_ITEM_CODE, TOWEL, "Unit", "999", null,
+                "2.51", "EUR", "23")));
+
+        service.confirmImport(preview, manager);
+
+        assertEquals(510, stockOf(towel));
+    }
+
+    @Test
+    @Tag("H4Y-195-AC-1")
     void onConfirmImport_saveConfirmingUserAndTimeOfConfirm_whenReceptionistConfirms()
             throws IOException {
-        StockImport preview = service.prepareImport(delivery(40).toString(), receptionist);
+        StockImport preview = service.prepareImport(file("pedido.xml", productHeroXml()),
+                receptionist);
         LocalDateTime before = LocalDateTime.now().withNano(0);
 
         StockImport saved = service.confirmImport(preview, receptionist);
@@ -152,20 +217,34 @@ class StockImportPreviewServiceTest {
     }
 
     @Test
-    @Tag("H4Y-127-AC-4")
-    void onPrepareImport_throwAccessDenied_whenUserIsRestaurantStaff() throws IOException {
-        String file = delivery(40).toString();
+    @Tag("H4Y-195-AC-7")
+    void onPrepareImport_throwAndSaveNothing_whenFileIsTheLegacyDeliveryFormat()
+            throws IOException {
+        String path = file("pedido.xml", legacyDeliveryXml());
 
-        assertThrows(AccessDeniedException.class, () -> service.prepareImport(file,
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.prepareImport(path, manager));
+
+        assertEquals("Formato do ficheiro não suportado. "
+                + "Use o formato Order (Header, SupplierParty, Line).", error.getMessage());
+        assertNothingSaved();
+    }
+
+    @Test
+    @Tag("H4Y-195-AC-1")
+    void onPrepareImport_throwAccessDenied_whenUserIsRestaurantStaff() throws IOException {
+        String path = file("pedido.xml", productHeroXml());
+
+        assertThrows(AccessDeniedException.class, () -> service.prepareImport(path,
                 new RestaurantStaff(3L, "João Lima", "joao", "hash")));
         assertNothingSaved();
     }
 
     @Test
-    @Tag("H4Y-127-AC-4")
+    @Tag("H4Y-195-AC-1")
     void onConfirmImport_throwAccessDeniedAndSaveNothing_whenRestaurantStaffConfirms()
             throws IOException {
-        StockImport preview = service.prepareImport(delivery(40).toString(), manager);
+        StockImport preview = service.prepareImport(file("pedido.xml", productHeroXml()), manager);
 
         assertThrows(AccessDeniedException.class, () -> service.confirmImport(preview,
                 new RestaurantStaff(3L, "João Lima", "joao", "hash")));
@@ -173,7 +252,7 @@ class StockImportPreviewServiceTest {
     }
 
     @Test
-    @Tag("H4Y-127-AC-3")
+    @Tag("H4Y-195-AC-1")
     void onConfirmImport_throw_whenNoFileWasLoaded() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> service.confirmImport(null, manager));
@@ -183,26 +262,27 @@ class StockImportPreviewServiceTest {
     }
 
     @Test
-    @Tag("H4Y-127-AC-3")
+    @Tag("H4Y-195-AC-1")
     void onConfirmImport_throwAndSaveOnce_whenPreviewIsConfirmedTwice() throws IOException {
         StockImport saved = service.confirmImport(
-                service.prepareImport(delivery(40).toString(), manager), manager);
+                service.prepareImport(file("pedido.xml", productHeroXml()), manager), manager);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> service.confirmImport(saved, manager));
 
         assertEquals("Esta importação já foi guardada.", error.getMessage());
-        assertEquals(50, stockOf(towel));
+        assertEquals(510, stockOf(towel));
         assertEquals(1, repository.findImports().size());
     }
 
     @Test
-    @Tag("H4Y-127-AC-3")
-    void onConfirmImport_throwAndSaveNothing_whenPreviewDataIsNotValid() {
+    @Tag("H4Y-195-AC-9")
+    void onConfirmImport_throwAndSaveNothing_whenPreviewQuantityIsNotValid() {
         LocalDateTime now = LocalDateTime.now();
-        StockImport bad = new StockImport(null, "Têxteis do Norte", now, StockFileFormat.XML,
-                manager, List.of(new StockMovement(new StockItem(null, "Toalha", "unidade", 0),
-                        MovementType.ENTRY, 0, null, now, manager)));
+        StockImport bad = new StockImport(null, "ProductHero", XML_PARTY_ID, now,
+                StockFileFormat.XML, manager, List.of(new StockMovement(
+                        new StockItem(null, TOWEL, "Unit", 0), MovementType.ENTRY, 0, null, now,
+                        manager, XML_ITEM_CODE)));
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> service.confirmImport(bad, manager));
@@ -212,9 +292,9 @@ class StockImportPreviewServiceTest {
     }
 
     @Test
-    @Tag("H4Y-127-AC-3")
+    @Tag("H4Y-195-AC-1")
     void onConfirmImport_throwAndSaveNothing_whenPreviewHasNoItems() {
-        StockImport empty = new StockImport(null, "Têxteis do Norte", LocalDateTime.now(),
+        StockImport empty = new StockImport(null, "ProductHero", XML_PARTY_ID, LocalDateTime.now(),
                 StockFileFormat.XML, manager, List.of());
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
