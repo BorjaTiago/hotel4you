@@ -48,13 +48,13 @@ class CardQueryServiceTest {
     private static final User MANAGER = new Manager(1L, "Rui Costa", "gestor", "hash");
     private static final User RECEPTIONIST = new Receptionist(2L, "Ana Silva", "ana", "hash");
 
-    private final InMemoryCardRepository cards = new InMemoryCardRepository();
     private final InMemoryCardAccessRecordRepository records = new InMemoryCardAccessRecordRepository();
     private final InMemoryRoomRepository rooms = new InMemoryRoomRepository();
     private final InMemoryLocationRepository locations = new InMemoryLocationRepository();
     private final InMemoryReservationRepository reservations = new InMemoryReservationRepository();
     private final InMemoryClientRepository clients = new InMemoryClientRepository();
     private final InMemoryUserRepository users = new InMemoryUserRepository();
+    private final InMemoryCardRepository cards = new InMemoryCardRepository(reservations, clients, users, rooms);
     private CardQueryService service;
     private Room room202;
     private Room room301;
@@ -76,7 +76,7 @@ class CardQueryServiceTest {
                 new LocationService(floors, locations),
                 new CardNumberGenerator(cards), new AccessCodeGenerator(), new AuthService(users),
                 Clock.fixed(FIRST.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
-        service = new CardQueryService(cardAccessService, cards, rooms, locations, reservations, clients, users);
+        service = new CardQueryService(cardAccessService, cards, rooms, locations);
     }
 
     private MagneticCard card(String number, boolean blocked) {

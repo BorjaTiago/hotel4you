@@ -94,7 +94,7 @@ class JdbcCardRepositoryTest {
 
     @Test
     @Tag("H4Y-202-AC-1")
-    void onFindAll_keepSqlCause_whenSqlFails() {
-        assertSqlCause(assertThrows(IllegalStateException.class, repository::findAll));
+    void onFindSummaries_keepSqlCause_whenSqlFails() {
+        assertSqlCause(assertThrows(IllegalStateException.class, repository::findSummaries));
     }
 }
