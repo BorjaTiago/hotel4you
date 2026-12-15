@@ -2,6 +2,7 @@ package pt.isep.hotel4you.data;
 
 import java.util.List;
 import java.util.Optional;
+import pt.isep.hotel4you.domain.CardSummary;
 import pt.isep.hotel4you.domain.MagneticCard;
 
 /** Stores and finds magnetic cards. */
@@ -61,12 +62,13 @@ public interface CardRepository {
     List<MagneticCard> findMasters();
 
     /**
-     * Finds all cards, client and master, the oldest card first (H4Y-202).
+     * Finds all cards, client and master, the oldest card first, with the owner, the room and the
+     * state of each card (H4Y-202). One query reads all the data.
      *
-     * @return the cards, or an empty list
+     * @return one line per card, or an empty list
      * @throws IllegalStateException if the database is not available
      */
-    List<MagneticCard> findAll();
+    List<CardSummary> findSummaries();
 
     /**
      * Saves a new card with the hash of its access code.

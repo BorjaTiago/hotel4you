@@ -8,6 +8,7 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import pt.isep.hotel4you.domain.CardSummary;
 import pt.isep.hotel4you.domain.CardType;
 import pt.isep.hotel4you.domain.MagneticCard;
 
@@ -108,14 +109,23 @@ public class JdbcCardRepository implements CardRepository {
     }
 
     @Override
-    public List<MagneticCard> findAll() {
-        String sql = "SELECT " + COLUMNS + " FROM access_cards ORDER BY id";
+    public List<CardSummary> findSummaries() {
+        String sql = """
+                SELECT a.id, a.card_number, a.reservation_id, a.user_id, a.is_master, a.active, a.blocked_at,
+                    a.access_code_hash, COALESCE(c.name, u.name, '') AS owner_name, rm.number AS room_number
+                FROM access_cards a
+                LEFT JOIN reservations r ON r.id = a.reservation_id
+                LEFT JOIN customers c ON c.id = r.customer_id
+                LEFT JOIN rooms rm ON rm.id = r.room_id
+                LEFT JOIN users u ON u.id = a.user_id
+                ORDER BY a.id
+                """;
         try (Connection connection = database.connect();
                 PreparedStatement statement = Database.prepare(connection, sql);
                 ResultSet row = statement.executeQuery()) {
-            List<MagneticCard> cards = new ArrayList<>();
+            List<CardSummary> cards = new ArrayList<>();
             while (row.next()) {
-                cards.add(read(row));
+                cards.add(readSummary(row));
             }
             return cards;
         } catch (SQLException e) {
@@ -168,6 +178,14 @@ public class JdbcCardRepository implements CardRepository {
                 row.getBoolean("is_master") ? CardType.MASTER : CardType.CLIENT, reservation, user,
                 row.getBoolean("active"), blockedAt == null ? null : blockedAt.toLocalDateTime(),
                 row.getString("access_code_hash"));
+    }
+
+    private static CardSummary readSummary(ResultSet row) throws SQLException {
+        MagneticCard card = read(row);
+        int number = row.getInt("room_number");
+        Integer roomNumber = row.wasNull() ? null : number;
+        return new CardSummary(card.getNumber(), card.getType(), card.getReservationId(),
+                row.getString("owner_name"), roomNumber, card.getState());
     }
 
     private static String bit(boolean value) {
