@@ -17,6 +17,7 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -203,6 +204,60 @@ class JdbcFeedbackRepositoryTest {
         assertSame(failure, error.getCause());
     }
 
+    @Test
+    @Tag("H4Y-201-AC-3")
+    @Tag("H4Y-201-AC-5")
+    void onFindByReservation_readFeedbackOfReservationNewestFirst_whenRowsExist() {
+        LocalDateTime earlier = NOW.minusHours(1);
+        Map<String, Object> reservation = Map.of("reservation_id", 21L, "room_number", 202,
+                "start_date", Date.valueOf(LocalDate.of(2026, 12, 1)),
+                "end_date", Date.valueOf(LocalDate.of(2026, 12, 4)), "reservation_status", "checked_in");
+        Map<String, Object> suggestion = new HashMap<>(reservation);
+        suggestion.putAll(Map.of("id", 14L, "type", "suggestion", "description", "Mais toalhas.",
+                "created_at", Timestamp.valueOf(NOW)));
+        Map<String, Object> complaint = new HashMap<>(reservation);
+        complaint.putAll(Map.of("id", 12L, "type", "complaint", "description", "Frio.",
+                "created_at", Timestamp.valueOf(earlier)));
+        database.rows = List.of(suggestion, complaint);
+
+        List<Feedback> list = repository.findByReservation(21L);
+
+        String sql = database.sql.replaceAll("\\s+", " ");
+        assertTrue(sql.contains("LEFT JOIN reservations r ON r.id = f.reservation_id"));
+        assertTrue(sql.contains("WHERE f.reservation_id = ?"));
+        assertTrue(sql.contains("ORDER BY f.created_at DESC, f.id DESC"));
+        assertEquals(List.of(21L), database.bound);
+        assertEquals(2, list.size());
+        assertEquals(FeedbackType.SUGGESTION, list.get(0).getType());
+        assertEquals("Mais toalhas.", list.get(0).getDescription());
+        assertEquals(NOW, list.get(0).getCreatedAt());
+        assertEquals(FeedbackType.COMPLAINT, list.get(1).getType());
+        assertEquals(earlier, list.get(1).getCreatedAt());
+        assertEquals(21L, list.get(1).getReservation().id());
+        assertEquals(List.of("result", "statement", "connection"), database.closed);
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-4")
+    void onFindByReservation_returnEmptyList_whenReservationHasNoFeedback() {
+        database.rows = List.of();
+
+        assertTrue(repository.findByReservation(21L).isEmpty());
+        assertEquals(List.of(21L), database.bound);
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-3")
+    void onFindByReservation_throwNotAvailable_whenDatabaseFails() {
+        database.failure = new SQLException("down");
+        database.rows = List.of();
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> repository.findByReservation(21L));
+
+        assertEquals(Database.NOT_AVAILABLE, error.getMessage());
+    }
+
     private static class RecordingDatabase extends Database {
         private final List<String> closed = new ArrayList<>();
         private final List<Object> bound = new ArrayList<>();
@@ -235,7 +290,7 @@ class JdbcFeedbackRepositoryTest {
             return (PreparedStatement) Proxy.newProxyInstance(
                     PreparedStatement.class.getClassLoader(), new Class<?>[] {PreparedStatement.class},
                     (proxy, method, args) -> switch (method.getName()) {
-                        case "setLong", "setString" -> {
+                        case "setLong", "setString", "setObject" -> {
                             bound.add(args[1]);
                             yield null;
                         }

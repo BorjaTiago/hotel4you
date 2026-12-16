@@ -15,18 +15,20 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.isep.hotel4you.data.InMemoryFeedbackRepository;
+import pt.isep.hotel4you.domain.CardType;
 import pt.isep.hotel4you.domain.Client;
 import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.DocumentType;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
+import pt.isep.hotel4you.domain.MagneticCard;
 import pt.isep.hotel4you.domain.Manager;
 import pt.isep.hotel4you.domain.Receptionist;
 import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.User;
 
-/** Tests the rules to register and list the suggestions and complaints (H4Y-111, H4Y-131, H4Y-192, H4Y-193, RF-27). */
+/** Tests the rules to register and list the suggestions and complaints (H4Y-111, H4Y-131, H4Y-192, H4Y-193, H4Y-201, RF-27). */
 class FeedbackServiceTest {
     private static final User MANAGER = new Manager(1L, "Rui Costa", "rui", "hash");
     private static final User RECEPTIONIST = new Receptionist(2L, "Ana Silva", "ana", "hash");
@@ -247,5 +249,44 @@ class FeedbackServiceTest {
     @Tag("H4Y-193-AC-5")
     void onList_throwAccessDenied_whenNoUserIsLoggedIn() {
         assertThrows(AccessDeniedException.class, () -> service.list(FeedbackType.COMPLAINT, null));
+    }
+
+    // --- the client with the card reads the feedback of the reservation (H4Y-201) ---
+
+    private static final MagneticCard CLIENT_CARD =
+            new MagneticCard(5L, "12345", CardType.CLIENT, 21L, null, true, null);
+
+    @Test
+    @Tag("H4Y-201-AC-3")
+    @Tag("H4Y-201-AC-5")
+    void onListByCard_returnAllFeedbackOfCardReservationNewestFirst_whenReceptionAndClientRecorded() {
+        ClientReservation other = new ClientReservation(22L, 301, LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 12, 4), ReservationStatus.CHECKED_IN);
+        Feedback byReception = service.save(CLIENT, RESERVATION, FeedbackType.COMPLAINT, "Frio.", RECEPTIONIST);
+        service.save(CLIENT, other, FeedbackType.COMPLAINT, "Barulho.", RECEPTIONIST);
+        service.save(CLIENT, null, FeedbackType.SUGGESTION, "Sem reserva.", RECEPTIONIST);
+        Feedback byClient = repository.save(CLIENT, RESERVATION, FeedbackType.SUGGESTION, "Mais toalhas.");
+
+        assertEquals(List.of(byClient, byReception), service.listByCard(CLIENT_CARD));
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-4")
+    void onListByCard_returnEmptyList_whenReservationHasNoFeedback() {
+        service.save(CLIENT, null, FeedbackType.COMPLAINT, "Barulho.", RECEPTIONIST);
+
+        assertTrue(service.listByCard(CLIENT_CARD).isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-5")
+    void onListByCard_throwAccessDenied_whenCardHasNoReservation() {
+        MagneticCard master = new MagneticCard(6L, "90001", CardType.MASTER, null, 1L, true, null);
+
+        AccessDeniedException error = assertThrows(AccessDeniedException.class,
+                () -> service.listByCard(master));
+
+        assertEquals("Só o cartão de uma reserva mostra as sugestões e reclamações.", error.getMessage());
+        assertThrows(AccessDeniedException.class, () -> service.listByCard(null));
     }
 }

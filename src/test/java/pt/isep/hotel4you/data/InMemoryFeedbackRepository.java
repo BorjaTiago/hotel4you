@@ -29,6 +29,15 @@ public class InMemoryFeedbackRepository implements FeedbackRepository {
         return saved.reversed().stream().filter(feedback -> feedback.getType() == type).toList();
     }
 
+    /** @return the saved rows of the reservation, the newest first, like the SQL Server repository */
+    @Override
+    public List<Feedback> findByReservation(long reservationId) {
+        return saved.reversed().stream()
+                .filter(feedback -> feedback.getReservation() != null
+                        && feedback.getReservation().id() == reservationId)
+                .toList();
+    }
+
     /** @return the saved rows, in save order */
     public List<Feedback> saved() {
         return List.copyOf(saved);

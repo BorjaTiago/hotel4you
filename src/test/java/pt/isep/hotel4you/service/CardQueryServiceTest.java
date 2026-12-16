@@ -28,7 +28,7 @@ import pt.isep.hotel4you.domain.Receptionist;
 import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.User;
 
-/** Tests the card queries with the place names (H4Y-155) and the card numbers (H4Y-156). */
+/** Tests the card queries with the place names (H4Y-155, H4Y-201) and the card numbers (H4Y-156). */
 class CardQueryServiceTest {
 
     private static final LocalDateTime FIRST = LocalDateTime.of(2026, 11, 24, 10, 0);
@@ -132,6 +132,34 @@ class CardQueryServiceTest {
         assertEquals(List.of(new CardEntry("12345", CardType.CLIENT, "Quarto 202", FIRST)),
                 facade.getPlacesByCard("12345", MANAGER));
         assertThrows(CardNotFoundException.class, () -> facade.getPlacesByCard("99999", MANAGER));
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-2")
+    void onListCardEntries_showOnlyOwnPlacesWithTime_whenClientCardEnteredPlaces() {
+        MagneticCard card = card("12345", false);
+        MagneticCard other = card("12346", false);
+        records.save(new CardAccessRecord(null, card.getId(), room202.getId(), null, FIRST));
+        records.save(new CardAccessRecord(null, other.getId(), room301.getId(), null, FIRST));
+        records.save(new CardAccessRecord(null, card.getId(), null, restaurant.getId(), SECOND));
+        HotelFacade facade = new HotelFacade(null, null, null, null, null, null, null, null, null, service, null, null,
+                null, null, null);
+
+        assertEquals(List.of(
+                new CardEntry("12345", CardType.CLIENT, "Quarto 202", FIRST),
+                new CardEntry("12345", CardType.CLIENT, "Restaurante", SECOND)), facade.listCardEntries(card));
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-2")
+    void onListCardEntries_returnEmptyList_whenCardWasNeverUsed() {
+        assertTrue(service.listCardEntries(card("12345", false)).isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-2")
+    void onListCardEntries_throw_whenNoCardIsLoggedIn() {
+        assertThrows(IllegalArgumentException.class, () -> service.listCardEntries(null));
     }
 
     private MagneticCard masterCard(String number) {

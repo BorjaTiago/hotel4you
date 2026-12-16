@@ -10,10 +10,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import pt.isep.hotel4you.data.InMemoryFeedbackRepository;
+import pt.isep.hotel4you.domain.CardType;
 import pt.isep.hotel4you.domain.Client;
 import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.DocumentType;
 import pt.isep.hotel4you.domain.FeedbackType;
+import pt.isep.hotel4you.domain.MagneticCard;
 import pt.isep.hotel4you.domain.Manager;
 import pt.isep.hotel4you.domain.Permission;
 import pt.isep.hotel4you.domain.Receptionist;
@@ -21,7 +23,7 @@ import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.User;
 
-/** Tests the suggestion and complaint record and list at the facade boundary (H4Y-111, H4Y-131, H4Y-192, H4Y-193). */
+/** Tests the suggestion and complaint record and list at the facade boundary (H4Y-111, H4Y-131, H4Y-192, H4Y-193, H4Y-201). */
 class FeedbackFacadeTest {
     private final User manager = new Manager(1L, "Rui Costa", "rui", "hash");
     private final User receptionist = new Receptionist(2L, "Ana Silva", "ana", "hash");
@@ -114,5 +116,18 @@ class FeedbackFacadeTest {
         assertTrue(facade.canUse(manager, Permission.VIEW_FEEDBACK));
         assertFalse(facade.canUse(receptionist, Permission.VIEW_FEEDBACK));
         assertFalse(facade.canUse(restaurantStaff, Permission.VIEW_FEEDBACK));
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-3")
+    void onListCardFeedback_returnFeedbackOfCardReservation_whenClientCardIsLoggedIn() {
+        Client client = new Client(7L, "Maria Sousa", DocumentType.CC, "12345678",
+                LocalDate.of(1990, 5, 1), "912345678", "PT", null, null);
+        ClientReservation reservation = new ClientReservation(21L, 202, LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 12, 4), ReservationStatus.CHECKED_IN);
+        facade.saveFeedback(client, reservation, FeedbackType.COMPLAINT, "Frio.", receptionist);
+        MagneticCard card = new MagneticCard(5L, "12345", CardType.CLIENT, 21L, null, true, null);
+
+        assertEquals(repository.saved(), facade.listCardFeedback(card));
     }
 }
