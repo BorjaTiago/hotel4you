@@ -26,7 +26,7 @@
             <TableColumn fx:id="roomColumn" text="Quarto" prefWidth="70" styleClass="number-column"/>
             <TableColumn fx:id="stateColumn" text="Estado" prefWidth="110"/>
         </columns>
-        <placeholder><Label text="Não existem cartões."/></placeholder>
+        <placeholder><Label fx:id="emptyLabel"/></placeholder>
     </TableView>
     <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
 </VBox>

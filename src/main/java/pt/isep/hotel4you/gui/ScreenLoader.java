@@ -35,15 +35,7 @@ public class ScreenLoader {
      * @throws IllegalStateException if the screen cannot be opened
      */
     public Parent load(String fxmlName) {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlName));
-        loader.setControllerFactory(type -> createController(type));
-        try {
-            Parent root = loader.load();
-            root.getStylesheets().add(getClass().getResource("style.css").toExternalForm());
-            return root;
-        } catch (IOException e) {
-            throw new IllegalStateException("Não foi possível abrir o ecrã.");
-        }
+        return load(fxmlName, Object.class, controller -> { });
     }
 
     /**

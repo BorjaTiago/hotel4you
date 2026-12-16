@@ -35,6 +35,7 @@ public class CardListController {
     @FXML private TableColumn<CardSummary, String> ownerColumn;
     @FXML private TableColumn<CardSummary, String> roomColumn;
     @FXML private TableColumn<CardSummary, String> stateColumn;
+    @FXML private Label emptyLabel;
     @FXML private Label messageLabel;
 
     /**
@@ -74,6 +75,7 @@ public class CardListController {
         } catch (RuntimeException error) {
             allCards = List.of();
             cardTable.getItems().clear();
+            emptyLabel.setText("");
             showMessage(error.getMessage(), false);
         }
     }
@@ -81,6 +83,7 @@ public class CardListController {
     private void applyFilter() {
         List<CardSummary> shown = filter(allCards, chosenType());
         cardTable.getItems().setAll(shown);
+        emptyLabel.setText(emptyText(chosenType()));
         showMessage(resultMessage(shown), !shown.isEmpty());
     }
 
@@ -127,10 +130,18 @@ public class CardListController {
         return cards.stream().filter(card -> card.type() == type).toList();
     }
 
-    /** Tells how many cards the list shows, or that no card exists. */
+    /** Tells that no card of the chosen type exists, or that no card exists when the type is null. */
+    static String emptyText(CardType type) {
+        if (type == null) {
+            return "Não existem cartões.";
+        }
+        return type == CardType.MASTER ? "Não existem cartões mestre." : "Não existem cartões de cliente.";
+    }
+
+    /** Tells how many cards the list shows, or an empty text when the table already says it is empty. */
     static String resultMessage(List<CardSummary> cards) {
         if (cards.isEmpty()) {
-            return "Não existem cartões.";
+            return "";
         }
         return cards.size() == 1 ? "1 cartão." : cards.size() + " cartões.";
     }
