@@ -4,8 +4,6 @@ summary: Calcular o preço total da reserva
 parent: epic-extra-services-pricing
 requirements: [RF-06, RF-07, RF-09]
 points: 5
-Na H4Y-200, o total soma as cobranças únicas aos preços por noite multiplicados pelas noites. Um extra adicionado depois do check-in é cobrado uma vez. A lista e os detalhes mostram o mesmo total, sem IVA.
-
 points_suggested: 5
 status: approved
 jira_key:
@@ -56,6 +54,8 @@ Para que eu diga ao cliente o valor correto da estadia.
 
 ## Notas
 Preços fixos por noite (Q-11, decisão da equipa). Valores dos exemplos são só ilustrativos. Dependências (auditoria 2026-10-16): nenhuma forte. Construir e testar sozinha: reservas de teste com preço base, extras e serviços já gravados, e um tipo sem preço base (foundation T4). O AC-4 testa o recálculo depois de retirar o extra nos dados de teste; o ecrã de remoção é de story-adicionar-extras-quarto-reserva (sprint 12). Fase pelo priorizador (Q-25).
+
+Na H4Y-200, o total soma as cobranças únicas aos preços por noite multiplicados pelas noites. Um extra adicionado depois do check-in é cobrado uma vez. A lista e os detalhes mostram o mesmo total, sem IVA.
 
 points_suggested: 5
 reference: Realizar check-in com cartão magnético (5)

@@ -270,7 +270,7 @@ Ids above show a fresh catalogue. Code uses saved identifiers and does not assum
 
 ### reservation_extras
 
-SQL v20 stores each room extra at the agreed price. The key combines the reservation and the catalogue entry. Selecting a new view replaces the old view in the same transaction. SQL v25 adds `charged_once`. The default keeps existing extras billed per night. An extra added after check-in uses one charge for the stay.
+SQL v20 stores each room extra at the agreed price. SQL v26 adds `charged_once` to the key alongside the reservation and the catalogue entry. Existing extras keep their nightly charge. The same extra can also have a separate one-time charge after check-in. Selecting a new view replaces the old view in the same transaction.
 
 ### reservation_services
 
@@ -279,12 +279,12 @@ SQL v20 stores each room extra at the agreed price. The key combines the reserva
 **Why this way:**
 - The table stores one row per included service or room service request. Three separate drink requests give three rows.
 - The table copies the agreed price in `unit_price`. A room service request can have no price.
-- `used_at = NULL` marks a paid service included in the reservation total. SQL v25 adds `charged_once` to record whether it applies once or per night.
+- `used_at = NULL` marks a paid service included in the reservation total. SQL v26 adds `charged_once` to record whether it applies once or per night.
 - A request for an initial or manager-created room service is a row here. `used_at` is the time of the request (Q-33). `database/v18-create-reservation-services.sql` creates the table (H4Y-110). The save adds the row only when the room has a reservation with check-in.
 - Room views are saved in `reservation_extras`.
 - All FKs are `NO ACTION` (Q-36). To delete a reservation, the backend deletes these rows first, in the same transaction (RF-22).
 
-SQL v21 requires a saved price for an included service and allows one included row per reservation and catalogue entry. Services added before check-in use a nightly charge. Services added after check-in use one charge (H4Y-200). A room service request keeps its own time in `used_at` and stays outside the reservation total.
+SQL v21 requires a saved price for an included service. SQL v26 allows one included row for each charge frequency. Services added before check-in use a nightly charge. Services added after check-in use a separate one-time charge (H4Y-200). A room service request keeps its own time in `used_at` and stays outside the reservation total.
 
 **Other option:** `quantity` in one row, and `ON DELETE CASCADE`. We did not. One row per use keeps each request time. No CASCADE means the database never deletes data by itself.
 

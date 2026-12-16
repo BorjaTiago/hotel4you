@@ -64,11 +64,11 @@ The [story draft](../../.agent/drafts/story-criar-servicos-quarto.md) traces RF-
 
 ## H4Y-200 Extras and reservation totals
 
-[H4Y-200](https://isep-team-p95gzvlc.atlassian.net/browse/H4Y-200) covers RF-07, RF-09 and RF-11. SQL v25 keeps the charge frequency next to the saved price. The list and the price details use `ReservationPrice.total()` for the total without tax.
+[H4Y-200](https://isep-team-p95gzvlc.atlassian.net/browse/H4Y-200) covers RF-07, RF-09 and RF-11. SQL v26 keeps the charge frequency next to the saved price. The list and the price details use `ReservationPrice.total()` for the total without tax.
 
 | Criteria | Classes and methods | Tests |
 |----------|---------------------|-------|
-| AC-1 to AC-5, AC-9 and AC-10 | `ReservationStatus.allowsExtraChanges`, `ReservationExtrasService.add`, `ReservationExtrasService.remove`, `JdbcReservationExtrasRepository.add`, `JdbcReservationExtrasRepository.remove`, `ReservationExtrasController.canEdit` | `ReservationExtrasServiceTest`, `ReservationServicesServiceTest`, `ReservationExtrasControllerTest` |
+| AC-1 to AC-5, AC-9 and AC-10 | `ReservationStatus.allowsExtraChanges`, `ReservationExtrasService.add`, `ReservationExtrasService.remove`, `JdbcReservationExtrasRepository.add`, `JdbcReservationExtrasRepository.remove`, `ReservationExtrasController.canEdit` | `ReservationExtrasServiceTest`, `ReservationServicesServiceTest`, `ReservationExtrasControllerTest`, `JdbcReservationPaidServicesIntegrationTest` |
 | AC-6 to AC-8 | `JdbcReservationRepository.findActive`, `ReservationSummary.totalPrice`, `ReservationPrice.total`, `ReservationsController.reloadAfterExtraChange` | `JdbcReservationPaidServicesIntegrationTest` |
 
 ## Non-functional requirements

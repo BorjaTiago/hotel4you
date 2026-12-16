@@ -111,7 +111,7 @@ reservation_extras
   reservation_id        INT NOT NULL FK reservations  -- Part of the primary key.
   extra_price_id        SMALLINT NOT NULL FK extra_prices -- Part of the primary key.
   unit_price            DECIMAL(8,2) NOT NULL         -- Saved price.
-  charged_once          BIT NOT NULL DEFAULT 0        -- 1 for an extra added after check-in (v25).
+  charged_once          BIT NOT NULL DEFAULT 0        -- Part of the primary key. 1 = charge once (v26).
 
 reservation_services
   id                    INT IDENTITY PK               -- Internal ID of the service in the reservation.
@@ -119,7 +119,7 @@ reservation_services
   extra_price_id        SMALLINT NOT NULL FK extra_prices -- Service included or used.
   unit_price            DECIMAL(8,2) NULL             -- Price at that time. Does not change if the service price changes. NULL = no price.
   used_at               DATETIME2(0) NULL             -- When the service was used. For a room service request: the time of the request. NULL = included but not used yet.
-  charged_once          BIT NOT NULL DEFAULT 0        -- 1 for an included paid service added after check-in (v25).
+  charged_once          BIT NOT NULL DEFAULT 0        -- 1 for an included paid service added after check-in (v26).
 
 access_cards
   id                    INT IDENTITY PK                 -- Internal card ID.
@@ -171,7 +171,7 @@ feedback
 - `reservations`: one customer, one room, a date range and a `status` (reserved, cancelled, checked_in, checked_out). Stores the real check-in and check-out times and the user who created it. No price column: the total is computed from `base_price` and the services.
 - `extra_prices`: SQL v14 creates the nine initial room extras and paid services without overwriting saved prices. `ROOM_EXTRA` and `PAID_SERVICE` use a price per night. [SQL v24](../../database/v24-alter-extra-prices-room-service.sql) adds `ROOM_SERVICE` for custom services with a price per request (H4Y-191). SQL v18 creates `reservation_services` for the requests. Run v18 and v24 after v14.
 - `reservation_services`: services used in a reservation. `unit_price` is a copy of the price at that time. `used_at = NULL` means included but not used yet. Room service requests (food, drink, laundry) use this table. `used_at` is the time of the request. SQL v18 (H4Y-110) creates it. The room service save adds a row only for a `checked_in` reservation of the room.
-- `reservation_extras`: v20 stores room extras and their saved prices. [SQL v25](../../database/v25-alter-reservation-extra-charges.sql) adds `charged_once` here and to `reservation_services`. The repository locks the reservation before it changes the extras. An extra added after check-in uses one charge. Existing entries keep their nightly charge. The reservation total uses only included service rows, where `used_at IS NULL`.
+- `reservation_extras`: v20 stores room extras and their saved prices. [SQL v26](../../database/v26-alter-reservation-extra-charges.sql) adds `charged_once` here and to `reservation_services`. The repository locks the reservation before it changes the extras. An extra added after check-in uses one charge. Existing entries keep their nightly charge. The reservation total uses only included service rows, where `used_at IS NULL`.
 
 ### Access control
 - `access_cards`: a card belongs to a reservation (customer) or to a user (staff). `is_master = 1` opens everything. `blocked_at` records a block. SQL v16 (H4Y-121) creates it. Checks: `ck_access_cards_owner` (exactly one of `reservation_id` and `user_id`) and `ck_access_cards_master` (a master card has a `user_id`). The Java `CardType` is `MASTER` when `is_master = 1`, else `CLIENT`. SQL v17 (H4Y-132) adds `access_code_hash`: the BCrypt hash of the access code, like `users.password_hash`. The clear code is never saved.
@@ -228,8 +228,8 @@ T-SQL has no boolean type. Do not compare two conditions with `=` or `<>`. Use A
 | room_items | PK (`room_id`, `item_id`); `quantity > 0` |
 | extra_prices | `name` UNIQUE; `type IN ('ROOM_EXTRA','PAID_SERVICE','ROOM_SERVICE')` (v24); `price IS NULL OR price >= 0` |
 | reservations | `end_date > start_date`; `status` in the 4 values, default `'reserved'`; check-in and check-out dates match the status (see below); `checked_out_at >= checked_in_at` |
-| reservation_services | all FKs NO ACTION; a paid service included in the reservation requires a non-negative price; v21 allows one included row per reservation and catalogue entry |
-| reservation_extras | one row per reservation and catalogue entry; `unit_price >= 0` |
+| reservation_services | All FKs NO ACTION. An included paid service requires a non-negative price. The filtered unique index covers reservation, catalogue entry and charge frequency where `used_at IS NULL` (v26). |
+| reservation_extras | One row per reservation, catalogue entry and charge frequency (v26); `unit_price >= 0`. |
 | access_cards | card belongs to a reservation OR a user; `is_master = 0 OR user_id IS NOT NULL`; `card_number` UNIQUE |
 | access_logs | entry is in a location OR a room |
 | stock_movements | `type IN ('in','use','out')`; `quantity > 0` (v12). v15 (H4Y-106) adds `ck_stock_movements_exit_reason`: `exit_reason IN ('discard','return','loss')` or NULL, and `ck_stock_movements_type_reason`: an `out` has a reason, an `in` or a `use` has none. |

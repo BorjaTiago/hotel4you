@@ -95,7 +95,7 @@ docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MySt
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v21-alter-reservation-services-included.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v22-create-stock-imports.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v24-alter-extra-prices-room-service.sql
-docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v25-alter-reservation-extra-charges.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v26-alter-reservation-extra-charges.sql
 ```
 
 Without Docker (`sqlcmd` comes with SQL Server, or open the files in SQL Server Management Studio and run them):
@@ -124,7 +124,7 @@ sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v20-crea
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v21-alter-reservation-services-included.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v22-create-stock-imports.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v24-alter-extra-prices-room-service.sql
-sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v25-alter-reservation-extra-charges.sql
+sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v26-alter-reservation-extra-charges.sql
 ```
 
 `v10-alter-customers.sql` from H4Y-52 adds the full client data (document type, birth date, phone, nationality, email, NIF; Q-54). Run it once, after v8. It stops with an error if the `customers` table has rows or if it already ran.
@@ -144,7 +144,7 @@ Run `v20-create-reservation-extras.sql` to save room extras with their agreed pr
 
 H4Y-191 lets the manager create a service in **Preços extra**, with a price per request. Staff can then select it in **Serviço de quarto** for a room with check-in. Apply [v24](database/v24-alter-extra-prices-room-service.sql) after v14. You can run it again. It keeps existing prices and requests.
 
-Apply [v25](database/v25-alter-reservation-extra-charges.sql) after v20 and v21 to use the reservations list and edit extras during the stay (H4Y-200). Existing charges keep their nightly rate. Extras and paid services added after check-in use one charge for the stay.
+Apply [v26](database/v26-alter-reservation-extra-charges.sql) after v20 and v21 to use the reservations list and edit extras during the stay (H4Y-200). Existing charges keep their nightly rate. An extra can have a nightly charge and a separate one-time charge added after check-in. The receptionist can remove either charge on its own.
 
 `v22-create-stock-imports.sql` from H4Y-125 creates the `stock_imports` table and adds `import_id` to `stock_movements`, for the supplier file import (RF-28). Run it after v2 and v12. You can run it again: it skips what already exists. Without it, the supplier file import fails. The XML and JSON formats are in `docs/stock-file-format.md`.
 

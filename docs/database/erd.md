@@ -130,7 +130,7 @@ erDiagram
         INT reservation_id PK,FK
         SMALLINT extra_price_id PK,FK
         DECIMAL unit_price "saved price"
-        BIT charged_once "default 0, v25"
+        BIT charged_once PK "default 0, v26"
     }
     reservation_services {
         INT id PK
@@ -138,7 +138,7 @@ erDiagram
         SMALLINT extra_price_id FK
         DECIMAL unit_price "nullable"
         DATETIME2 used_at
-        BIT charged_once "default 0, v25"
+        BIT charged_once "default 0, v26"
     }
     access_cards {
         INT id PK

@@ -335,7 +335,7 @@ classDiagram
         +listReservationExtraOptions(type: ExtraType, actor: User) List~ExtraService~
         +listReservationExtras(reservationId: long, type: ExtraType, actor: User) List~ReservationExtra~
         +addReservationExtra(reservationId: long, extraPriceId: long, type: ExtraType, actor: User) void
-        +removeReservationExtra(reservationId: long, extraPriceId: long, type: ExtraType, actor: User) void
+        +removeReservationExtra(reservationId: long, extraPriceId: long, type: ExtraType, chargedOnce: boolean, actor: User) void
         +quoteReservationPrice(reservationId: long, actor: User) ReservationPrice
         +listClientReservations(client: Client, actor: User) List~ClientReservation~
         +cancelReservation(reservationId: long, actor: User) void
@@ -935,19 +935,19 @@ classDiagram
         +listCatalogue(actor: User) List~ExtraService~
         +listExtras(reservationId: long, actor: User) List~ReservationExtra~
         +addExtra(reservationId: long, extraPriceId: long, actor: User) void
-        +removeExtra(reservationId: long, extraPriceId: long, actor: User) void
+        +removeExtra(reservationId: long, extraPriceId: long, chargedOnce: boolean, actor: User) void
     }
     class ReservationServicesService {
         +listCatalogue(actor: User) List~ExtraService~
         +listServices(reservationId: long, actor: User) List~ReservationExtra~
         +addService(reservationId: long, extraPriceId: long, actor: User) void
-        +removeService(reservationId: long, extraPriceId: long, actor: User) void
+        +removeService(reservationId: long, extraPriceId: long, chargedOnce: boolean, actor: User) void
     }
     class ReservationExtrasRepository {
         <<interface>>
         +findByReservation(reservationId: long, type: ExtraType) List~ReservationExtra~
         +add(reservationId: long, extra: ExtraService, replacedExtraId: Long) boolean
-        +remove(reservationId: long, extraPriceId: long, type: ExtraType) boolean
+        +remove(reservationId: long, extraPriceId: long, type: ExtraType, chargedOnce: boolean) boolean
     }
     class JdbcReservationExtrasRepository
     class ReservationPriceController {
