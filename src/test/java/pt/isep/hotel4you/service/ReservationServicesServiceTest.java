@@ -64,7 +64,7 @@ class ReservationServicesServiceTest {
 
         assertEquals(List.of(new BigDecimal("20.00"), new BigDecimal("10.00")),
                 service.listServices(BOOKING, actor).stream().map(ReservationExtra::unitPrice).toList());
-        service.removeService(BOOKING, EVENTS, actor);
+        service.removeService(BOOKING, EVENTS, false, actor);
         assertEquals(List.of(FOOD), service.listServices(BOOKING, actor).stream()
                 .map(ReservationExtra::extraPriceId).toList());
     }
@@ -88,7 +88,7 @@ class ReservationServicesServiceTest {
         reservations.checkIn(BOOKING);
 
         service.addService(BOOKING, FOOD, actor);
-        service.removeService(BOOKING, SPA, actor);
+        service.removeService(BOOKING, SPA, false, actor);
         assertEquals(List.of(FOOD), service.listServices(BOOKING, actor).stream()
                 .map(ReservationExtra::extraPriceId).toList());
     }

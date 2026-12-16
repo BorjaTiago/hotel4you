@@ -76,7 +76,7 @@ class ReservationExtrasFacadeTest {
         assertEquals(List.of(SPA, FOOD), includedIds(ExtraType.PAID_SERVICE));
         assertEquals(new BigDecimal("145.00"), facade.quoteReservationPrice(BOOKING, actor).pricePerNight());
 
-        facade.removeReservationExtra(BOOKING, SPA, ExtraType.PAID_SERVICE, actor);
+        facade.removeReservationExtra(BOOKING, SPA, ExtraType.PAID_SERVICE, false, actor);
 
         assertEquals(List.of(SEA), includedIds(ExtraType.ROOM_EXTRA));
         assertEquals(List.of(FOOD), includedIds(ExtraType.PAID_SERVICE));

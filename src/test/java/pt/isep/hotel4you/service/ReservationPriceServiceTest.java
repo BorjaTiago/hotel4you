@@ -86,7 +86,7 @@ class ReservationPriceServiceTest {
     void onQuote_recalculate_whenAnExtraIsRemoved() {
         extras.addExtra(THREE_NIGHTS, SEA, actor);
         assertEquals(new BigDecimal("285.00"), pricing.quote(THREE_NIGHTS, actor).total());
-        extras.removeExtra(THREE_NIGHTS, SEA, actor);
+        extras.removeExtra(THREE_NIGHTS, SEA, false, actor);
 
         assertEquals(new BigDecimal("240.00"), pricing.quote(THREE_NIGHTS, actor).total());
     }

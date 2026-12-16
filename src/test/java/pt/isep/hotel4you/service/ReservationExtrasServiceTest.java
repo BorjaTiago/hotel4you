@@ -85,7 +85,7 @@ class ReservationExtrasServiceTest {
     void onRemoveExtra_dropCharge_whenExtraIsRemoved() {
         service.addExtra(BOOKING, SEA, actor);
         assertEquals(new BigDecimal("95.00"), prices.quote(BOOKING, actor).pricePerNight());
-        service.removeExtra(BOOKING, SEA, actor);
+        service.removeExtra(BOOKING, SEA, false, actor);
 
         assertTrue(service.listExtras(BOOKING, actor).isEmpty());
         assertEquals(new BigDecimal("80.00"), prices.quote(BOOKING, actor).pricePerNight());
@@ -127,7 +127,7 @@ class ReservationExtrasServiceTest {
         assertEquals(message, assertThrows(IllegalStateException.class,
                 () -> service.addExtra(BOOKING, DRINKS, actor)).getMessage());
         assertEquals(message, assertThrows(IllegalStateException.class,
-                () -> service.removeExtra(BOOKING, SEA, actor)).getMessage());
+                () -> service.removeExtra(BOOKING, SEA, false, actor)).getMessage());
         assertEquals(List.of(SEA), service.listExtras(BOOKING, actor).stream()
                 .map(ReservationExtra::extraPriceId).toList());
         assertEquals(new BigDecimal("285.00"), prices.quote(BOOKING, actor).total());
@@ -168,9 +168,9 @@ class ReservationExtrasServiceTest {
         service.addExtra(BOOKING, DRINKS, actor);
         assertEquals(new BigDecimal("292.00"), prices.quote(BOOKING, actor).total());
         assertEquals(new BigDecimal("95.00"), prices.quote(BOOKING, actor).pricePerNight());
-        service.removeExtra(BOOKING, DRINKS, actor);
+        service.removeExtra(BOOKING, DRINKS, true, actor);
         assertEquals(new BigDecimal("285.00"), prices.quote(BOOKING, actor).total());
-        service.removeExtra(BOOKING, SEA, actor);
+        service.removeExtra(BOOKING, SEA, false, actor);
         assertEquals(new BigDecimal("240.00"), prices.quote(BOOKING, actor).total());
     }
 
@@ -184,6 +184,27 @@ class ReservationExtrasServiceTest {
         assertTrue(error.getMessage().contains("Defina o preço"));
         assertTrue(service.listExtras(BOOKING, actor).isEmpty());
         assertEquals(new BigDecimal("240.00"), prices.quote(BOOKING, actor).total());
+    }
+
+    @Test
+    @Tag("H4Y-200-AC-1")
+    @Tag("H4Y-200-AC-9")
+    void onAddExtra_keepBothPrices_whenNightlyExtraIsAddedAgainAfterCheckIn() {
+        service.addExtra(BOOKING, DRINKS, actor);
+        reservations.checkIn(BOOKING);
+        catalogue.updatePrice(DRINKS, new BigDecimal("9.00"));
+
+        service.addExtra(BOOKING, DRINKS, actor);
+
+        assertEquals(List.of(
+                new ReservationExtra(DRINKS, "Bebidas", new BigDecimal("7.00"), false),
+                new ReservationExtra(DRINKS, "Bebidas", new BigDecimal("9.00"), true)),
+                service.listExtras(BOOKING, actor));
+        assertEquals(new BigDecimal("270.00"), prices.quote(BOOKING, actor).total());
+        service.removeExtra(BOOKING, DRINKS, true, actor);
+        assertEquals(List.of(new ReservationExtra(DRINKS, "Bebidas", new BigDecimal("7.00"))),
+                service.listExtras(BOOKING, actor));
+        assertEquals(new BigDecimal("261.00"), prices.quote(BOOKING, actor).total());
     }
 
     @Test

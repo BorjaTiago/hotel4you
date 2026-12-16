@@ -45,12 +45,45 @@ class JdbcReservationPaidServicesIntegrationTest {
                 assertTrue(repository.add(reservationId, spa, null));
                 assertEquals(List.of(new ReservationExtra(spaId, "Spa", new BigDecimal("40.00"))),
                         repository.findByReservation(reservationId, ExtraType.PAID_SERVICE));
-                assertTrue(repository.remove(reservationId, spaId, ExtraType.PAID_SERVICE));
+                assertTrue(repository.remove(reservationId, spaId, ExtraType.PAID_SERVICE, false));
                 assertTrue(repository.findByReservation(reservationId, ExtraType.PAID_SERVICE).isEmpty());
                 assertEquals(1L, number(connection, """
                         SELECT COUNT(*) FROM reservation_services
                         WHERE reservation_id = ? AND extra_price_id = ? AND used_at IS NOT NULL
                         """, reservationId, spaId));
+            } finally {
+                deleteFixture(connection, fixture);
+            }
+        }
+    }
+
+    @Test
+    @Tag("H4Y-200-AC-1")
+    void onAddExtra_storeBothCharges_whenTheSameCatalogueEntryIsAddedBeforeAndAfterCheckIn() throws SQLException {
+        var reservations = new JdbcReservationRepository(database);
+        try (Connection connection = database.connect()) {
+            Fixture fixture = seed(connection);
+            try {
+                var drinks = new ExtraService(number(connection,
+                        "SELECT id FROM extra_prices WHERE name = N'Bebidas'"),
+                        "Bebidas", ExtraType.ROOM_EXTRA, new BigDecimal("7.00"));
+                var spa = new ExtraService(fixture.spaId(), "Spa", ExtraType.PAID_SERVICE, new BigDecimal("40.00"));
+                long id = fixture.reservationId();
+                assertTrue(repository.add(id, drinks, null));
+                assertTrue(repository.add(id, spa, null));
+                assertTrue(reservations.checkIn(id));
+                assertTrue(repository.add(id, drinks, null));
+                assertTrue(repository.add(id, spa, null));
+
+                for (ExtraService extra : List.of(drinks, spa)) {
+                    assertEquals(List.of(
+                            new ReservationExtra(extra.getId(), extra.getName(), extra.getPrice(), false),
+                            new ReservationExtra(extra.getId(), extra.getName(), extra.getPrice(), true)),
+                            repository.findByReservation(id, extra.getType()));
+                    assertTrue(repository.remove(id, extra.getId(), extra.getType(), true));
+                    assertEquals(List.of(new ReservationExtra(extra.getId(), extra.getName(), extra.getPrice())),
+                            repository.findByReservation(id, extra.getType()));
+                }
             } finally {
                 deleteFixture(connection, fixture);
             }
@@ -89,9 +122,9 @@ class JdbcReservationPaidServicesIntegrationTest {
                     assertTrue(repository.add(id, spa, null));
                     assertEquals(new BigDecimal("325.00"), active(reservations, id).totalPrice());
                     assertEquals(prices.quote(id, actor).total(), active(reservations, id).totalPrice());
-                    assertTrue(repository.remove(id, sea.getId(), ExtraType.ROOM_EXTRA));
+                    assertTrue(repository.remove(id, sea.getId(), ExtraType.ROOM_EXTRA, false));
                     assertEquals(new BigDecimal("280.00"), active(reservations, id).totalPrice());
-                    assertTrue(repository.remove(id, spa.getId(), ExtraType.PAID_SERVICE));
+                    assertTrue(repository.remove(id, spa.getId(), ExtraType.PAID_SERVICE, true));
                     assertEquals(new BigDecimal("240.00"), active(reservations, id).totalPrice());
 
                     update(connection, "UPDATE room_types SET base_price = NULL WHERE id = ?", typeId);
@@ -99,7 +132,7 @@ class JdbcReservationPaidServicesIntegrationTest {
                     assertNull(prices.quote(id, actor).total());
                     assertTrue(reservations.checkOut(id));
                     assertFalse(repository.add(id, spa, null));
-                    assertFalse(repository.remove(id, spa.getId(), ExtraType.PAID_SERVICE));
+                    assertFalse(repository.remove(id, spa.getId(), ExtraType.PAID_SERVICE, true));
                 } finally {
                     deleteFixture(connection, fixture);
                 }
