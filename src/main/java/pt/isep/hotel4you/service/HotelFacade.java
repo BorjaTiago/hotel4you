@@ -347,16 +347,18 @@ public class HotelFacade {
     }
 
     /**
-     * Removes an extra from the reservation.
+     * Removes the selected extra charge from the reservation.
      * @param type the catalogue group
      * @param reservationId the reservation identifier
      * @param extraPriceId the catalogue identifier
+     * @param chargedOnce true for a one-time charge, false for a nightly charge
      * @param actor the logged-in user
      */
-    public void removeReservationExtra(long reservationId, long extraPriceId, ExtraType type, User actor) {
+    public void removeReservationExtra(long reservationId, long extraPriceId, ExtraType type, boolean chargedOnce,
+            User actor) {
         switch (type) {
-            case ROOM_EXTRA -> reservationExtrasService.removeExtra(reservationId, extraPriceId, actor);
-            case PAID_SERVICE -> reservationServicesService.removeService(reservationId, extraPriceId, actor);
+            case ROOM_EXTRA -> reservationExtrasService.removeExtra(reservationId, extraPriceId, chargedOnce, actor);
+            case PAID_SERVICE -> reservationServicesService.removeService(reservationId, extraPriceId, chargedOnce, actor);
             case ROOM_SERVICE -> throw invalidReservationExtraType();
         }
     }

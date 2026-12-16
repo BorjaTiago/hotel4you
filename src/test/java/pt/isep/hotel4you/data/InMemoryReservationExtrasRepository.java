@@ -25,7 +25,8 @@ public class InMemoryReservationExtrasRepository implements ReservationExtrasRep
     public List<ReservationExtra> findByReservation(long reservationId, ExtraType type) {
         return entries.getOrDefault(reservationId, List.of()).stream()
                 .filter(saved -> saved.extra().getType() == type)
-                .sorted(Comparator.comparing(saved -> saved.extra().getId()))
+                .sorted(Comparator.comparing((SavedExtra saved) -> saved.extra().getId())
+                        .thenComparing(SavedExtra::chargedOnce))
                 .map(saved -> new ReservationExtra(saved.extra().getId(), saved.extra().getName(),
                         saved.extra().getPrice(), saved.chargedOnce()))
                 .toList();
@@ -42,21 +43,25 @@ public class InMemoryReservationExtrasRepository implements ReservationExtrasRep
             return false;
         }
         List<SavedExtra> selected = entries.computeIfAbsent(reservationId, id -> new ArrayList<>());
+        boolean view = replacedExtraId != null;
+        boolean chargedOnce = status == ReservationStatus.CHECKED_IN;
         selected.removeIf(value -> value.extra().getId().equals(replacedExtraId));
-        if (selected.stream().noneMatch(value -> value.extra().getId().equals(extra.getId()))) {
-            selected.add(new SavedExtra(extra, status == ReservationStatus.CHECKED_IN));
+        if (selected.stream().noneMatch(value -> value.extra().getId().equals(extra.getId())
+                && (view || value.chargedOnce() == chargedOnce))) {
+            selected.add(new SavedExtra(extra, chargedOnce));
         }
         return true;
     }
 
     @Override
-    public boolean remove(long reservationId, long extraPriceId, ExtraType type) {
+    public boolean remove(long reservationId, long extraPriceId, ExtraType type, boolean chargedOnce) {
         ReservationStatus status = status(reservationId);
         if (status == null || !status.allowsExtraChanges()) {
             return false;
         }
         entries.computeIfAbsent(reservationId, id -> new ArrayList<>())
-                .removeIf(value -> value.extra().getType() == type && value.extra().getId() == extraPriceId);
+                .removeIf(value -> value.extra().getType() == type && value.extra().getId() == extraPriceId
+                        && value.chargedOnce() == chargedOnce);
         return true;
     }
 

@@ -27,7 +27,7 @@ public class JdbcReservationExtrasRepository implements ReservationExtrasReposit
     public List<ReservationExtra> findByReservation(long reservationId, ExtraType type) {
         String sql = "SELECT x.extra_price_id, p.name, x.unit_price, x.charged_once FROM " + tableFor(type) + " x "
                 + "JOIN extra_prices p ON p.id = x.extra_price_id "
-                + "WHERE x.reservation_id = ?" + includedOnly(type) + " ORDER BY x.extra_price_id";
+                + "WHERE x.reservation_id = ?" + includedOnly(type) + " ORDER BY x.extra_price_id, x.charged_once";
         List<ReservationExtra> items = new ArrayList<>();
         try (Connection connection = database.connect();
                 PreparedStatement statement = Database.prepare(connection, sql, reservationId);
@@ -47,29 +47,40 @@ public class JdbcReservationExtrasRepository implements ReservationExtrasReposit
         ExtraType type = extra.getType();
         String table = tableFor(type);
         return edit(reservationId, (connection, status) -> {
-            if (replacedExtraId != null) {
-                deleteExtra(connection, reservationId, replacedExtraId, type);
+            boolean view = replacedExtraId != null;
+            boolean chargedOnce = status == ReservationStatus.CHECKED_IN;
+            if (view) {
+                deleteView(connection, reservationId, replacedExtraId);
             }
             String sql = "INSERT INTO " + table + " (reservation_id, extra_price_id, unit_price, charged_once) "
                     + "SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM " + table + " x "
-                    + "WHERE x.reservation_id = ? AND x.extra_price_id = ?" + includedOnly(type) + ")";
+                    + "WHERE x.reservation_id = ? AND x.extra_price_id = ? AND (x.charged_once = ? OR ? = 1)"
+                    + includedOnly(type) + ")";
             try (PreparedStatement statement = Database.prepare(connection, sql,
-                    reservationId, extra.getId(), extra.getPrice(), status == ReservationStatus.CHECKED_IN,
-                    reservationId, extra.getId())) {
+                    reservationId, extra.getId(), extra.getPrice(), chargedOnce,
+                    reservationId, extra.getId(), chargedOnce, view)) {
                 statement.executeUpdate();
             }
         });
     }
 
     @Override
-    public boolean remove(long reservationId, long extraPriceId, ExtraType type) {
-        return edit(reservationId, (connection, status) -> deleteExtra(connection, reservationId, extraPriceId, type));
+    public boolean remove(long reservationId, long extraPriceId, ExtraType type, boolean chargedOnce) {
+        return edit(reservationId, (connection, status) ->
+                deleteExtra(connection, reservationId, extraPriceId, type, chargedOnce));
     }
 
-    private static void deleteExtra(Connection connection, long reservationId, long extraPriceId, ExtraType type)
-            throws SQLException {
+    private static void deleteExtra(Connection connection, long reservationId, long extraPriceId, ExtraType type,
+            boolean chargedOnce) throws SQLException {
         String sql = "DELETE x FROM " + tableFor(type) + " x WHERE x.reservation_id = ? "
-                + "AND x.extra_price_id = ?" + includedOnly(type);
+                + "AND x.extra_price_id = ? AND x.charged_once = ?" + includedOnly(type);
+        try (PreparedStatement statement = Database.prepare(connection, sql, reservationId, extraPriceId, chargedOnce)) {
+            statement.executeUpdate();
+        }
+    }
+
+    private static void deleteView(Connection connection, long reservationId, long extraPriceId) throws SQLException {
+        String sql = "DELETE FROM reservation_extras WHERE reservation_id = ? AND extra_price_id = ?";
         try (PreparedStatement statement = Database.prepare(connection, sql, reservationId, extraPriceId)) {
             statement.executeUpdate();
         }

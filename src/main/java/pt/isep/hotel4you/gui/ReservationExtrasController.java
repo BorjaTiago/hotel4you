@@ -125,7 +125,8 @@ public class ReservationExtrasController {
         ReservationExtra selected = included.getSelectionModel().getSelectedItem();
         if (canEdit(reservation) && selected != null) {
             applyChange(() -> facade.removeReservationExtra(
-                    reservation.id(), selected.extraPriceId(), extraType.getValue(), HotelApp.currentUser));
+                    reservation.id(), selected.extraPriceId(), extraType.getValue(), selected.chargedOnce(),
+                    HotelApp.currentUser));
         }
     }
 

@@ -48,12 +48,13 @@ public class ReservationServicesService {
     }
 
     /**
-     * Removes a paid service from an active reservation.
+     * Removes a paid service charge from an active reservation.
      * @param reservationId the reservation identifier
      * @param extraPriceId the catalogue identifier
+     * @param chargedOnce true for a one-time charge, false for a nightly charge
      * @param actor the logged-in user
      */
-    public void removeService(long reservationId, long extraPriceId, User actor) {
-        extras.remove(reservationId, extraPriceId, ExtraType.PAID_SERVICE, actor);
+    public void removeService(long reservationId, long extraPriceId, boolean chargedOnce, User actor) {
+        extras.remove(reservationId, extraPriceId, ExtraType.PAID_SERVICE, chargedOnce, actor);
     }
 }

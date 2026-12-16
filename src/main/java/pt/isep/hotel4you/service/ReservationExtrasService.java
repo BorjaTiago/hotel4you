@@ -66,13 +66,14 @@ public class ReservationExtrasService {
     }
 
     /**
-     * Removes a room extra from an active reservation.
+     * Removes a room extra charge from an active reservation.
      * @param reservationId the reservation identifier
      * @param extraPriceId the catalogue identifier
+     * @param chargedOnce true for a one-time charge, false for a nightly charge
      * @param actor the logged-in user
      */
-    public void removeExtra(long reservationId, long extraPriceId, User actor) {
-        remove(reservationId, extraPriceId, ExtraType.ROOM_EXTRA, actor);
+    public void removeExtra(long reservationId, long extraPriceId, boolean chargedOnce, User actor) {
+        remove(reservationId, extraPriceId, ExtraType.ROOM_EXTRA, chargedOnce, actor);
     }
 
     List<ExtraService> listCatalogue(ExtraType type, User actor) {
@@ -100,10 +101,10 @@ public class ReservationExtrasService {
         }
     }
 
-    void remove(long reservationId, long extraPriceId, ExtraType type, User actor) {
+    void remove(long reservationId, long extraPriceId, ExtraType type, boolean chargedOnce, User actor) {
         checkEditable(reservationId, actor);
         findEntry(listCatalogue(type, actor), extraPriceId);
-        if (!extras.remove(reservationId, extraPriceId, type)) {
+        if (!extras.remove(reservationId, extraPriceId, type, chargedOnce)) {
             throw new IllegalStateException(INACTIVE_RESERVATION);
         }
     }
