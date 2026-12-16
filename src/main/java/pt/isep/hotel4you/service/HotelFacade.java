@@ -208,6 +208,19 @@ public class HotelFacade {
     }
 
     /**
+     * Lists the places the card of the logged-in client entered, with the time of each entry
+     * (H4Y-201 AC-2).
+     *
+     * @param card the card of the logged-in client
+     * @return the entries, the oldest first, or an empty list
+     * @throws IllegalArgumentException if the card is null
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<CardEntry> listCardEntries(MagneticCard card) {
+        return cardQueryService.listCardEntries(card);
+    }
+
+    /**
      * Lists the cards that entered a room, with the time of each entry (RF-21, H4Y-156). Master card
      * entries are included.
      *
@@ -279,6 +292,19 @@ public class HotelFacade {
      */
     public List<Feedback> listFeedback(FeedbackType type, User actor) {
         return feedbackService.list(type, actor);
+    }
+
+    /**
+     * Lists the suggestions and the complaints of the reservation of a card, for the client who
+     * logged in with the card, the newest first (H4Y-201).
+     *
+     * @param card the card of the logged-in client
+     * @return the feedback of the reservation, or an empty list
+     * @throws AccessDeniedException if no card is given or the card has no reservation
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<Feedback> listCardFeedback(MagneticCard card) {
+        return feedbackService.listByCard(card);
     }
 
     /**

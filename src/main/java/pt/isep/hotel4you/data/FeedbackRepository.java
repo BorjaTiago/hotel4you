@@ -30,4 +30,13 @@ public interface FeedbackRepository {
      * @throws IllegalStateException if the database is not available
      */
     List<Feedback> findByType(FeedbackType type);
+
+    /**
+     * Reads the saved feedback of one reservation, of any type, the newest first (H4Y-201).
+     *
+     * @param reservationId the reservation of the card of the client
+     * @return the feedback with its client and reservation, or an empty list
+     * @throws IllegalStateException if the database is not available
+     */
+    List<Feedback> findByReservation(long reservationId);
 }

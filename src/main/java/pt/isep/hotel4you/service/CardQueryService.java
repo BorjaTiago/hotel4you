@@ -16,7 +16,8 @@ import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.User;
 
 /**
- * Reads the entries of the cards for the manager screens (RF-20, RF-21). It uses the queries of
+ * Reads the entries of the cards for the manager screens (RF-20, RF-21) and for the client
+ * screen "Entradas" (H4Y-201). It uses the queries of
  * {@link CardAccessService} and adds the card number and the name of each place. Blocked cards
  * can still be queried.
  */
@@ -56,6 +57,23 @@ public class CardQueryService {
     public List<CardEntry> getPlacesByCard(String number, User actor) {
         List<CardAccessRecord> records = cardAccessService.getPlacesByCard(number, actor);
         MagneticCard card = cardRepository.findByNumber(number.trim()).orElseThrow(CardNotFoundException::new);
+        return entries(card, records);
+    }
+
+    /**
+     * Lists the places the card of the logged-in client entered, the oldest first (H4Y-201). The
+     * card is the credential, so no staff permission is checked.
+     *
+     * @param card the card of the logged-in client
+     * @return one line per entry, or an empty list if the card was never used
+     * @throws IllegalArgumentException if the card is null
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<CardEntry> listCardEntries(MagneticCard card) {
+        return entries(card, cardAccessService.listEntries(card));
+    }
+
+    private List<CardEntry> entries(MagneticCard card, List<CardAccessRecord> records) {
         Map<Long, Room> rooms = roomRepository.findAll().stream()
                 .collect(Collectors.toMap(Room::getId, Function.identity()));
         return records.stream()
