@@ -40,8 +40,21 @@ class CardListControllerTest {
 
     @Test
     @Tag("H4Y-202-AC-4")
-    void onResultMessage_showNoCards_whenListIsEmpty() {
-        assertEquals("Não existem cartões.", CardListController.resultMessage(List.of()));
+    void onEmptyText_showNoCards_whenNoTypeIsChosen() {
+        assertEquals("Não existem cartões.", CardListController.emptyText(null));
+    }
+
+    @Test
+    @Tag("H4Y-202-AC-6")
+    void onEmptyText_showChosenType_whenTypeHasNoCards() {
+        assertEquals("Não existem cartões de cliente.", CardListController.emptyText(CardType.CLIENT));
+        assertEquals("Não existem cartões mestre.", CardListController.emptyText(CardType.MASTER));
+    }
+
+    @Test
+    @Tag("H4Y-202-AC-4")
+    void onResultMessage_showNothing_whenListIsEmpty() {
+        assertEquals("", CardListController.resultMessage(List.of()));
     }
 
     @Test

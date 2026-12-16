@@ -38,7 +38,8 @@ class CardListScreenTest {
     @Test
     @Tag("H4Y-202-AC-4")
     void onOpenCardList_showMessage_whenNoCardExists() throws Exception {
-        assertTrue(resource("cards.fxml").contains("<placeholder><Label text=\"Não existem cartões.\"/></placeholder>"));
+        assertTrue(resource("cards.fxml").contains("<placeholder><Label fx:id=\"emptyLabel\"/></placeholder>"));
+        assertTrue(source("CardListController").contains("emptyLabel.setText(emptyText(chosenType()));"));
     }
 
     @Test
