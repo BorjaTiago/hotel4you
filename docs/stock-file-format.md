@@ -1,62 +1,130 @@
 # Supplier stock file format (RF-28)
 
-A supplier sends an XML file or a JSON file with the delivery. Hotel staff or the manager loads it. The statement has no example file, so the team defines the format (Q-10). The JSON file follows the same rules as the XML file (statement update 2026-11-06). The JSON field names are the same as the XML element names until the teacher answers Q-59.
+A supplier sends an XML file or a JSON file in the `Order` format with the delivery (H4Y-195). The receptionist or the manager loads it. Both formats use the same field names and validation rules.
 
-The extension of the file name gives the format: `.xml` or `.json`, case is not important. Another extension is refused. Save the file as UTF-8.
+The extension of the file name gives the format: `.xml` or `.json`, case is not important. Another extension is refused. Save the file as UTF-8 (a leading byte order mark is removed).
 
 ## XML
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<delivery>
-  <supplier>Têxteis do Norte</supplier>
-  <items>
-    <item>
-      <name>Toalha de banho</name>
-      <unit>unidade</unit>
-      <quantity>40</quantity>
-    </item>
-    <item>
-      <name>Champô</name>
-      <unit>frasco</unit>
-      <quantity>12</quantity>
-    </item>
-  </items>
-</delivery>
+<Order>
+  <Header>
+    <SupplierParty>
+      <PartyIdentifier>11PT920</PartyIdentifier>
+      <NameAddress>
+        <Name>ProductHero</Name>
+      </NameAddress>
+    </SupplierParty>
+  </Header>
+  <Line>
+    <Product>
+      <ProductIdentifier>PZ-1989</ProductIdentifier>
+      <ProductDescription>Toalha de banho</ProductDescription>
+    </Product>
+    <Quantity>
+      <Value UOM="Unit">40</Value>
+    </Quantity>
+    <PricePerUnit>
+      <CurrencyValue CurrencyType="EUR">2.51</CurrencyValue>
+    </PricePerUnit>
+    <MonetaryAdjustment AdjustmentType="Tax">
+      <TaxAdjustment>
+        <TaxPercent>23</TaxPercent>
+      </TaxAdjustment>
+    </MonetaryAdjustment>
+  </Line>
+  <Line>
+    <Product>
+      <ProductIdentifier>PZ-2040</ProductIdentifier>
+      <ProductDescription>Champô</ProductDescription>
+    </Product>
+    <Quantity>
+      <Value UOM="Box">2</Value>
+    </Quantity>
+    <InformationalQuantity>
+      <Value UOM="Unit">24</Value>
+    </InformationalQuantity>
+    <PricePerUnit>
+      <CurrencyValue CurrencyType="EUR">1.80</CurrencyValue>
+    </PricePerUnit>
+    <MonetaryAdjustment AdjustmentType="Tax">
+      <TaxAdjustment>
+        <TaxPercent>23</TaxPercent>
+      </TaxAdjustment>
+    </MonetaryAdjustment>
+  </Line>
+</Order>
 ```
 
-- The root element is `delivery`. It has one `supplier` and one `items`.
-- `items` has one or more `item`. Each `item` has one `name`, one `unit` and one `quantity`.
-- A DOCTYPE is refused. Other elements are ignored.
+- The root element must be `Order`. Another root element is refused (`Formato do ficheiro não suportado. Use o formato Order (Header, SupplierParty, Line).`).
+- `Header/SupplierParty` gives the supplier `PartyIdentifier` and `NameAddress/Name`.
+- `Order` must have one or more direct `Line` child elements.
+- When `Quantity/Value/@UOM` is `Box` (case is not important), the line must include `InformationalQuantity/Value` with `UOM="Unit"` and a positive whole number. The reader converts the line to `Unit` with that count.
+- A DOCTYPE and content after the root `Order` element are refused. Other elements are ignored.
 
 ## JSON
 
 ```json
 {
-  "supplier": "Têxteis do Norte",
-  "items": [
-    {"name": "Toalha de banho", "unit": "unidade", "quantity": 40},
-    {"name": "Champô", "unit": "frasco", "quantity": 12}
-  ]
+  "Order": {
+    "Header": {
+      "SupplierParty": {
+        "PartyIdentifier": "964070328",
+        "NameAddress": {
+          "Name": "ProductHero"
+        }
+      }
+    },
+    "Line": [
+      {
+        "Product": {
+          "ProductIdentifier": [{"Code": "63279196"}],
+          "ProductDescription": "Croissant"
+        },
+        "Quantity": {
+          "Value": {"UOM": "Unit", "Value": 1000}
+        },
+        "PricePerUnit": {
+          "CurrencyValue": {"CurrencyType": "EUR", "Value": 0.25}
+        },
+        "MonetaryAdjustment": {
+          "AdjustmentType": "Tax",
+          "TaxAdjustment": {"TaxPercent": 20}
+        }
+      }
+    ]
+  }
 }
 ```
 
-- The file is one JSON object with `supplier` (text) and `items` (a list with one or more objects).
-- Each object has `name`, `unit` and `quantity`. The quantity is a whole number, for example `40` or `"40"`.
-- The file must be strict JSON: double quotes, no comments, no text after the object. Other fields are ignored.
+- The file must be one JSON object with an `Order` object. Otherwise it is refused (`Formato do ficheiro não suportado. Use o formato Order (Header, SupplierParty, Line).`).
+- `Header.SupplierParty` gives `PartyIdentifier` and `NameAddress.Name`.
+- `Line` may be one object or a non-empty array of objects.
+- `Product.ProductIdentifier` may be one object or an array of objects; the reader takes `Code` from the first element.
+- `InformationalQuantity` and `MonetaryAdjustment` may each be one object or an array of objects.
+- A number may also be text, for example `"40"`.
+- The file must be strict JSON: double quotes, no comments, no text after the root object. Other fields are ignored.
 
 ## Rules for both formats
 
+`OrderLineValidator` checks each line before `StockService` checks the catalogue limits:
+
 | Field | Rule |
 |-------|------|
-| supplier | 1 to 100 characters, spaces at the start and end are removed |
-| name | 1 to 100 characters. The item is found by name in the catalogue, case is not important |
-| unit | 1 to 20 characters. Used only when the item is new. A known item keeps its unit |
-| quantity | whole number from 1 to 32767 |
+| Supplier `Name` | 1 to 100 characters, trimmed. One supplier per file |
+| `PartyIdentifier` | Required, trimmed (up to 50 characters in `supplier_item_links`). One supplier party per file |
+| `ProductIdentifier` / `Code` | Required, trimmed (up to 50 characters in `supplier_item_links`) |
+| `ProductDescription` (item name) | 1 to 100 characters, trimmed |
+| `UOM` (unit) | `Unit` or `Box` (case is not important); other units are refused. `Box` becomes `Unit` using `InformationalQuantity` (`UOM="Unit"`). Used only when the item is new; a known item keeps its catalogue unit |
+| `Quantity` (or `Box` count in `Unit`) | Whole number from 1 to 32767 |
+| `PricePerUnit` | Valid decimal number; `CurrencyType` must be `EUR` |
+| `TaxPercent` | Valid decimal number under `MonetaryAdjustment` with `AdjustmentType="Tax"` |
 
+- Item lookup checks `supplier_item_links` first by `(supplier_party_id, supplier_item_code)` (`database/v25-create-supplier-item-links.sql`). If no link exists, it looks up `items` by name (case is not important).
 - An item that is not in the catalogue is created with the unit of the file and stock 0, then the quantity is added (Q-10, PR #20 decision).
-- One bad item refuses the whole file. The stock does not change.
-- A valid file saves, in one transaction, one `stock_imports` row, any new items, one `in` movement per item with the same date and time, and the new stock (`database/v22-create-stock-imports.sql`). A failed save changes nothing.
+- One bad line refuses the whole file. The stock does not change.
+- A valid file saves, in one transaction, one `stock_imports` row, any new items, one `in` movement per item with the same date and time, the new stock (`database/v22-create-stock-imports.sql`) and any new `supplier_item_links` rows (`database/v25-create-supplier-item-links.sql`). A failed save changes nothing.
 - The import report is the import with its movements: supplier, time, format, user, items and quantities.
 
-Created by: antonioprmartinho. Updated by: antonioprmartinho. AI use: H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27. Reviewed by: pending.
+Created by: antonioprmartinho. Updated by: BorjaTiago. AI use: H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; docs, Copilot (gemini-4-neon), 2026-12-14; docs, Copilot (gemini-4-neon), 2026-12-17. Reviewed by: pending.

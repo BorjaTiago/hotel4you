@@ -1,0 +1,62 @@
+{
+  "Order": {
+    "Header": {
+      "OrderNumber": "X012X",
+      "OrderDate": "2026-11-06",
+      "SupplierParty": {
+        "PartyIdentifier": "964070328",
+        "NameAddress": {"Name": "L'industrie Alimentaire"}
+      }
+    },
+    "Line": [
+      {
+        "LineNumber": 1,
+        "Product": {
+          "ProductIdentifier": [{"Agency": "Supplier", "Code": "63279196"}],
+          "ProductDescription": "Croissant Brioche délifrance"
+        },
+        "Quantity": {"Value": {"UOM": "Unit", "Value": 10000}},
+        "PricePerUnit": {
+          "CurrencyValue": {"CurrencyType": "EUR", "Value": 0.25},
+          "Value": {"UOM": "Unit", "Value": 1}
+        },
+        "MonetaryAdjustment": {
+          "AdjustmentType": "Tax",
+          "TaxAdjustment": {"TaxType": "VAT", "TaxPercent": 20, "TaxLocation": "FR"}
+        }
+      },
+      {
+        "LineNumber": 2,
+        "Product": {
+          "ProductIdentifier": [{"Agency": "Supplier", "Code": "13576129"}],
+          "ProductDescription": "Pão Campagne Francês"
+        },
+        "Quantity": {"Value": {"UOM": "Unit", "Value": 100}},
+        "PricePerUnit": {
+          "CurrencyValue": {"CurrencyType": "EUR", "Value": 2.12},
+          "Value": {"UOM": "Unit", "Value": 1}
+        },
+        "MonetaryAdjustment": {
+          "AdjustmentType": "Tax",
+          "TaxAdjustment": {"TaxType": "VAT", "TaxPercent": 20, "TaxLocation": "FR"}
+        }
+      },
+      {
+        "LineNumber": 3,
+        "Product": {
+          "ProductIdentifier": [{"Agency": "Supplier", "Code": "659985100"}],
+          "ProductDescription": "Pão Campagne Francês"
+        },
+        "Quantity": {"Value": {"UOM": "Unit", "Value": 100}},
+        "PricePerUnit": {
+          "CurrencyValue": {"CurrencyType": "EUR", "Value": 2.12},
+          "Value": {"UOM": "Unit", "Value": 1}
+        },
+        "MonetaryAdjustment": {
+          "AdjustmentType": "Tax",
+          "TaxAdjustment": {"TaxType": "VAT", "TaxPercent": 20, "TaxLocation": "FR"}
+        }
+      }
+    ]
+  }
+}

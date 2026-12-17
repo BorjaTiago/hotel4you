@@ -19,7 +19,7 @@
     <junit.version>5.11.3</junit.version>
     <bcrypt.version>0.10.2</bcrypt.version>
     <mssql-jdbc.version>12.10.0.jre11</mssql-jdbc.version>
-    <gson.version>2.11.0</gson.version>
+    <jackson.version>2.18.2</jackson.version>
 
     <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
     <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
@@ -49,9 +49,9 @@
       <version>${mssql-jdbc.version}</version>
     </dependency>
     <dependency>
-      <groupId>com.google.code.gson</groupId>
-      <artifactId>gson</artifactId>
-      <version>${gson.version}</version>
+      <groupId>com.fasterxml.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-xml</artifactId>
+      <version>${jackson.version}</version>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>

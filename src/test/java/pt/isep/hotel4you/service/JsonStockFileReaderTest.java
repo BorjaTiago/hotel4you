@@ -2,7 +2,11 @@ package pt.isep.hotel4you.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.cateringJson;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.jsonLine;
+import static pt.isep.hotel4you.utils.OrderTestFixtures.orderJson;
 
+import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -10,160 +14,103 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.isep.hotel4you.domain.StockFileFormat;
 
-/**
- * Tests that the JSON reader reads the supplier file with the same fields as the XML file
- * (Q-59) and refuses other files.
- */
+/** Tests that the JSON reader reads the Order supplier file and refuses other files. */
 class JsonStockFileReaderTest {
 
     private static final String INVALID = "O ficheiro JSON não é válido.";
-    private static final String NOT_FORMAT = "O ficheiro JSON não segue o formato: ";
 
     private final JsonStockFileReader reader = new JsonStockFileReader();
 
-    private static String delivery(String items) {
-        return """
-                {
-                  "supplier": "Têxteis do Norte",
-                  "items": [%s]
-                }
-                """.formatted(items);
-    }
-
-    private static String item(String name, String unit, String quantity) {
-        return "{\"name\": %s, \"unit\": %s, \"quantity\": %s}".formatted(name, unit, quantity);
-    }
-
-    private static IllegalArgumentException refuse(String content) {
-        return assertThrows(IllegalArgumentException.class, () -> new JsonStockFileReader().read(content));
+    private String refuse(String content) {
+        return assertThrows(IllegalArgumentException.class, () -> reader.read(content))
+                .getMessage();
     }
 
     @Test
-    @Tag("H4Y-126-AC-1")
+    @Tag("H4Y-195-AC-2")
     void onFormat_returnJson_whenReaderIsJson() {
         assertEquals(StockFileFormat.JSON, reader.format());
     }
 
     @Test
-    @Tag("H4Y-126-AC-1")
-    void onRead_returnOneLinePerItem_whenFileFollowsFormat() {
-        String content = delivery(item("\"Toalha de banho\"", "\"unidade\"", "40") + ", "
-                + item("\" Champô \"", "\" frasco \"", "\" 12 \""));
+    @Tag("H4Y-195-AC-2")
+    void onRead_returnThreeLines_whenFileIsTheCateringSample() {
+        List<StockFileLine> lines = reader.read(cateringJson());
 
-        List<StockFileLine> lines = reader.read(content);
-
-        assertEquals(List.of(
-                new StockFileLine("Têxteis do Norte", "Toalha de banho", "unidade", 40),
-                new StockFileLine("Têxteis do Norte", "Champô", "frasco", 12)), lines);
+        assertEquals(3, lines.size());
+        StockFileLine first = lines.get(0);
+        assertEquals("L'industrie Alimentaire", first.supplierName());
+        assertEquals("964070328", first.supplierPartyId());
+        assertEquals("63279196", first.supplierItemCode());
+        assertEquals("Croissant Brioche délifrance", first.itemName());
+        assertEquals(10000, first.quantity());
+        assertEquals(0, new BigDecimal("0.25").compareTo(first.unitPrice()));
+        assertEquals("659985100", lines.get(2).supplierItemCode());
+        assertEquals("Pão Campagne Francês", lines.get(2).itemName());
+        assertEquals(0, new BigDecimal("20").compareTo(lines.get(2).taxPercent()));
     }
 
     @Test
-    @Tag("H4Y-126-AC-1")
-    void onRead_ignoreOtherFields_whenFileHasExtraData() {
-        String content = """
-                {"supplier": "Têxteis do Norte", "date": "2026-11-27",
-                 "items": [{"name": "Toalha", "unit": "unidade", "quantity": 5, "note": "x"}]}
-                """;
+    @Tag("H4Y-195-AC-2")
+    void onRead_returnOneLinePerLine_whenFileHasManyLines() {
+        List<StockFileLine> lines = reader.read(orderJson(jsonLine(1), jsonLine(2)));
 
-        assertEquals(List.of(new StockFileLine("Têxteis do Norte", "Toalha", "unidade", 5)),
-                reader.read(content));
+        assertEquals(2, lines.size());
+        assertEquals("Unit", lines.get(1).unit());
+    }
+
+    @Test
+    @Tag("H4Y-195-AC-2")
+    void onRead_returnUnitCount_whenLineIsInBoxWithInformationalCount() {
+        StockFileLine line = reader.read(
+                orderJson(jsonLine(1, "Box", "50", "500", "2.51", "EUR", "23"))).get(0);
+
+        assertEquals("Unit", line.unit());
+        assertEquals(500, line.quantity());
+    }
+
+    @Test
+    @Tag("H4Y-195-AC-2")
+    void onRead_returnQuantity_whenQuantityIsText() {
+        assertEquals(40, reader.read(
+                orderJson(jsonLine(1, "Unit", "\"40\"", null, "0.25", "EUR", "20"))).get(0)
+                .quantity());
     }
 
     @ParameterizedTest
-    @Tag("H4Y-126-AC-3")
-    @ValueSource(strings = {"", "   ", "isto não é JSON", "{\"supplier\": \"A\", \"items\": [",
-        "<delivery><supplier>A</supplier></delivery>", "{'supplier': 'A', 'items': []}",
-        "{\"supplier\": \"A\", \"items\": []} extra"})
+    @Tag("H4Y-195-AC-7")
+    @ValueSource(strings = {"{\"Invoice\": {}}", "[]", "\"texto\"", "12", "null"})
+    void onRead_throw_whenRootIsNotOrder(String content) {
+        assertEquals("Formato do ficheiro não suportado. "
+                + "Use o formato Order (Header, SupplierParty, Line).", refuse(content));
+    }
+
+    @Test
+    @Tag("H4Y-195-AC-8")
+    void onRead_throw_whenOrderHasNoLine() {
+        assertEquals("O ficheiro não tem itens.", refuse(orderJson()));
+    }
+
+    @Test
+    @Tag("H4Y-195-AC-8")
+    void onRead_throw_whenPricePerUnitFieldIsMissing() {
+        String content = orderJson(jsonLine(1),
+                jsonLine(2, "Unit", "10", null, null, "EUR", "20"));
+
+        assertEquals("Campo em falta na linha 2: PricePerUnit.", refuse(content));
+    }
+
+    @ParameterizedTest
+    @Tag("H4Y-195-AC-2")
+    @ValueSource(strings = {"", "   ", "isto não é JSON", "{\"Order\": {\"Header\": ",
+        "<Order><Header/></Order>", "{'Order': {}}", "{\"Order\": {}} {}"})
     void onRead_throw_whenContentIsNotJson(String content) {
-        assertEquals(INVALID, refuse(content).getMessage());
+        assertEquals(INVALID, refuse(content));
     }
 
     @Test
-    @Tag("H4Y-126-AC-3")
+    @Tag("H4Y-195-AC-2")
     void onRead_throw_whenContentIsNull() {
-        assertEquals(INVALID, refuse(null).getMessage());
-    }
-
-    @ParameterizedTest
-    @Tag("H4Y-126-AC-3")
-    @ValueSource(strings = {"[]", "\"texto\"", "12", "null"})
-    void onRead_throw_whenRootIsNotObject(String content) {
-        assertEquals(NOT_FORMAT + "o ficheiro tem de ser um objeto.", refuse(content).getMessage());
-    }
-
-    @ParameterizedTest
-    @Tag("H4Y-126-AC-3")
-    @ValueSource(strings = {"{\"items\": [{\"name\": \"T\", \"unit\": \"u\", \"quantity\": 1}]}",
-        "{\"supplier\": null, \"items\": [{\"name\": \"T\", \"unit\": \"u\", \"quantity\": 1}]}"})
-    void onRead_throw_whenSupplierIsMissing(String content) {
-        assertEquals(NOT_FORMAT + "falta \"supplier\".", refuse(content).getMessage());
-    }
-
-    @Test
-    @Tag("H4Y-126-AC-3")
-    void onRead_throw_whenSupplierIsNotText() {
-        String content = "{\"supplier\": {\"name\": \"A\"}, \"items\": []}";
-
-        assertEquals(NOT_FORMAT + "\"supplier\" tem de ser texto.", refuse(content).getMessage());
-    }
-
-    @Test
-    @Tag("H4Y-126-AC-3")
-    void onRead_throw_whenItemsIsMissing() {
-        assertEquals(NOT_FORMAT + "falta \"items\".",
-                refuse("{\"supplier\": \"A\"}").getMessage());
-    }
-
-    @Test
-    @Tag("H4Y-126-AC-3")
-    void onRead_throw_whenItemsIsNotList() {
-        assertEquals(NOT_FORMAT + "\"items\" tem de ser uma lista.",
-                refuse("{\"supplier\": \"A\", \"items\": {}}").getMessage());
-    }
-
-    @Test
-    @Tag("H4Y-126-AC-3")
-    void onRead_throw_whenItemsIsEmpty() {
-        assertEquals("O ficheiro não tem itens.", refuse(delivery("")).getMessage());
-    }
-
-    @Test
-    @Tag("H4Y-126-AC-3")
-    void onRead_throw_whenItemIsNotObject() {
-        String content = delivery(item("\"Toalha\"", "\"unidade\"", "1") + ", \"Lençol\"");
-
-        assertEquals(NOT_FORMAT + "o item 2 tem de ser um objeto.", refuse(content).getMessage());
-    }
-
-    @ParameterizedTest
-    @Tag("H4Y-126-AC-3")
-    @ValueSource(strings = {"name", "unit", "quantity"})
-    void onRead_throw_whenItemFieldIsMissing(String field) {
-        String full = "{\"name\": \"Toalha\", \"unit\": \"unidade\", \"quantity\": 1}";
-        String content = delivery(full.replaceAll(",? ?\"" + field + "\": [^,}]+", "")
-                .replace("{, ", "{"));
-
-        assertEquals(NOT_FORMAT + "o item 1 não tem \"" + field + "\".",
-                refuse(content).getMessage());
-    }
-
-    @Test
-    @Tag("H4Y-126-AC-3")
-    void onRead_throw_whenItemFieldIsNotText() {
-        String content = delivery(item("[\"Toalha\"]", "\"unidade\"", "1"));
-
-        assertEquals(NOT_FORMAT + "\"name\" do item 1 tem de ser texto.",
-                refuse(content).getMessage());
-    }
-
-    @ParameterizedTest
-    @Tag("H4Y-126-AC-3")
-    @ValueSource(strings = {"\"dez\"", "1.5", "\"\"", "99999999999", "true"})
-    void onRead_throw_whenQuantityIsNotWholeNumber(String quantity) {
-        String content = delivery(item("\"Toalha\"", "\"unidade\"", "1") + ", "
-                + item("\"Lençol\"", "\"unidade\"", quantity));
-
-        assertEquals("A quantidade do item 2 tem de ser um número inteiro.",
-                refuse(content).getMessage());
+        assertEquals(INVALID, refuse(null));
     }
 }
