@@ -270,7 +270,7 @@ Ids above show a fresh catalogue. Code uses saved identifiers and does not assum
 
 ### reservation_extras
 
-SQL v20 stores each room extra at the agreed price. SQL v26 adds `charged_once` to the key alongside the reservation and the catalogue entry. Existing extras keep their nightly charge. The same extra can also have a separate one-time charge after check-in. Selecting a new view replaces the old view in the same transaction.
+SQL v20 stores each room extra at the agreed price. SQL v26 adds `charged_once` to the key alongside the reservation and the catalogue entry. Existing extras keep their nightly charge. The same extra can also have a separate one-time charge after check-in. Selecting a new view replaces the old view in the same transaction and keeps its charge frequency.
 
 ### reservation_services
 
