@@ -167,7 +167,9 @@ classDiagram
         +onAddLocationClicked() void
         +onRemoveLocationClicked() void
     }
+    %% The Total (sem IVA) column refreshes after an extra changes.
     class ReservationsController {
+        -totalPriceColumn: TableColumn
         +ReservationsController(facade: HotelFacade)
         ~canCheckIn(row: ReservationSummary, today: LocalDate) boolean$
         ~issuedCardText(issued: IssuedCard) String$
@@ -185,6 +187,7 @@ classDiagram
         -onCancelReservationClicked() void
         -onDeleteReservationClicked() void
         -loadReservations() boolean
+        -reloadAfterExtraChange() void
         -applyFilter() void
         -currentFilter() QuickFilter
         -updateButtons(chosen: ReservationSummary) void
@@ -933,6 +936,7 @@ classDiagram
         -onRemoveClicked() void
     }
     class ReservationExtrasService {
+        +INACTIVE_RESERVATION: String$
         +listCatalogue(actor: User) List~ExtraService~
         +listExtras(reservationId: long, actor: User) List~ReservationExtra~
         +addExtra(reservationId: long, extraPriceId: long, actor: User) void
