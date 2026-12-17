@@ -282,8 +282,8 @@ public class JdbcReservationRepository implements ReservationRepository {
         }
     }
 
-    // Take the same lock before deleting, adding an extra or replacing a view.
-    static boolean lockReserved(Connection connection, long reservationId) throws SQLException {
+    // Lock the reserved row before deleting it and its linked records.
+    private static boolean lockReserved(Connection connection, long reservationId) throws SQLException {
         String sql = "SELECT id FROM reservations WITH (UPDLOCK, HOLDLOCK) "
                 + "WHERE id = ? AND status = 'reserved'";
         try (PreparedStatement statement = Database.prepare(connection, sql, reservationId);
