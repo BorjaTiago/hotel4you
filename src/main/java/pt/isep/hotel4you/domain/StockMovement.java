@@ -14,6 +14,7 @@ public class StockMovement {
     private final ExitReason exitReason;
     private final LocalDateTime dateTime;
     private final User user;
+    private final String supplierItemCode;
 
     /**
      * Creates a stock movement.
@@ -27,6 +28,23 @@ public class StockMovement {
      */
     public StockMovement(StockItem item, MovementType type, int quantity, ExitReason exitReason,
             LocalDateTime dateTime, User user) {
+        this(item, type, quantity, exitReason, dateTime, user, null);
+    }
+
+    /**
+     * Creates a stock movement linked to a supplier item.
+     *
+     * @param item the item that moved
+     * @param type the kind of movement
+     * @param quantity the quantity moved; the service checks that it is positive
+     * @param exitReason the reason of an exit, or null for an entry or a use
+     * @param dateTime the date and time of the movement
+     * @param user the user who recorded the movement
+     * @param supplierItemCode the supplier code of the item, or null if there is none
+     */
+    public StockMovement(StockItem item, MovementType type, int quantity, ExitReason exitReason,
+            LocalDateTime dateTime, User user, String supplierItemCode) {
+        this.supplierItemCode = supplierItemCode;
         this.item = item;
         this.type = type;
         this.quantity = quantity;
@@ -87,5 +105,14 @@ public class StockMovement {
      */
     public User getUser() {
         return user;
+    }
+
+    /**
+     * Returns the supplier code of the item.
+     *
+     * @return the supplier item code, or null if there is none
+     */
+    public String getSupplierItemCode() {
+        return supplierItemCode;
     }
 }

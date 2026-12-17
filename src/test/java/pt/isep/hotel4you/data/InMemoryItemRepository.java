@@ -1,7 +1,9 @@
 package pt.isep.hotel4you.data;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,6 +18,7 @@ public class InMemoryItemRepository implements ItemRepository {
     private final Map<Long, StockItem> items = new HashMap<>();
     private final List<StockMovement> movements = new ArrayList<>();
     private final List<StockImport> imports = new ArrayList<>();
+    private final Map<String, Long> links = new LinkedHashMap<>();
     private long nextId = 1;
     private long nextImportId = 1;
     private boolean failImport;
@@ -30,6 +33,20 @@ public class InMemoryItemRepository implements ItemRepository {
         return items.values().stream()
                 .filter(item -> item.getName().equalsIgnoreCase(name))
                 .findFirst();
+    }
+
+    @Override
+    public Optional<StockItem> findBySupplierItem(String supplierPartyId, String supplierItemCode) {
+        return Optional.ofNullable(links.get(linkKey(supplierPartyId, supplierItemCode)))
+                .map(items::get);
+    }
+
+    private static String linkKey(String supplierPartyId, String supplierItemCode) {
+        return supplierPartyId + "\0" + supplierItemCode;
+    }
+
+    private static boolean isPresent(String text) {
+        return text != null && !text.isBlank();
     }
 
     @Override
@@ -91,28 +108,42 @@ public class InMemoryItemRepository implements ItemRepository {
             throw new IllegalStateException(Database.NOT_AVAILABLE);
         }
         Map<Long, StockItem> newItems = new HashMap<>(items);
+        Map<String, Long> newLinks = new LinkedHashMap<>(links);
         long newNextId = nextId;
+        String supplierPartyId = stockImport.getSupplierPartyId();
         List<StockMovement> saved = new ArrayList<>();
         for (StockMovement movement : stockImport.getMovements()) {
             StockItem given = movement.getItem();
-            StockItem item = newItems.values().stream()
-                    .filter(other -> other.getName().equalsIgnoreCase(given.getName()))
-                    .findFirst()
-                    .orElse(null);
+            String supplierItemCode = movement.getSupplierItemCode();
+            boolean hasLink = isPresent(supplierPartyId) && isPresent(supplierItemCode);
+            String key = hasLink ? linkKey(supplierPartyId, supplierItemCode) : null;
+            StockItem item = hasLink && newLinks.containsKey(key)
+                    ? newItems.get(newLinks.get(key)) : null;
+            if (item == null) {
+                item = newItems.values().stream()
+                        .filter(other -> other.getName().equalsIgnoreCase(given.getName()))
+                        .min(Comparator.comparingLong(StockItem::getId))
+                        .orElse(null);
+            }
             if (item == null) {
                 item = new StockItem(newNextId++, given.getName(), given.getUnit(), 0);
+            }
+            if (hasLink) {
+                newLinks.putIfAbsent(key, item.getId());
             }
             StockItem changed = new StockItem(item.getId(), item.getName(), item.getUnit(),
                     item.getStockQuantity() + movement.getQuantity());
             newItems.put(changed.getId(), changed);
             saved.add(new StockMovement(changed, MovementType.ENTRY, movement.getQuantity(), null,
-                    movement.getDateTime(), movement.getUser()));
+                    movement.getDateTime(), movement.getUser(), supplierItemCode));
         }
         StockImport result = new StockImport(nextImportId++, stockImport.getSupplierName(),
-                stockImport.getImportedAt(), stockImport.getFileFormat(), stockImport.getUser(),
-                saved);
+                supplierPartyId, stockImport.getImportedAt(), stockImport.getFileFormat(),
+                stockImport.getUser(), saved);
         items.clear();
         items.putAll(newItems);
+        links.clear();
+        links.putAll(newLinks);
         nextId = newNextId;
         movements.addAll(saved);
         imports.add(result);
@@ -149,6 +180,15 @@ public class InMemoryItemRepository implements ItemRepository {
      */
     public List<StockMovement> movements() {
         return List.copyOf(movements);
+    }
+
+    /**
+     * Returns how many supplier item links are stored.
+     *
+     * @return the number of links
+     */
+    public int linkCount() {
+        return links.size();
     }
 
     /**
