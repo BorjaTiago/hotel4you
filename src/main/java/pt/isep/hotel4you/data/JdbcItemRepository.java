@@ -56,6 +56,17 @@ public class JdbcItemRepository implements ItemRepository {
     }
 
     @Override
+    public Optional<StockItem> findBySupplierItem(String supplierPartyId, String supplierItemCode) {
+        String sql = """
+                SELECT i.id, i.name, i.unit, i.stock_quantity
+                FROM supplier_item_links l
+                JOIN items i ON i.id = l.item_id
+                WHERE l.supplier_party_id = ? AND l.supplier_item_code = ?
+                """;
+        return findOne(sql, supplierPartyId, supplierItemCode);
+    }
+
+    @Override
     public List<StockItem> findAll() {
         String sql = "SELECT id, name, unit, stock_quantity FROM items ORDER BY name";
         List<StockItem> items = new ArrayList<>();
@@ -253,18 +264,25 @@ public class JdbcItemRepository implements ItemRepository {
             row.next();
             importId = row.getLong("id");
         }
+        String supplierPartyId = stockImport.getSupplierPartyId();
         List<StockMovement> saved = new ArrayList<>();
         for (StockMovement movement : stockImport.getMovements()) {
-            saved.add(insertImportEntry(connection, importId, movement));
+            saved.add(insertImportEntry(connection, importId, supplierPartyId, movement));
         }
-        return new StockImport(importId, stockImport.getSupplierName(),
+        return new StockImport(importId, stockImport.getSupplierName(), supplierPartyId,
                 stockImport.getImportedAt(), stockImport.getFileFormat(), stockImport.getUser(),
                 saved);
     }
 
     private static StockMovement insertImportEntry(Connection connection, long importId,
-            StockMovement movement) throws SQLException {
-        StockItem item = lockItem(connection, movement.getItem().getName());
+            String supplierPartyId, StockMovement movement) throws SQLException {
+        String supplierItemCode = movement.getSupplierItemCode();
+        boolean hasLink = isPresent(supplierPartyId) && isPresent(supplierItemCode);
+        StockItem item = hasLink ? lockItemByLink(connection, supplierPartyId, supplierItemCode)
+                : null;
+        if (item == null) {
+            item = lockItem(connection, movement.getItem().getName());
+        }
         if (item == null) {
             item = insertItem(connection, movement.getItem());
         }
@@ -282,21 +300,62 @@ public class JdbcItemRepository implements ItemRepository {
                 importId)) {
             statement.executeUpdate();
         }
+        if (hasLink) {
+            insertLinkIfMissing(connection, item.getId(), supplierPartyId, supplierItemCode);
+        }
         StockItem changed = new StockItem(item.getId(), item.getName(), item.getUnit(),
                 item.getStockQuantity() + movement.getQuantity());
         return new StockMovement(changed, MovementType.ENTRY, movement.getQuantity(), null,
-                movement.getDateTime(), movement.getUser());
+                movement.getDateTime(), movement.getUser(), supplierItemCode);
     }
 
-    /** Reads the item with this name and locks its row until the end of the transaction. */
+    private static boolean isPresent(String text) {
+        return text != null && !text.isBlank();
+    }
+
+    /** Reads the item of this supplier code and locks its rows until the end of the transaction. */
+    private static StockItem lockItemByLink(Connection connection, String supplierPartyId,
+            String supplierItemCode) throws SQLException {
+        String sql = """
+                SELECT i.id, i.name, i.unit, i.stock_quantity
+                FROM supplier_item_links l WITH (UPDLOCK, HOLDLOCK)
+                JOIN items i WITH (UPDLOCK, HOLDLOCK) ON i.id = l.item_id
+                WHERE l.supplier_party_id = ? AND l.supplier_item_code = ?
+                """;
+        try (PreparedStatement statement = Database.prepare(connection, sql, supplierPartyId,
+                supplierItemCode);
+                ResultSet row = statement.executeQuery()) {
+            return row.next() ? toItem(row) : null;
+        }
+    }
+
+    /**
+     * Reads the item with this name, without case, and locks its row until the end of the
+     * transaction. If several items match, the one with the lowest id wins.
+     */
     private static StockItem lockItem(Connection connection, String name) throws SQLException {
         String sql = """
-                SELECT id, name, unit, stock_quantity FROM items WITH (UPDLOCK, HOLDLOCK)
-                WHERE name = ?
+                SELECT TOP 1 id, name, unit, stock_quantity FROM items WITH (UPDLOCK, HOLDLOCK)
+                WHERE UPPER(name) = UPPER(?)
+                ORDER BY id ASC
                 """;
         try (PreparedStatement statement = Database.prepare(connection, sql, name);
                 ResultSet row = statement.executeQuery()) {
             return row.next() ? toItem(row) : null;
+        }
+    }
+
+    private static void insertLinkIfMissing(Connection connection, Long itemId,
+            String supplierPartyId, String supplierItemCode) throws SQLException {
+        String sql = """
+                IF NOT EXISTS (SELECT 1 FROM supplier_item_links
+                               WHERE supplier_party_id = ? AND supplier_item_code = ?)
+                    INSERT INTO supplier_item_links (item_id, supplier_party_id, supplier_item_code)
+                    VALUES (?, ?, ?)
+                """;
+        try (PreparedStatement statement = Database.prepare(connection, sql, supplierPartyId,
+                supplierItemCode, itemId, supplierPartyId, supplierItemCode)) {
+            statement.executeUpdate();
         }
     }
 
