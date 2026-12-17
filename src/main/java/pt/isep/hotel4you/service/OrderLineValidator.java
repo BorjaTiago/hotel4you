@@ -29,7 +29,8 @@ public final class OrderLineValidator {
      * @param tax the tax percentage
      * @return the checked line
      * @throws IllegalArgumentException if a field is missing, is not a valid number, the
-     *         quantity is not positive, the currency is not EUR, or a Box has no count in Unit
+     *         quantity is not positive, the currency is not EUR, the unit is not Unit or Box,
+     *         or a Box has no count in Unit
      */
     @SuppressWarnings("java:S107") // one argument per field of a line, as the readers find them
     public static StockFileLine validate(int line, String supplierName, String partyId,
@@ -47,8 +48,13 @@ public final class OrderLineValidator {
         int amount = parseQuantity(quantityText, line);
         BigDecimal unitPrice = parseDecimal(priceText, "O preço da linha " + line);
         BigDecimal taxPercent = parseDecimal(taxText, "A taxa de imposto da linha " + line);
-        boolean box = BOX.equalsIgnoreCase(trim(uom));
-        return new StockFileLine(trim(supplierName), id, code, name, box ? UNIT : trim(uom),
+        String unit = trim(uom);
+        boolean box = BOX.equalsIgnoreCase(unit);
+        if (!box && !UNIT.equalsIgnoreCase(unit)) {
+            throw new IllegalArgumentException(
+                    "A unidade da linha " + line + " tem de ser Unit ou Box.");
+        }
+        return new StockFileLine(trim(supplierName), id, code, name, UNIT,
                 box ? boxUnitCount(trim(boxCount), line) : amount, unitPrice, taxPercent);
     }
 

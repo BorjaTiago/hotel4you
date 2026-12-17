@@ -61,7 +61,7 @@ The extension of the file name gives the format: `.xml` or `.json`, case is not 
 - `Header/SupplierParty` gives the supplier `PartyIdentifier` and `NameAddress/Name`.
 - `Order` must have one or more direct `Line` child elements.
 - When `Quantity/Value/@UOM` is `Box` (case is not important), the line must include `InformationalQuantity/Value` with `UOM="Unit"` and a positive whole number. The reader converts the line to `Unit` with that count.
-- A DOCTYPE is refused. Other elements are ignored.
+- A DOCTYPE and content after the root `Order` element are refused. Other elements are ignored.
 
 ## JSON
 
@@ -116,7 +116,7 @@ The extension of the file name gives the format: `.xml` or `.json`, case is not 
 | `PartyIdentifier` | Required, trimmed (up to 50 characters in `supplier_item_links`). One supplier party per file |
 | `ProductIdentifier` / `Code` | Required, trimmed (up to 50 characters in `supplier_item_links`) |
 | `ProductDescription` (item name) | 1 to 100 characters, trimmed |
-| `UOM` (unit) | 1 to 20 characters, trimmed. `Box` becomes `Unit` using `InformationalQuantity` (`UOM="Unit"`). Used only when the item is new; a known item keeps its catalogue unit |
+| `UOM` (unit) | `Unit` or `Box` (case is not important); other units are refused. `Box` becomes `Unit` using `InformationalQuantity` (`UOM="Unit"`). Used only when the item is new; a known item keeps its catalogue unit |
 | `Quantity` (or `Box` count in `Unit`) | Whole number from 1 to 32767 |
 | `PricePerUnit` | Valid decimal number; `CurrencyType` must be `EUR` |
 | `TaxPercent` | Valid decimal number under `MonetaryAdjustment` with `AdjustmentType="Tax"` |
@@ -127,4 +127,4 @@ The extension of the file name gives the format: `.xml` or `.json`, case is not 
 - A valid file saves, in one transaction, one `stock_imports` row, any new items, one `in` movement per item with the same date and time, the new stock (`database/v22-create-stock-imports.sql`) and any new `supplier_item_links` rows (`database/v25-create-supplier-item-links.sql`). A failed save changes nothing.
 - The import report is the import with its movements: supplier, time, format, user, items and quantities.
 
-Created by: antonioprmartinho. Updated by: BorjaTiago. AI use: H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; docs, Copilot (gemini-4-neon), 2026-12-14. Reviewed by: pending.
+Created by: antonioprmartinho. Updated by: BorjaTiago. AI use: H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; docs, Copilot (gemini-4-neon), 2026-12-14; docs, Copilot (gemini-4-neon), 2026-12-17. Reviewed by: pending.

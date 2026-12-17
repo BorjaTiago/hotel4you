@@ -48,12 +48,27 @@ public class XmlStockFileReader implements StockFileReader {
             XMLStreamReader reader = INPUT_FACTORY.createXMLStreamReader(new StringReader(content));
             try {
                 requireOrderRoot(reader);
-                return MAPPER.readValue(reader, OrderDocument.class).toStockFileLines();
+                OrderDocument document = MAPPER.readValue(reader, OrderDocument.class);
+                requireEndOfDocument(reader);
+                return document.toStockFileLines();
             } finally {
                 reader.close();
             }
         } catch (IOException | XMLStreamException e) {
             throw new IllegalArgumentException(INVALID, e);
+        }
+    }
+
+    private static void requireEndOfDocument(XMLStreamReader reader) throws XMLStreamException {
+        while (reader.hasNext()) {
+            int event = reader.next();
+            if (event != XMLStreamConstants.END_DOCUMENT
+                    && event != XMLStreamConstants.COMMENT
+                    && event != XMLStreamConstants.PROCESSING_INSTRUCTION
+                    && event != XMLStreamConstants.SPACE
+                    && (event != XMLStreamConstants.CHARACTERS || !reader.isWhiteSpace())) {
+                throw new XMLStreamException("Unexpected content after root element");
+            }
         }
     }
 
