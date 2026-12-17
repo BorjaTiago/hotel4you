@@ -1,5 +1,6 @@
 package pt.isep.hotel4you.gui;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -61,6 +62,24 @@ class CardListScreenTest {
         assertTrue(page.contains("text=\"Todos\" toggleGroup=\"$typeGroup\" selected=\"true\""));
         assertTrue(page.contains("fx:id=\"clientToggle\" text=\"Cliente\" toggleGroup=\"$typeGroup\""));
         assertTrue(page.contains("fx:id=\"masterToggle\" text=\"Mestre\" toggleGroup=\"$typeGroup\""));
+    }
+
+    @Test
+    @Tag("H4Y-202-AC-6")
+    void onChooseType_keepErrorMessage_whenCardsWereNotLoaded() throws Exception {
+        String list = source("CardListController");
+
+        assertTrue(Pattern.compile("void applyFilter\\(\\) \\{\\s*if \\(!loaded\\) \\{\\s*return;").matcher(list).find());
+        assertTrue(Pattern.compile("listAllCards\\(HotelApp\\.currentUser\\);\\s*loaded = true;").matcher(list).find());
+    }
+
+    @Test
+    @Tag("H4Y-202-AC-5")
+    void onOpenCardList_catchOnlyExpectedErrors_whenCardsCannotBeRead() throws Exception {
+        String list = source("CardListController");
+
+        assertTrue(list.contains("catch (AccessDeniedException | IllegalStateException error)"));
+        assertFalse(list.contains("catch (RuntimeException"));
     }
 
     @Test
