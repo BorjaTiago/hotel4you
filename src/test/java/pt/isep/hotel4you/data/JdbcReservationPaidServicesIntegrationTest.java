@@ -112,12 +112,20 @@ class JdbcReservationPaidServicesIntegrationTest {
                     long id = fixture.reservationId();
                     var sea = new ExtraService(number(connection, "SELECT id FROM extra_prices WHERE name = 'Vista mar'"),
                             "Vista mar", ExtraType.ROOM_EXTRA, new BigDecimal("15.00"));
+                    var mountain = new ExtraService(number(connection,
+                            "SELECT id FROM extra_prices WHERE name = 'Vista montanha'"),
+                            "Vista montanha", ExtraType.ROOM_EXTRA, new BigDecimal("15.00"));
                     var spa = new ExtraService(fixture.spaId(), "Spa", ExtraType.PAID_SERVICE, new BigDecimal("40.00"));
 
                     assertEquals(new BigDecimal("240.00"), active(reservations, id).totalPrice());
-                    assertTrue(repository.add(id, sea, null));
+                    assertTrue(repository.add(id, sea, mountain.getId()));
                     assertEquals(new BigDecimal("285.00"), active(reservations, id).totalPrice());
                     assertTrue(reservations.checkIn(id));
+                    assertTrue(repository.add(id, mountain, sea.getId()));
+                    assertEquals(List.of(new ReservationExtra(mountain.getId(), mountain.getName(), mountain.getPrice())),
+                            repository.findByReservation(id, ExtraType.ROOM_EXTRA));
+                    assertEquals(new BigDecimal("285.00"), active(reservations, id).totalPrice());
+                    assertTrue(repository.add(id, sea, mountain.getId()));
                     assertTrue(repository.add(id, spa, null));
                     assertTrue(repository.add(id, spa, null));
                     assertEquals(new BigDecimal("325.00"), active(reservations, id).totalPrice());
