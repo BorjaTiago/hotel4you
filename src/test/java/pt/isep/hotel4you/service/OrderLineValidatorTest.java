@@ -99,6 +99,14 @@ class OrderLineValidatorTest {
     }
 
     @ParameterizedTest
+    @Tag("H4Y-195-AC-11")
+    @CsvSource(nullValues = "NULL", value = {"Kilogram", "Litro", "''", "NULL"})
+    void onValidate_throw_whenUnitIsNotUnitOrBox(String uom) {
+        assertRefused("A unidade da linha 2 tem de ser Unit ou Box.", "1", "C", "N", uom, "10",
+                null, "2.51", "EUR", "23");
+    }
+
+    @ParameterizedTest
     @Tag("H4Y-195-AC-12")
     @CsvSource(nullValues = "NULL", value = {"USD", "GBP", "''", "NULL"})
     void onValidate_throw_whenCurrencyIsNotEur(String currency) {

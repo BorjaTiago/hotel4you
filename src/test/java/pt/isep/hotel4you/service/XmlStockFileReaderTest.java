@@ -97,6 +97,13 @@ class XmlStockFileReaderTest {
         assertEquals(INVALID, refuse(content));
     }
 
+    @ParameterizedTest
+    @Tag("H4Y-195-AC-1")
+    @ValueSource(strings = {"<Extra/>", "<Order><Header/></Order>", "lixo"})
+    void onRead_throw_whenContentFollowsRootElement(String trailing) {
+        assertEquals(INVALID, refuse(orderXml(xmlLine(1)) + trailing));
+    }
+
     @Test
     @Tag("H4Y-195-AC-1")
     void onRead_throw_whenContentIsNull() {
