@@ -8,7 +8,9 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -174,6 +176,47 @@ public class StockService {
     public List<StockImport> listImports(User user) {
         checkImport(user);
         return itemRepository.findImports();
+    }
+
+    /**
+     * Lists the supplier file imports of one supplier, the newest first (H4Y-203).
+     *
+     * @param user the logged-in user who asks
+     * @param supplierKey the supplier key of {@link StockImport#getSupplierKey()}, or null for
+     *     the imports of all suppliers
+     * @return the imports of the supplier, or all imports if the key is null
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<StockImport> listImports(User user, String supplierKey) {
+        List<StockImport> imports = listImports(user);
+        if (supplierKey == null) {
+            return imports;
+        }
+        return imports.stream()
+                .filter(stockImport -> supplierKey.equals(stockImport.getSupplierKey()))
+                .toList();
+    }
+
+    /**
+     * Lists the suppliers that have imports, for the filter of the import history (H4Y-203).
+     * Each supplier shows once, with the name of its newest import, sorted by name.
+     *
+     * @param user the logged-in user who asks
+     * @return the suppliers; empty if there is no import
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<ImportSupplier> listImportSuppliers(User user) {
+        Map<String, ImportSupplier> suppliers = new LinkedHashMap<>();
+        for (StockImport stockImport : listImports(user)) {
+            suppliers.putIfAbsent(stockImport.getSupplierKey(), new ImportSupplier(
+                    stockImport.getSupplierKey(), stockImport.getSupplierName()));
+        }
+        return suppliers.values().stream()
+                .sorted(Comparator.comparing(ImportSupplier::name, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(ImportSupplier::key))
+                .toList();
     }
 
     /**

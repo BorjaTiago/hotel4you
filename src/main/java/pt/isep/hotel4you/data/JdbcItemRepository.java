@@ -252,14 +252,17 @@ public class JdbcItemRepository implements ItemRepository {
     private static StockImport insertImport(Connection connection, StockImport stockImport)
             throws SQLException {
         String sql = """
-                INSERT INTO stock_imports (loaded_at, user_id, supplier_name, file_format)
+                INSERT INTO stock_imports (loaded_at, user_id, supplier_name, file_format,
+                                           supplier_party_id)
                 OUTPUT INSERTED.id
-                VALUES (?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?)
                 """;
+        String partyId = isPresent(stockImport.getSupplierPartyId())
+                ? stockImport.getSupplierPartyId() : null;
         long importId;
         try (PreparedStatement statement = Database.prepare(connection, sql,
                 stockImport.getImportedAt(), stockImport.getUser().getId(),
-                stockImport.getSupplierName(), formatCode(stockImport.getFileFormat()));
+                stockImport.getSupplierName(), formatCode(stockImport.getFileFormat()), partyId);
                 ResultSet row = statement.executeQuery()) {
             row.next();
             importId = row.getLong("id");
@@ -382,7 +385,7 @@ public class JdbcItemRepository implements ItemRepository {
     @Override
     public List<StockImport> findImports() {
         String sql = """
-                SELECT i.id, i.loaded_at, i.supplier_name, i.file_format,
+                SELECT i.id, i.loaded_at, i.supplier_name, i.supplier_party_id, i.file_format,
                        u.id AS user_id, u.name AS user_name, u.username, u.password_hash,
                        r.name AS role,
                        m.quantity, m.moved_at,
@@ -418,6 +421,7 @@ public class JdbcItemRepository implements ItemRepository {
         private final long id;
         private final LocalDateTime importedAt;
         private final String supplierName;
+        private final String supplierPartyId;
         private final StockFileFormat fileFormat;
         private final User user;
         private final List<StockMovement> movements = new ArrayList<>();
@@ -426,6 +430,7 @@ public class JdbcItemRepository implements ItemRepository {
             id = row.getLong("id");
             importedAt = row.getObject("loaded_at", LocalDateTime.class);
             supplierName = row.getString("supplier_name");
+            supplierPartyId = row.getString("supplier_party_id");
             fileFormat = StockFileFormat.valueOf(
                     row.getString("file_format").toUpperCase(Locale.ROOT));
             user = JdbcUserRepository.createUser(row.getLong("user_id"),
@@ -446,7 +451,8 @@ public class JdbcItemRepository implements ItemRepository {
         }
 
         private StockImport toImport() {
-            return new StockImport(id, supplierName, importedAt, fileFormat, user, movements);
+            return new StockImport(id, supplierName, supplierPartyId, importedAt, fileFormat, user,
+                    movements);
         }
     }
 
