@@ -33,24 +33,27 @@ public class InMemoryReservationExtrasRepository implements ReservationExtrasRep
     }
 
     @Override
-    public boolean add(long reservationId, ExtraService extra, Long replacedExtraId) {
+    public EditResult add(long reservationId, ExtraService extra, Long replacedExtraId) {
         if (checkInBeforeNextEdit) {
             checkInBeforeNextEdit = false;
             reservations.checkIn(reservationId);
         }
         ReservationStatus status = status(reservationId);
         if (status == null || !status.allowsExtraChanges()) {
-            return false;
+            return EditResult.INACTIVE;
         }
         List<SavedExtra> selected = entries.computeIfAbsent(reservationId, id -> new ArrayList<>());
         boolean view = replacedExtraId != null;
-        boolean chargedOnce = status == ReservationStatus.CHECKED_IN;
+        boolean checkedIn = status == ReservationStatus.CHECKED_IN;
+        boolean chargedOnce = selected.stream().filter(saved -> saved.extra().getId().equals(replacedExtraId))
+                .findFirst().map(SavedExtra::chargedOnce).orElse(checkedIn);
         selected.removeIf(value -> value.extra().getId().equals(replacedExtraId));
-        if (selected.stream().noneMatch(value -> value.extra().getId().equals(extra.getId())
+        if (selected.stream().anyMatch(value -> value.extra().getId().equals(extra.getId())
                 && (view || value.chargedOnce() == chargedOnce))) {
-            selected.add(new SavedExtra(extra, chargedOnce));
+            return checkedIn ? EditResult.ALREADY_INCLUDED : EditResult.ACCEPTED;
         }
-        return true;
+        selected.add(new SavedExtra(extra, chargedOnce));
+        return EditResult.ACCEPTED;
     }
 
     @Override

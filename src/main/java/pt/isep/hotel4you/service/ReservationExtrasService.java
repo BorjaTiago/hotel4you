@@ -3,6 +3,7 @@ package pt.isep.hotel4you.service;
 import java.util.List;
 import pt.isep.hotel4you.data.ExtraPriceRepository;
 import pt.isep.hotel4you.data.ReservationExtrasRepository;
+import pt.isep.hotel4you.data.ReservationExtrasRepository.EditResult;
 import pt.isep.hotel4you.data.ReservationRepository;
 import pt.isep.hotel4you.domain.ExtraService;
 import pt.isep.hotel4you.domain.ExtraType;
@@ -96,8 +97,12 @@ public class ReservationExtrasService {
         }
 
         Long replacedId = type == ExtraType.ROOM_EXTRA ? otherViewId(entries, extra.getName()) : null;
-        if (!extras.add(reservationId, extra, replacedId)) {
+        EditResult result = extras.add(reservationId, extra, replacedId);
+        if (result == EditResult.INACTIVE) {
             throw new IllegalStateException(INACTIVE_RESERVATION);
+        }
+        if (result == EditResult.ALREADY_INCLUDED) {
+            throw new IllegalArgumentException(extra.getName() + " já está incluído na reserva com esta forma de cobrança.");
         }
     }
 

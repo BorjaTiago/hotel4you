@@ -7,6 +7,16 @@ import pt.isep.hotel4you.domain.ReservationExtra;
 
 /** Reads and stores the extras of a reservation with their saved prices. */
 public interface ReservationExtrasRepository {
+    /** The result of editing an extra while the reservation is locked. */
+    enum EditResult {
+        /** The operation succeeded. A repeat add before check-in keeps the existing charge. */
+        ACCEPTED,
+        /** The selected charge already exists on a checked-in reservation. */
+        ALREADY_INCLUDED,
+        /** The reservation no longer accepts changes. */
+        INACTIVE
+    }
+
     /**
      * Reads the included extras of one kind.
      * @param reservationId the reservation identifier
@@ -17,15 +27,15 @@ public interface ReservationExtrasRepository {
 
     /**
      * Adds an extra to an active reservation. The state at save time sets the charge frequency.
-     * Replaces the other view in the same transaction when it is given.
+     * Replaces the other view in the same transaction and keeps its charge frequency.
      * One nightly and one one-time charge can share a catalogue entry. A repeat add of the same
      * frequency keeps the saved price. A reservation can only have one view.
      * @param reservationId the reservation identifier
      * @param extra the priced catalogue entry
      * @param replacedExtraId the other view, or null
-     * @return false if the reservation cannot be edited any more, true otherwise
+     * @return the result of the add
      */
-    boolean add(long reservationId, ExtraService extra, Long replacedExtraId);
+    EditResult add(long reservationId, ExtraService extra, Long replacedExtraId);
 
     /**
      * Removes the selected charge from an active reservation.

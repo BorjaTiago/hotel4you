@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import pt.isep.hotel4you.config.AppConfig;
+import pt.isep.hotel4you.data.ReservationExtrasRepository.EditResult;
 import pt.isep.hotel4you.domain.ExtraService;
 import pt.isep.hotel4you.domain.ExtraType;
 import pt.isep.hotel4you.domain.Receptionist;
@@ -42,7 +43,7 @@ class JdbcReservationPaidServicesIntegrationTest {
                 var spa = new ExtraService(spaId, "Spa", ExtraType.PAID_SERVICE, new BigDecimal("40.00"));
 
                 assertTrue(repository.findByReservation(reservationId, ExtraType.PAID_SERVICE).isEmpty());
-                assertTrue(repository.add(reservationId, spa, null));
+                assertEquals(EditResult.ACCEPTED, repository.add(reservationId, spa, null));
                 assertEquals(List.of(new ReservationExtra(spaId, "Spa", new BigDecimal("40.00"))),
                         repository.findByReservation(reservationId, ExtraType.PAID_SERVICE));
                 assertTrue(repository.remove(reservationId, spaId, ExtraType.PAID_SERVICE, false));
@@ -69,11 +70,11 @@ class JdbcReservationPaidServicesIntegrationTest {
                         "Bebidas", ExtraType.ROOM_EXTRA, new BigDecimal("7.00"));
                 var spa = new ExtraService(fixture.spaId(), "Spa", ExtraType.PAID_SERVICE, new BigDecimal("40.00"));
                 long id = fixture.reservationId();
-                assertTrue(repository.add(id, drinks, null));
-                assertTrue(repository.add(id, spa, null));
+                assertEquals(EditResult.ACCEPTED, repository.add(id, drinks, null));
+                assertEquals(EditResult.ACCEPTED, repository.add(id, spa, null));
                 assertTrue(reservations.checkIn(id));
-                assertTrue(repository.add(id, drinks, null));
-                assertTrue(repository.add(id, spa, null));
+                assertEquals(EditResult.ACCEPTED, repository.add(id, drinks, null));
+                assertEquals(EditResult.ACCEPTED, repository.add(id, spa, null));
 
                 for (ExtraService extra : List.of(drinks, spa)) {
                     assertEquals(List.of(
@@ -118,16 +119,16 @@ class JdbcReservationPaidServicesIntegrationTest {
                     var spa = new ExtraService(fixture.spaId(), "Spa", ExtraType.PAID_SERVICE, new BigDecimal("40.00"));
 
                     assertEquals(new BigDecimal("240.00"), active(reservations, id).totalPrice());
-                    assertTrue(repository.add(id, sea, mountain.getId()));
+                    assertEquals(EditResult.ACCEPTED, repository.add(id, sea, mountain.getId()));
                     assertEquals(new BigDecimal("285.00"), active(reservations, id).totalPrice());
                     assertTrue(reservations.checkIn(id));
-                    assertTrue(repository.add(id, mountain, sea.getId()));
+                    assertEquals(EditResult.ACCEPTED, repository.add(id, mountain, sea.getId()));
                     assertEquals(List.of(new ReservationExtra(mountain.getId(), mountain.getName(), mountain.getPrice())),
                             repository.findByReservation(id, ExtraType.ROOM_EXTRA));
                     assertEquals(new BigDecimal("285.00"), active(reservations, id).totalPrice());
-                    assertTrue(repository.add(id, sea, mountain.getId()));
-                    assertTrue(repository.add(id, spa, null));
-                    assertTrue(repository.add(id, spa, null));
+                    assertEquals(EditResult.ACCEPTED, repository.add(id, sea, mountain.getId()));
+                    assertEquals(EditResult.ACCEPTED, repository.add(id, spa, null));
+                    assertEquals(EditResult.ALREADY_INCLUDED, repository.add(id, spa, null));
                     assertEquals(new BigDecimal("325.00"), active(reservations, id).totalPrice());
                     assertEquals(prices.quote(id, actor).total(), active(reservations, id).totalPrice());
                     assertTrue(repository.remove(id, sea.getId(), ExtraType.ROOM_EXTRA, false));
@@ -139,7 +140,7 @@ class JdbcReservationPaidServicesIntegrationTest {
                     assertNull(active(reservations, id).totalPrice());
                     assertNull(prices.quote(id, actor).total());
                     assertTrue(reservations.checkOut(id));
-                    assertFalse(repository.add(id, spa, null));
+                    assertEquals(EditResult.INACTIVE, repository.add(id, spa, null));
                     assertFalse(repository.remove(id, spa.getId(), ExtraType.PAID_SERVICE, true));
                 } finally {
                     deleteFixture(connection, fixture);
