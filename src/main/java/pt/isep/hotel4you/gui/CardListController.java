@@ -14,6 +14,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import pt.isep.hotel4you.domain.CardSummary;
 import pt.isep.hotel4you.domain.CardType;
+import pt.isep.hotel4you.service.AccessDeniedException;
 import pt.isep.hotel4you.service.HotelFacade;
 
 /**
@@ -24,6 +25,7 @@ public class CardListController {
 
     private final HotelFacade facade;
     private List<CardSummary> allCards = List.of();
+    private boolean loaded;
     @FXML private VBox screenRoot;
     @FXML private ToggleGroup typeGroup;
     @FXML private RadioButton clientToggle;
@@ -71,16 +73,18 @@ public class CardListController {
     private void loadCards() {
         try {
             allCards = facade.listAllCards(HotelApp.currentUser);
-            applyFilter();
-        } catch (RuntimeException error) {
-            allCards = List.of();
-            cardTable.getItems().clear();
-            emptyLabel.setText("");
+            loaded = true;
+        } catch (AccessDeniedException | IllegalStateException error) {
             showMessage(error.getMessage(), false);
         }
+        applyFilter();
     }
 
+    /** Shows the cards of the chosen type. Keeps the error message when the cards were not loaded. */
     private void applyFilter() {
+        if (!loaded) {
+            return;
+        }
         List<CardSummary> shown = filter(allCards, chosenType());
         cardTable.getItems().setAll(shown);
         emptyLabel.setText(emptyText(chosenType()));
