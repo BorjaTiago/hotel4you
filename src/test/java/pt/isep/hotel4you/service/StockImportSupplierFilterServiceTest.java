@@ -115,6 +115,20 @@ class StockImportSupplierFilterServiceTest {
     }
 
     @Test
+    @Tag("H4Y-203-AC-4")
+    void onGetImport_returnReport_whenImportIsChosenFromFilteredList() {
+        saveImport("ProductHero", "11PT920", 10);
+        saveImport("Catering", "964070328", 11);
+
+        StockImport chosen = service.listImports(manager, "964070328").get(0);
+        StockImport report = service.getImport(chosen.getId(), manager);
+
+        assertEquals("Catering", report.getSupplierName());
+        assertEquals(List.of("Toalha"),
+                report.getMovements().stream().map(m -> m.getItem().getName()).toList());
+    }
+
+    @Test
     @Tag("H4Y-203-AC-6")
     void onListImportSuppliers_returnEmpty_whenNoImportExists() {
         assertTrue(service.listImportSuppliers(manager).isEmpty());
