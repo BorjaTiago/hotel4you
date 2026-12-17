@@ -129,6 +129,32 @@ class StockImportSupplierFilterServiceTest {
     }
 
     @Test
+    @Tag("H4Y-203-AC-2")
+    void onListImportSuppliers_addPartyIdToName_whenTwoSuppliersHaveSameName() {
+        saveImport("Catering", "964070328", 10);
+        saveImport("catering", "111111111", 11);
+        saveImport("ProductHero", "11PT920", 12);
+
+        List<ImportSupplier> suppliers = service.listImportSuppliers(manager);
+
+        assertEquals(List.of(new ImportSupplier("111111111", "catering (111111111)"),
+                new ImportSupplier("964070328", "Catering (964070328)"),
+                new ImportSupplier("11PT920", "ProductHero")), suppliers);
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-2")
+    void onListImportSuppliers_keepNameOnly_whenOldImportWithoutPartyIdHasSameName() {
+        saveImport("ProductHero", null, 10);
+        saveImport("ProductHero", "11PT920", 11);
+
+        List<ImportSupplier> suppliers = service.listImportSuppliers(manager);
+
+        assertEquals(List.of(new ImportSupplier("11PT920", "ProductHero (11PT920)"),
+                new ImportSupplier("ProductHero", "ProductHero")), suppliers);
+    }
+
+    @Test
     @Tag("H4Y-203-AC-6")
     void onListImportSuppliers_returnEmpty_whenNoImportExists() {
         assertTrue(service.listImportSuppliers(manager).isEmpty());
