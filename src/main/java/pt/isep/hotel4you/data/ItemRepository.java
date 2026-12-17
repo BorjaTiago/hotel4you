@@ -29,6 +29,16 @@ public interface ItemRepository {
     Optional<StockItem> findByName(String name);
 
     /**
+     * Finds the item that a supplier links to one of its item codes.
+     *
+     * @param supplierPartyId the identifier of the supplier party
+     * @param supplierItemCode the code of the item at the supplier
+     * @return the linked item, or empty if the supplier has no link for this code
+     * @throws IllegalStateException if the database is not available
+     */
+    Optional<StockItem> findBySupplierItem(String supplierPartyId, String supplierItemCode);
+
+    /**
      * Lists all items.
      *
      * @return the items ordered by name
@@ -72,11 +82,13 @@ public interface ItemRepository {
     boolean addMovement(StockMovement movement);
 
     /**
-     * Saves the load of a supplier file. For each movement it finds the item by name (case is
-     * not important); a missing item is created with the unit of the movement and stock 0.
-     * Then it adds the quantity to the stock and saves an entry movement linked to the import.
-     * The import, the new items, the movements and the stock are saved together, or none is
-     * saved (RF-28, Q-10).
+     * Saves the load of a supplier file. For each movement it finds the item by the link of the
+     * supplier party and the supplier item code. If there is no link, it finds the item by name
+     * (case is not important); a missing item is created with the unit of the movement and
+     * stock 0. Then it adds the quantity to the stock, saves an entry movement linked to the
+     * import and saves the link, if the supplier party and the code are given and the link does
+     * not exist. The import, the new items, the links, the movements and the stock are saved
+     * together, or none is saved (RF-28, Q-10).
      *
      * @param stockImport the import, with the supplier, the time, the format, the user and one
      *        entry movement per file item; the ids of the import and of the items are ignored
