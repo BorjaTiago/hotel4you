@@ -85,6 +85,8 @@ Dependência: S1a (`PartyIdentifier` vem do formato `Order`, G2). Antes da S1a, 
 
 Refinamento (2026-12-12): a dependência da S1a é suave. A história é construível já com `supplier_name`, por isso passa em "Independente". A S1a (H4Y-195) está no mesmo sprint 09 com outro dono. Esta história usa `supplier_name` e não espera por ela. A troca para `PartyIdentifier` faz-se depois da S1a.
 
+Implementação (2026-12-17, decisão da equipa, utilizador antonioprmartinho, não confirmada pelo professor): a S1a (H4Y-195) já está no main, por isso o filtro usa logo o `PartyIdentifier`. A tabela `stock_imports` não guardava o `PartyIdentifier`, por isso `database/v27-alter-stock-imports-supplier-party.sql` junta a coluna `supplier_party_id` (NULL nas importações antigas). Uma importação sem `PartyIdentifier` usa o nome do fornecedor como chave. A caixa mostra o nome da importação mais recente de cada fornecedor. O filtro corre no serviço (`StockService.listImports(user, supplierKey)`). Testes com `@Tag("H4Y-203-AC-n")`.
+
 points_suggested: 2
 reference: Ver o relatório de importação (3)
 compared: smaller
@@ -95,4 +97,4 @@ ready: true
 dor_failed: []
 questions: []
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12; jira-publisher rationale section, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer context and rationale, Claude Code (claude-sonnet-5-5), 2026-12-12. Reviewed by: BorjaTiago (approved, points set by the team, 2026-12-12).
+Created by: BorjaTiago. Updated by: antonioprmartinho. AI use: story-writer, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer update after grill-me, Claude Code (claude-sonnet-5-5), 2026-12-12; refiner, Claude Code (claude-sonnet-5-5), 2026-12-12; estimator, Claude Code (claude-sonnet-5-5), 2026-12-12; jira-publisher rationale section, Claude Code (claude-sonnet-5-5), 2026-12-12; story-writer context and rationale, Claude Code (claude-sonnet-5-5), 2026-12-12; H4Y-203 implementation note, Claude Code (claude-opus-5-5), 2026-12-17. Reviewed by: BorjaTiago (approved, points set by the team, 2026-12-12).
