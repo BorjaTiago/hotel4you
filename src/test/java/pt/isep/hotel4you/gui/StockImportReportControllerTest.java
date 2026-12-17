@@ -1,6 +1,7 @@
 package pt.isep.hotel4you.gui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,6 +14,7 @@ import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.User;
+import pt.isep.hotel4you.service.ImportSupplier;
 
 /** Tests the texts of the screen with the import reports (H4Y-129). */
 class StockImportReportControllerTest {
@@ -48,5 +50,59 @@ class StockImportReportControllerTest {
     @Tag("H4Y-129-AC-4")
     void onSummaryText_askToChoose_whenNoImportIsChosen() {
         assertEquals("Escolha uma importação na lista.", StockImportReportController.summaryText(null));
+    }
+
+    private static final ImportSupplier CATERING = new ImportSupplier("964070328", "Catering");
+    private static final ImportSupplier HERO = new ImportSupplier("11PT920", "ProductHero");
+
+    @Test
+    @Tag("H4Y-203-AC-2")
+    void onSupplierOptions_putAllFirst_whenSuppliersHaveImports() {
+        List<ImportSupplier> options =
+                StockImportReportController.supplierOptions(List.of(CATERING, HERO));
+
+        assertEquals(List.of(StockImportReportController.ALL, CATERING, HERO), options);
+        assertEquals("Todos", StockImportReportController.ALL.toString());
+        assertNull(StockImportReportController.ALL.key());
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-6")
+    void onSupplierOptions_showOnlyAll_whenNoImportExists() {
+        assertEquals(List.of(StockImportReportController.ALL),
+                StockImportReportController.supplierOptions(List.of()));
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-2")
+    void onToString_showSupplierName_whenSupplierIsInList() {
+        assertEquals("Catering", CATERING.toString());
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-5")
+    void onKeepChoice_keepSupplier_whenListIsRefreshed() {
+        List<ImportSupplier> refreshed = StockImportReportController.supplierOptions(
+                List.of(new ImportSupplier("964070328", "Catering"), HERO));
+
+        assertEquals(CATERING, StockImportReportController.keepChoice(refreshed, CATERING));
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-3")
+    void onKeepChoice_chooseAll_whenNothingIsChosen() {
+        List<ImportSupplier> options = StockImportReportController.supplierOptions(List.of(HERO));
+
+        assertEquals(StockImportReportController.ALL,
+                StockImportReportController.keepChoice(options, null));
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-5")
+    void onKeepChoice_chooseAll_whenChosenSupplierIsGone() {
+        List<ImportSupplier> options = StockImportReportController.supplierOptions(List.of(HERO));
+
+        assertEquals(StockImportReportController.ALL,
+                StockImportReportController.keepChoice(options, CATERING));
     }
 }
