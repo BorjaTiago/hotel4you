@@ -43,9 +43,8 @@ Para que estes serviços apareçam na reserva e na fatura.
 
 ### Cenário AC-5: Serviços depois do check-in
   Dado que a reserva tem check-in efetuado
-  Quando o rececionista tenta adicionar ou remover um serviço extra
-  Então o sistema recusa a operação
-  E a reserva mantém os serviços anteriores
+  Quando o rececionista adiciona um serviço com preço definido ou remove um serviço
+  Então o novo serviço é cobrado uma vez ou a cobrança do serviço removido sai da estadia (H4Y-200).
 
 ## Critérios de aceite (checklist)
 
@@ -53,11 +52,13 @@ Para que estes serviços apareçam na reserva e na fatura.
 - [ ] AC-2: Vários serviços adicionados aparecem na reserva e o valor soma os custos de todos.
 - [ ] AC-3: A passagem do cartão na porta do spa é recusada, mesmo com o spa na reserva.
 - [ ] AC-4: Um serviço sem preço extra definido não pode ser adicionado e a operação é recusada.
-- [ ] AC-5: Depois do check-in, adicionar ou remover serviços é recusado e a reserva mantém os serviços anteriores.
+- [ ] AC-5: Depois do check-in, um serviço novo é cobrado uma vez e um serviço removido deixa de ser cobrado (H4Y-200).
 
 ## Notas
 Decisão da equipa (2026-10-16): extras editáveis até ao check-in; datas e quarto não são editáveis. Q-11 e Q-20 (decisão da equipa). Fatura: o enunciado não descreve fatura além de "aparecer na fatura" no epic; aqui só o valor da reserva. Fase pelo priorizador (Q-25).
 Dependências (auditoria 2026-10-16): nenhuma forte. Construir e testar sozinha: reservas e preços de teste (foundation T4). O AC-3 (porta do spa) usa o leitor simulado (T6) e a regra de recusa; o spa não é zona com cartão (Q-20).
+
+H4Y-200 substitui a decisão anterior de limitar a edição de serviços ao período antes do check-in.
 
 points_suggested: 5
 reference: Realizar check-in com cartão magnético (5)
@@ -69,4 +70,4 @@ ready: true
 dor_failed: []
 questions: []
 
-AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-10-16; refiner, Claude Code (claude-sonnet-5-5), 2026-10-16; estimator, Claude Code (claude-sonnet-5-5), 2026-10-16; Dependências note by backlog-prioritizer, Claude Code (claude-opus-5-5), 2026-10-16; checklist by story-writer, Claude Code (claude-sonnet-5-5), 2026-10-16. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: pedrocostaisep. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-10-16; refiner, Claude Code (claude-sonnet-5-5), 2026-10-16; estimator, Claude Code (claude-sonnet-5-5), 2026-10-16; Dependências note by backlog-prioritizer, Claude Code (claude-opus-5-5), 2026-10-16; checklist by story-writer, Claude Code (claude-sonnet-5-5), 2026-10-16. Reviewed by: pending.

@@ -2,6 +2,7 @@ package pt.isep.hotel4you.service;
 
 import java.math.BigDecimal;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import pt.isep.hotel4you.data.ReservationExtrasRepository;
 import pt.isep.hotel4you.data.ReservationRepository;
 import pt.isep.hotel4you.data.RoomRepository;
@@ -55,12 +56,14 @@ public class ReservationPriceService {
                 .orElseThrow(() -> new IllegalStateException("O quarto da reserva não existe."));
         BigDecimal basePrice = ReservationService.findBasePrice(roomTypes, room.getRoomTypeName());
         long nights = ChronoUnit.DAYS.between(reservation.getStartDate(), reservation.getEndDate());
-        return new ReservationPrice(basePrice, sum(reservationId, ExtraType.ROOM_EXTRA),
-                sum(reservationId, ExtraType.PAID_SERVICE), nights);
+        List<ReservationExtra> roomExtras = extras.findByReservation(reservationId, ExtraType.ROOM_EXTRA);
+        List<ReservationExtra> paidServices = extras.findByReservation(reservationId, ExtraType.PAID_SERVICE);
+        BigDecimal oneTimeCharges = sum(roomExtras, true).add(sum(paidServices, true));
+        return new ReservationPrice(basePrice, sum(roomExtras, false), sum(paidServices, false), nights, oneTimeCharges);
     }
 
-    private BigDecimal sum(long reservationId, ExtraType type) {
-        return extras.findByReservation(reservationId, type).stream()
+    private static BigDecimal sum(List<ReservationExtra> entries, boolean chargedOnce) {
+        return entries.stream().filter(entry -> entry.chargedOnce() == chargedOnce)
                 .map(ReservationExtra::unitPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }
