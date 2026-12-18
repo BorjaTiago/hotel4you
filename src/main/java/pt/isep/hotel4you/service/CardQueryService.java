@@ -1,5 +1,6 @@
 package pt.isep.hotel4you.service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -61,7 +62,7 @@ public class CardQueryService {
     }
 
     /**
-     * Lists the places the card of the logged-in client entered, the oldest first (H4Y-201). The
+     * Lists the places the card of the logged-in client entered, the newest first (H4Y-201). The
      * card is the credential, so no staff permission is checked.
      *
      * @param card the card of the logged-in client
@@ -70,14 +71,18 @@ public class CardQueryService {
      * @throws IllegalStateException if the database is not available
      */
     public List<CardEntry> listCardEntries(MagneticCard card) {
-        return entries(card, cardAccessService.listEntries(card));
+        return entries(card, cardAccessService.listEntries(card)).reversed();
     }
 
     private List<CardEntry> entries(MagneticCard card, List<CardAccessRecord> records) {
+        if (records.isEmpty()) {
+            return List.of();
+        }
         Map<Long, Room> rooms = roomRepository.findAll().stream()
                 .collect(Collectors.toMap(Room::getId, Function.identity()));
+        Map<Long, String> zones = new HashMap<>();
         return records.stream()
-                .map(record -> new CardEntry(card.getNumber(), card.getType(), placeName(record, rooms),
+                .map(record -> new CardEntry(card.getNumber(), card.getType(), placeName(record, rooms, zones),
                         record.getEntryDateTime()))
                 .toList();
     }
@@ -121,13 +126,13 @@ public class CardQueryService {
                 .orElseThrow(RoomNotFoundException::new);
     }
 
-    private String placeName(CardAccessRecord record, Map<Long, Room> rooms) {
+    private String placeName(CardAccessRecord record, Map<Long, Room> rooms, Map<Long, String> zones) {
         if (record.getRoomId() != null) {
             Room room = rooms.get(record.getRoomId());
             return room == null ? "Quarto removido" : "Quarto " + room.getNumber();
         }
-        return locationRepository.findById(record.getLocationId())
+        return zones.computeIfAbsent(record.getLocationId(), id -> locationRepository.findById(id)
                 .map(Location::getName)
-                .orElse("Local removido");
+                .orElse("Local removido"));
     }
 }

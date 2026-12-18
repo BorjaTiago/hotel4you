@@ -9,11 +9,11 @@
     <Label text="Clique num local para passar o cartão. Verde: pode entrar. Cadeado: sem acesso."
            wrapText="true"/>
     <Label fx:id="resultLabel" wrapText="true" styleClass="card-result"/>
-    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" styleClass="card-places-scroll">
+    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" prefHeight="240" styleClass="card-places-scroll">
         <FlowPane fx:id="placesPane" hgap="16" vgap="16"/>
     </ScrollPane>
     <Label fx:id="entriesLabel" text="As passagens do seu cartão"/>
-    <TableView fx:id="entryTable" styleClass="data-table" VBox.vgrow="ALWAYS" prefHeight="180">
+    <TableView fx:id="entryTable" styleClass="data-table" VBox.vgrow="ALWAYS" prefHeight="180" minHeight="160">
         <columns>
             <TableColumn fx:id="placeColumn" text="Local" prefWidth="300"/>
             <TableColumn fx:id="timeColumn" text="Hora da entrada" prefWidth="210"/>
