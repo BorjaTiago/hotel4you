@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -292,6 +293,11 @@ class JdbcReservationCheckInOutTest {
                             default -> (long) row[0];
                         };
                         case "getInt" -> 201;
+                        case "getBigDecimal" -> switch ((String) args[0]) {
+                            case "base_price" -> null;
+                            case "nightly_extras", "nightly_services", "once_extras", "once_services" -> BigDecimal.ZERO;
+                            default -> throw new UnsupportedOperationException((String) args[0]);
+                        };
                         case "getDate" -> Date.valueOf("start_date".equals(args[0]) ? START : END);
                         case "getString" -> switch ((String) args[0]) {
                             case "name" -> "Maria Sousa";

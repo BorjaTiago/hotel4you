@@ -96,6 +96,7 @@ docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MySt
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v22-create-stock-imports.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v24-alter-extra-prices-room-service.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v25-create-supplier-item-links.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v26-alter-reservation-extra-charges.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v27-alter-stock-imports-supplier-party.sql
 ```
 
@@ -126,6 +127,7 @@ sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v21-alte
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v22-create-stock-imports.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v24-alter-extra-prices-room-service.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v25-create-supplier-item-links.sql
+sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v26-alter-reservation-extra-charges.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v27-alter-stock-imports-supplier-party.sql
 ```
 
@@ -149,6 +151,8 @@ H4Y-191 lets the manager create a service in **Preços extra**, with a price per
 `v22-create-stock-imports.sql` from H4Y-125 creates the `stock_imports` table and adds `import_id` to `stock_movements`, for the supplier file import (RF-28). Run it after v2 and v12. You can run it again: it skips what already exists. Without it, the supplier file import fails. The XML and JSON Order formats are in `docs/stock-file-format.md`.
 
 `v25-create-supplier-item-links.sql` from H4Y-195 creates the `supplier_item_links` table to link supplier item codes to stock catalogue items (RF-28). Run it after v7. You can run it again: it skips what already exists. Without it, the supplier file import fails.
+
+Apply [v26](database/v26-alter-reservation-extra-charges.sql) after v20 and v21 to use the reservations list and edit extras during the stay (H4Y-200). Existing charges keep their nightly rate. An extra can have a nightly charge and a separate one-time charge added after check-in. The receptionist can remove either charge on its own.
 
 `v27-alter-stock-imports-supplier-party.sql` from H4Y-203 adds `supplier_party_id` to `stock_imports`, so the import history can filter by supplier (RF-28). Run it after v22. You can run it again: it skips what already exists. Without it, the supplier file import and the import history fail.
 

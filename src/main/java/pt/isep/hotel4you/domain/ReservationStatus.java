@@ -14,6 +14,14 @@ public enum ReservationStatus {
     CHECKED_OUT;
 
     /**
+     * Tells if the current reservation can receive changes to its extras.
+     * @return true before check-in and during the stay
+     */
+    public boolean allowsExtraChanges() {
+        return this == RESERVED || this == CHECKED_IN;
+    }
+
+    /**
      * Reads the stored state without changing its meaning.
      * @param value the database value
      * @return the matching state

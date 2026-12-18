@@ -1,10 +1,13 @@
 package pt.isep.hotel4you.data;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -14,6 +17,7 @@ import java.util.Optional;
 import pt.isep.hotel4you.domain.ReservationSummary;
 import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.Reservation;
+import pt.isep.hotel4you.domain.ReservationPrice;
 import pt.isep.hotel4you.domain.ReservationStatus;
 
 /** Reads and saves bookings in the SQL Server reservations table. */
@@ -166,26 +170,45 @@ public class JdbcReservationRepository implements ReservationRepository {
 
     @Override
     public List<ReservationSummary> findActive() {
-        String sql = "SELECT r.id, c.name, c.document, rm.number, r.start_date, r.end_date, r.status, "
-                + "STUFF((SELECT ', ' + l.name "
-                + "FROM reservation_locations rl JOIN locations l ON l.id = rl.location_id "
-                + "WHERE rl.reservation_id = r.id ORDER BY l.id "
-                + "FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS locations "
-                + "FROM reservations r JOIN rooms rm ON rm.id = r.room_id "
-                + "JOIN customers c ON c.id = r.customer_id "
-                + "WHERE r.status IN ('reserved', 'checked_in') ORDER BY r.start_date, r.id";
+        String sql = """
+                SELECT r.id, c.name, c.document, rm.number, r.start_date, r.end_date, r.status, t.base_price,
+                    COALESCE(e.nightly, 0) AS nightly_extras, COALESCE(e.once, 0) AS once_extras,
+                    COALESCE(s.nightly, 0) AS nightly_services, COALESCE(s.once, 0) AS once_services,
+                    STUFF((SELECT ', ' + l.name
+                    FROM reservation_locations rl JOIN locations l ON l.id = rl.location_id
+                    WHERE rl.reservation_id = r.id ORDER BY l.id
+                    FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS locations
+                FROM reservations r JOIN rooms rm ON rm.id = r.room_id
+                JOIN customers c ON c.id = r.customer_id
+                JOIN room_types t ON t.id = rm.room_type_id
+                OUTER APPLY (
+                    SELECT SUM(CASE WHEN x.charged_once = 0 THEN x.unit_price END) AS nightly,
+                           SUM(CASE WHEN x.charged_once = 1 THEN x.unit_price END) AS once
+                    FROM reservation_extras x WHERE x.reservation_id = r.id
+                ) e
+                OUTER APPLY (
+                    SELECT SUM(CASE WHEN x.charged_once = 0 THEN x.unit_price END) AS nightly,
+                           SUM(CASE WHEN x.charged_once = 1 THEN x.unit_price END) AS once
+                    FROM reservation_services x WHERE x.reservation_id = r.id AND x.used_at IS NULL
+                ) s
+                WHERE r.status IN ('reserved', 'checked_in') ORDER BY r.start_date, r.id
+                """;
         List<ReservationSummary> reservations = new ArrayList<>();
         try (Connection connection = database.connect();
                 PreparedStatement statement = Database.prepare(connection, sql);
                 ResultSet result = statement.executeQuery()) {
             while (result.next()) {
+                LocalDate start = result.getDate("start_date").toLocalDate();
+                LocalDate end = result.getDate("end_date").toLocalDate();
+                BigDecimal once = result.getBigDecimal("once_extras").add(result.getBigDecimal("once_services"));
+                var price = new ReservationPrice(result.getBigDecimal("base_price"),
+                        result.getBigDecimal("nightly_extras"), result.getBigDecimal("nightly_services"),
+                        ChronoUnit.DAYS.between(start, end), once);
                 reservations.add(new ReservationSummary(result.getLong("id"),
                         result.getString("name"), result.getString("document"),
-                        result.getInt("number"),
-                        result.getDate("start_date").toLocalDate(),
-                        result.getDate("end_date").toLocalDate(),
+                        result.getInt("number"), start, end,
                         ReservationStatus.fromDatabase(result.getString("status")),
-                        Objects.requireNonNullElse(result.getString("locations"), "")));
+                        Objects.requireNonNullElse(result.getString("locations"), ""), price.total()));
             }
             return List.copyOf(reservations);
         } catch (SQLException error) {
@@ -259,8 +282,8 @@ public class JdbcReservationRepository implements ReservationRepository {
         }
     }
 
-    // Take the same lock before deleting, adding an extra or replacing a view.
-    static boolean lockReserved(Connection connection, long reservationId) throws SQLException {
+    // Lock the reserved row before deleting it and its linked records.
+    private static boolean lockReserved(Connection connection, long reservationId) throws SQLException {
         String sql = "SELECT id FROM reservations WITH (UPDLOCK, HOLDLOCK) "
                 + "WHERE id = ? AND status = 'reserved'";
         try (PreparedStatement statement = Database.prepare(connection, sql, reservationId);

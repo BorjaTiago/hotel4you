@@ -55,6 +55,8 @@ Para que eu diga ao cliente o valor correto da estadia.
 ## Notas
 Preços fixos por noite (Q-11, decisão da equipa). Valores dos exemplos são só ilustrativos. Dependências (auditoria 2026-10-16): nenhuma forte. Construir e testar sozinha: reservas de teste com preço base, extras e serviços já gravados, e um tipo sem preço base (foundation T4). O AC-4 testa o recálculo depois de retirar o extra nos dados de teste; o ecrã de remoção é de story-adicionar-extras-quarto-reserva (sprint 12). Fase pelo priorizador (Q-25).
 
+Na H4Y-200, o total soma as cobranças únicas aos preços por noite multiplicados pelas noites. Um extra adicionado depois do check-in é cobrado uma vez. A lista e os detalhes mostram o mesmo total, sem IVA.
+
 points_suggested: 5
 reference: Realizar check-in com cartão magnético (5)
 compared: equal
@@ -65,4 +67,4 @@ ready: true
 dor_failed: []
 questions: []
 
-AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-10-16; refiner, Claude Code (claude-sonnet-5-5), 2026-10-16; estimator, Claude Code (claude-sonnet-5-5), 2026-10-16; Dependências note by backlog-prioritizer, Claude Code (claude-opus-5-5), 2026-10-16; checklist by story-writer, Claude Code (claude-sonnet-5-5), 2026-10-16. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: pedrocostaisep. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-10-16; refiner, Claude Code (claude-sonnet-5-5), 2026-10-16; estimator, Claude Code (claude-sonnet-5-5), 2026-10-16; Dependências note by backlog-prioritizer, Claude Code (claude-opus-5-5), 2026-10-16; checklist by story-writer, Claude Code (claude-sonnet-5-5), 2026-10-16. Reviewed by: pending.
