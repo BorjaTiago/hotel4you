@@ -9,6 +9,7 @@ import pt.isep.hotel4you.data.LocationRepository;
 import pt.isep.hotel4you.data.RoomRepository;
 import pt.isep.hotel4you.domain.CardAccessRecord;
 import pt.isep.hotel4you.domain.CardEntry;
+import pt.isep.hotel4you.domain.CardSummary;
 import pt.isep.hotel4you.domain.Location;
 import pt.isep.hotel4you.domain.MagneticCard;
 import pt.isep.hotel4you.domain.Permission;
@@ -16,9 +17,9 @@ import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.User;
 
 /**
- * Reads the entries of the cards for the manager screens (RF-20, RF-21). It uses the queries of
- * {@link CardAccessService} and adds the card number and the name of each place. Blocked cards
- * can still be queried.
+ * Reads the cards and their entries for the manager screens (RF-20, RF-21, H4Y-202). It uses the
+ * queries of {@link CardAccessService} and adds the card number and the name of each place. Blocked
+ * cards can still be queried. It also lists all cards with their owner, room and state.
  */
 public class CardQueryService {
 
@@ -41,6 +42,23 @@ public class CardQueryService {
         this.cardRepository = cardRepository;
         this.roomRepository = roomRepository;
         this.locationRepository = locationRepository;
+    }
+
+    /**
+     * Lists all cards, client and master, the oldest first (H4Y-202). A client card of a
+     * reservation shows the reservation, the client and the room. A staff or master card shows
+     * its user and has no reservation and no room.
+     *
+     * @param actor the logged-in user
+     * @return one line per card, or an empty list if no card exists
+     * @throws AccessDeniedException if the user is not a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<CardSummary> listAllCards(User actor) {
+        if (!Permission.MANAGE_CARDS.allows(actor)) {
+            throw new AccessDeniedException("Só o gestor pode consultar os cartões.");
+        }
+        return cardRepository.findSummaries();
     }
 
     /**

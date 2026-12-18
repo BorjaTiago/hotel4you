@@ -56,6 +56,9 @@ public class MainController {
     private Button stockImportReportsButton;
 
     @FXML
+    private Button cardsButton;
+
+    @FXML
     private Button masterCardsButton;
 
     @FXML
@@ -116,6 +119,8 @@ public class MainController {
         stockImportButton.setVisible(facade.canUse(user, Permission.IMPORT_STOCK));
         stockImportReportsButton.managedProperty().bind(stockImportReportsButton.visibleProperty());
         stockImportReportsButton.setVisible(facade.canUse(user, Permission.IMPORT_STOCK));
+        cardsButton.managedProperty().bind(cardsButton.visibleProperty());
+        cardsButton.setVisible(facade.canUse(user, Permission.MANAGE_CARDS));
         masterCardsButton.managedProperty().bind(masterCardsButton.visibleProperty());
         masterCardsButton.setVisible(facade.canUse(user, Permission.MANAGE_CARDS));
         cardPlacesButton.managedProperty().bind(cardPlacesButton.visibleProperty());
@@ -188,6 +193,11 @@ public class MainController {
     }
 
     @FXML
+    private void onCardsClicked() {
+        openScreen("cards.fxml", cardsButton);
+    }
+
+    @FXML
     private void onMasterCardsClicked() {
         openScreen("master-cards.fxml", masterCardsButton);
     }
@@ -232,7 +242,7 @@ public class MainController {
         contentPane.getChildren().setAll(new ScreenLoader(facade).load(fxmlName));
         for (Button button : List.of(staffButton, floorsButton, roomsButton, reservationsListButton,
                 pricesButton, reservationPriceButton, extraPricesButton, stockButton, stockImportButton,
-                stockImportReportsButton, masterCardsButton, cardPlacesButton, roomPassesButton, roomServiceButton,
+                stockImportReportsButton, cardsButton, masterCardsButton, cardPlacesButton, roomPassesButton, roomServiceButton,
                 feedbackButton, suggestionsButton, complaintsButton)) {
             markSelected(button.getStyleClass(), button == menuButton);
         }
