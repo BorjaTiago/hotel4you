@@ -97,6 +97,55 @@ class StockImportReportControllerTest {
                 StockImportReportController.keepChoice(options, null));
     }
 
+    private static StockImport supplierImport(String name, String partyId) {
+        return new StockImport(4L, name, partyId, LOADED_AT, StockFileFormat.XML, MANAGER,
+                List.of());
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-3")
+    void onSupplierText_showPartyId_whenOtherSupplierHasSameName() {
+        StockImport hero = supplierImport("ProductHero", "11PT920");
+        StockImport otherHero = supplierImport("producthero", "22PT555");
+
+        assertEquals("ProductHero (11PT920)",
+                StockImportReportController.supplierText(hero, List.of(hero, otherHero)));
+        assertEquals("producthero (22PT555)",
+                StockImportReportController.supplierText(otherHero, List.of(hero, otherHero)));
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-3")
+    void onSupplierText_showNameOnly_whenSameSupplierImportsTwice() {
+        StockImport first = supplierImport("ProductHero", "11PT920");
+        StockImport second = supplierImport("ProductHero", "11PT920");
+
+        assertEquals("ProductHero",
+                StockImportReportController.supplierText(first, List.of(first, second)));
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-3")
+    void onSupplierText_showNameOnly_whenNameIsUnique() {
+        StockImport hero = supplierImport("ProductHero", "11PT920");
+        StockImport catering = supplierImport("Catering", "964070328");
+
+        assertEquals("ProductHero",
+                StockImportReportController.supplierText(hero, List.of(hero, catering)));
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-3")
+    void onSupplierText_showNameOnly_whenOldImportWithoutPartyIdHasSameName() {
+        StockImport old = supplierImport("ProductHero", null);
+        StockImport hero = supplierImport("ProductHero", "11PT920");
+
+        assertEquals("ProductHero",
+                StockImportReportController.supplierText(old, List.of(old, hero)));
+        assertEquals("ProductHero (11PT920)",
+                StockImportReportController.supplierText(hero, List.of(old, hero)));
+    }
+
     @Test
     @Tag("H4Y-203-AC-5")
     void onKeepChoice_chooseAll_whenChosenSupplierIsGone() {
