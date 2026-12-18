@@ -83,6 +83,7 @@ erDiagram
         SMALLINT user_id FK
         VARCHAR100 supplier_name
         VARCHAR4 file_format
+        VARCHAR50 supplier_party_id "NULL before v27 (H4Y-203)"
     }
     stock_movements {
         INT id PK
@@ -174,4 +175,4 @@ erDiagram
     }
 ```
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-28 floors view by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12. H4Y-90 PR #65 review fixes by Claude Code (claude-opus-5-5), 2026-11-17; H4Y-90 merge of main (H4Y-93) by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-132 access code column by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; PR #97 merge of main (v20 and v21 from main, stock import moved to v22), Claude Code (claude-opus-5-5), 2026-12-01; H4Y-192 complaint linked to a reservation by Claude Code (claude-opus-5-5), 2026-12-09; docs, Copilot (gemini-4-neon), 2026-12-14. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: antonioprmartinho. AI use: PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-28 floors view by doc-updater, Claude Code (claude-haiku-5-5), 2026-10-26; H4Y-52 client CRUD (Q-54) by Claude Code (claude-opus-5-5), 2026-11-04; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12. H4Y-90 PR #65 review fixes by Claude Code (claude-opus-5-5), 2026-11-17; H4Y-90 merge of main (H4Y-93) by Claude Code (claude-opus-5-5), 2026-11-20; H4Y-132 access code column by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-106 stock use and exit by Claude Code (claude-opus-5-5), 2026-11-22; H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; PR #97 merge of main (v20 and v21 from main, stock import moved to v22), Claude Code (claude-opus-5-5), 2026-12-01; H4Y-192 complaint linked to a reservation by Claude Code (claude-opus-5-5), 2026-12-09; docs, Copilot (gemini-4-neon), 2026-12-14; H4Y-203 import filter by supplier, Claude Code (claude-opus-5-5), 2026-12-17. Reviewed by: pending.

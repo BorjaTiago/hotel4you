@@ -197,6 +197,30 @@ class StockImportFacadeTest {
     }
 
     @Test
+    @Tag("H4Y-203-AC-1")
+    void onListImports_returnOnlySupplierImports_whenManagerChoosesSupplier() throws IOException {
+        load(file("pedido.xml", productHeroXml()), manager);
+        StockImport catering = load(file("pedido.json", cateringJson()), manager);
+
+        List<StockImport> imports = facade.listImports(manager, "964070328");
+
+        assertEquals(List.of(catering.getId()), imports.stream().map(StockImport::getId).toList());
+    }
+
+    @Test
+    @Tag("H4Y-203-AC-2")
+    void onListImportSuppliers_returnSuppliersWithImports_whenManagerOpensReports()
+            throws IOException {
+        load(file("pedido.xml", productHeroXml()), manager);
+        load(file("pedido.json", cateringJson()), manager);
+
+        List<ImportSupplier> suppliers = facade.listImportSuppliers(manager);
+
+        assertEquals(List.of(new ImportSupplier("964070328", "L'industrie Alimentaire"),
+                new ImportSupplier("11PT920", "ProductHero")), suppliers);
+    }
+
+    @Test
     @Tag("H4Y-195-AC-1")
     void onGetImport_returnImportWithItems_whenManagerChoosesImport() throws IOException {
         StockImport saved = load(file("pedido.json", cateringJson()), manager);

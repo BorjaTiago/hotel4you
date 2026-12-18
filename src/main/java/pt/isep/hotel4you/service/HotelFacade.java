@@ -1175,6 +1175,31 @@ public class HotelFacade {
     }
 
     /**
+     * Lists the supplier file imports of one supplier, the newest first (H4Y-203).
+     *
+     * @param user the logged-in user who asks
+     * @param supplierKey the supplier key, or null for the imports of all suppliers
+     * @return the imports of the supplier, or all imports if the key is null
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<StockImport> listImports(User user, String supplierKey) {
+        return stockService.listImports(user, supplierKey);
+    }
+
+    /**
+     * Lists the suppliers that have imports, sorted by name (H4Y-203).
+     *
+     * @param user the logged-in user who asks
+     * @return the suppliers; empty if there is no import
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<ImportSupplier> listImportSuppliers(User user) {
+        return stockService.listImportSuppliers(user);
+    }
+
+    /**
      * Gives the report of one supplier file import (H4Y-129).
      *
      * @param importId the id of the import
