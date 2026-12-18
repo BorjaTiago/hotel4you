@@ -83,6 +83,20 @@ public class StockImport {
     }
 
     /**
+     * Returns the key of the supplier for the import history filter (H4Y-203). Two suppliers can
+     * have the same name, so the key is the supplier party identifier. An import saved before
+     * the identifier was kept has none, so its key is the supplier name.
+     *
+     * @return the supplier party identifier, or the supplier name if there is no identifier
+     */
+    public String getSupplierKey() {
+        if (supplierPartyId == null || supplierPartyId.isBlank()) {
+            return supplierName;
+        }
+        return supplierPartyId;
+    }
+
+    /**
      * Returns the date and time of the load.
      *
      * @return the date and time

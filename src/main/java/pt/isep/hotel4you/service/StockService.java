@@ -8,11 +8,15 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import pt.isep.hotel4you.data.DuplicateItemException;
 import pt.isep.hotel4you.data.ItemRepository;
@@ -174,6 +178,56 @@ public class StockService {
     public List<StockImport> listImports(User user) {
         checkImport(user);
         return itemRepository.findImports();
+    }
+
+    /**
+     * Lists the supplier file imports of one supplier, the newest first (H4Y-203).
+     *
+     * @param user the logged-in user who asks
+     * @param supplierKey the supplier key of {@link StockImport#getSupplierKey()}, or null for
+     *     the imports of all suppliers
+     * @return the imports of the supplier, or all imports if the key is null
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<StockImport> listImports(User user, String supplierKey) {
+        List<StockImport> imports = listImports(user);
+        if (supplierKey == null) {
+            return imports;
+        }
+        return imports.stream()
+                .filter(stockImport -> supplierKey.equals(stockImport.getSupplierKey()))
+                .toList();
+    }
+
+    /**
+     * Lists the suppliers that have imports, for the filter of the import history (H4Y-203).
+     * Each supplier shows once, with the name of its newest import, sorted by name. When two
+     * suppliers have the same name (case ignored), each one with a party identifier shows the
+     * identifier after the name, for example "ProductHero (11PT920)".
+     *
+     * @param user the logged-in user who asks
+     * @return the suppliers; empty if there is no import
+     * @throws AccessDeniedException if the user is not a receptionist or a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<ImportSupplier> listImportSuppliers(User user) {
+        Map<String, ImportSupplier> suppliers = new LinkedHashMap<>();
+        for (StockImport stockImport : listImports(user)) {
+            suppliers.putIfAbsent(stockImport.getSupplierKey(), new ImportSupplier(
+                    stockImport.getSupplierKey(), stockImport.getSupplierName()));
+        }
+        Map<String, Long> nameCount = suppliers.values().stream().collect(Collectors.groupingBy(
+                supplier -> supplier.name().toLowerCase(Locale.ROOT), Collectors.counting()));
+        return suppliers.values().stream()
+                .sorted(Comparator.comparing(ImportSupplier::name, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(ImportSupplier::key))
+                .map(supplier -> nameCount.get(supplier.name().toLowerCase(Locale.ROOT)) > 1
+                        && !supplier.key().equals(supplier.name())
+                        ? new ImportSupplier(supplier.key(),
+                                supplier.name() + " (" + supplier.key() + ")")
+                        : supplier)
+                .toList();
     }
 
     /**

@@ -8,6 +8,8 @@
 
     <HBox spacing="12" alignment="CENTER_LEFT">
         <Label text="Relatórios de importação" styleClass="subtitle" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Label text="Fornecedor:"/>
+        <ComboBox fx:id="supplierChoice" accessibleText="Filtrar as importações por fornecedor" prefWidth="220"/>
         <Button text="Atualizar" onAction="#onRefreshClicked" styleClass="secondary-button"/>
     </HBox>
     <TableView styleClass="data-table" fx:id="importTable" accessibleText="Importações de ficheiros de fornecedor" VBox.vgrow="ALWAYS" prefWidth="500">
