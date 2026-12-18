@@ -59,6 +59,15 @@ class ClientMenuScreenTest {
     }
 
     @Test
+    @Tag("H4Y-201-AC-2")
+    void onOpenEntries_keepRowsOfPassesVisible_whenCardHasManyPlaces() throws Exception {
+        String page = resource("my-card.fxml");
+
+        assertTrue(Pattern.compile("<TableView fx:id=\"entryTable\"[^>]*minHeight=\"160\"").matcher(page).find());
+        assertTrue(Pattern.compile("<ScrollPane[^>]*prefHeight=\"240\"").matcher(page).find());
+    }
+
+    @Test
     @Tag("H4Y-201-AC-3")
     void onOpenFeedback_showTypeDateAndTextReadOnly_whenClientChoosesFeedback() throws Exception {
         String page = resource("reservation-feedback.fxml");

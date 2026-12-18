@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -39,8 +40,22 @@ class CardQueryServiceTest {
 
     private final InMemoryCardRepository cards = new InMemoryCardRepository();
     private final InMemoryCardAccessRecordRepository records = new InMemoryCardAccessRecordRepository();
-    private final InMemoryRoomRepository rooms = new InMemoryRoomRepository();
-    private final InMemoryLocationRepository locations = new InMemoryLocationRepository();
+    private int roomReads;
+    private int zoneReads;
+    private final InMemoryRoomRepository rooms = new InMemoryRoomRepository() {
+        @Override
+        public synchronized List<Room> findAll() {
+            roomReads++;
+            return super.findAll();
+        }
+    };
+    private final InMemoryLocationRepository locations = new InMemoryLocationRepository() {
+        @Override
+        public Optional<Location> findById(long id) {
+            zoneReads++;
+            return super.findById(id);
+        }
+    };
     private CardQueryService service;
     private Room room202;
     private Room room301;
@@ -136,7 +151,7 @@ class CardQueryServiceTest {
 
     @Test
     @Tag("H4Y-201-AC-2")
-    void onListCardEntries_showOnlyOwnPlacesWithTime_whenClientCardEnteredPlaces() {
+    void onListCardEntries_showOwnPlacesNewestFirst_whenClientCardEnteredPlaces() {
         MagneticCard card = card("12345", false);
         MagneticCard other = card("12346", false);
         records.save(new CardAccessRecord(null, card.getId(), room202.getId(), null, FIRST));
@@ -146,8 +161,31 @@ class CardQueryServiceTest {
                 null, null, null);
 
         assertEquals(List.of(
-                new CardEntry("12345", CardType.CLIENT, "Quarto 202", FIRST),
-                new CardEntry("12345", CardType.CLIENT, "Restaurante", SECOND)), facade.listCardEntries(card));
+                new CardEntry("12345", CardType.CLIENT, "Restaurante", SECOND),
+                new CardEntry("12345", CardType.CLIENT, "Quarto 202", FIRST)), facade.listCardEntries(card));
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-2")
+    void onListCardEntries_readEachZoneOnce_whenCardEnteredSameZoneManyTimes() {
+        MagneticCard card = card("12345", false);
+        records.save(new CardAccessRecord(null, card.getId(), null, restaurant.getId(), FIRST));
+        records.save(new CardAccessRecord(null, card.getId(), null, restaurant.getId(), SECOND));
+        records.save(new CardAccessRecord(null, card.getId(), null, restaurant.getId(), SECOND.plusHours(1)));
+        zoneReads = 0;
+
+        assertEquals(3, service.listCardEntries(card).size());
+        assertEquals(1, zoneReads);
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-2")
+    void onListCardEntries_readNoRooms_whenCardWasNeverUsed() {
+        MagneticCard card = card("12345", false);
+        roomReads = 0;
+
+        assertTrue(service.listCardEntries(card).isEmpty());
+        assertEquals(0, roomReads);
     }
 
     @Test
