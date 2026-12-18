@@ -117,4 +117,32 @@ class MagneticCardTest {
 
         assertNull(card.getAccessCodeHash());
     }
+
+    @Test
+    @Tag("H4Y-202-AC-2")
+    void onGetState_returnActive_whenCardWorks() {
+        MagneticCard card = new MagneticCard(1L, "12345", CardType.CLIENT, 3L, null, true, null);
+
+        assertEquals(CardState.ACTIVE, card.getState());
+        assertEquals("Ativo", card.getState().displayName());
+    }
+
+    @Test
+    @Tag("H4Y-202-AC-2")
+    void onGetState_returnBlocked_whenCardHasBlockTime() {
+        MagneticCard card = new MagneticCard(1L, "90001", CardType.MASTER, null, 1L, false,
+                LocalDateTime.of(2026, 12, 1, 9, 0));
+
+        assertEquals(CardState.BLOCKED, card.getState());
+        assertEquals("Bloqueado", card.getState().displayName());
+    }
+
+    @Test
+    @Tag("H4Y-202-AC-2")
+    void onGetState_returnDisabled_whenClientCardIsInactiveAfterCheckOut() {
+        MagneticCard card = new MagneticCard(1L, "12345", CardType.CLIENT, 3L, null, false, null);
+
+        assertEquals(CardState.DISABLED, card.getState());
+        assertEquals("Desativado", card.getState().displayName());
+    }
 }
