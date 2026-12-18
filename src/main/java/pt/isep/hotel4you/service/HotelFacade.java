@@ -12,6 +12,7 @@ import pt.isep.hotel4you.data.RoomNotAvailableException;
 import pt.isep.hotel4you.domain.CardAccessRecord;
 import pt.isep.hotel4you.domain.CardPlace;
 import pt.isep.hotel4you.domain.CardEntry;
+import pt.isep.hotel4you.domain.CardSummary;
 import pt.isep.hotel4you.domain.Client;
 import pt.isep.hotel4you.domain.ReservationSummary;
 import pt.isep.hotel4you.domain.ClientReservation;
@@ -190,6 +191,19 @@ public class HotelFacade {
      */
     public CardAccessRecord enterPlace(MagneticCard card, CardPlace place) {
         return cardAccessService.enter(card, place);
+    }
+
+    /**
+     * Lists all cards, client and master, with the reservation, the owner, the room and the state
+     * (H4Y-202).
+     *
+     * @param actor the logged-in user
+     * @return one line per card, the oldest first, or an empty list
+     * @throws AccessDeniedException if the user is not a manager
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<CardSummary> listAllCards(User actor) {
+        return cardQueryService.listAllCards(actor);
     }
 
     /**
