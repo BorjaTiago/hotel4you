@@ -15,16 +15,18 @@ import javafx.util.StringConverter;
 import pt.isep.hotel4you.domain.ExtraService;
 import pt.isep.hotel4you.domain.ExtraType;
 import pt.isep.hotel4you.domain.ReservationExtra;
-import pt.isep.hotel4you.domain.ReservationStatus;
+import pt.isep.hotel4you.domain.ReservationPrice;
 import pt.isep.hotel4you.domain.ReservationSummary;
 import pt.isep.hotel4you.service.AccessDeniedException;
 import pt.isep.hotel4you.service.HotelFacade;
+import pt.isep.hotel4you.service.ReservationExtrasService;
 import pt.isep.hotel4you.service.ReservationNotFoundException;
 
 /** Shows and edits extras for the selected reservation. */
 public class ReservationExtrasController {
     private final HotelFacade facade;
     private ReservationSummary reservation;
+    private Runnable onChanged = this::refreshContents;
 
     @FXML private TitledPane details;
     @FXML private ChoiceBox<ExtraType> extraType;
@@ -34,6 +36,7 @@ public class ReservationExtrasController {
     @FXML private Button removeButton;
     @FXML private Label categorySubtotalLabel;
     @FXML private Label nightlyPriceLabel;
+    @FXML private Label totalPriceLabel;
     @FXML private Label extraMessage;
 
     /**
@@ -71,7 +74,8 @@ public class ReservationExtrasController {
             @Override
             protected void updateItem(ReservationExtra row, boolean empty) {
                 super.updateItem(row, empty);
-                setText(empty || row == null ? null : row.name() + " — " + money(row.unitPrice()));
+                setText(empty || row == null ? null : row.name() + " — " + money(row.unitPrice())
+                        + (row.chargedOnce() ? " uma vez" : " por noite"));
             }
         });
         details.expandedProperty().addListener((value, before, expanded) -> {
@@ -82,6 +86,10 @@ public class ReservationExtrasController {
         catalogue.valueProperty().addListener((value, before, selected) -> updateButtons());
         included.getSelectionModel().selectedItemProperty()
                 .addListener((value, before, selected) -> updateButtons());
+    }
+
+    void setOnChanged(Runnable onChanged) {
+        this.onChanged = onChanged;
     }
 
     void selectReservation(ReservationSummary selected) {
@@ -96,7 +104,7 @@ public class ReservationExtrasController {
     }
 
     static boolean canEdit(ReservationSummary selected) {
-        return selected != null && selected.status() == ReservationStatus.RESERVED;
+        return selected != null && selected.status().allowsExtraChanges();
     }
 
     static String cataloguePrompt(ExtraType type) {
@@ -117,17 +125,21 @@ public class ReservationExtrasController {
         ReservationExtra selected = included.getSelectionModel().getSelectedItem();
         if (canEdit(reservation) && selected != null) {
             applyChange(() -> facade.removeReservationExtra(
-                    reservation.id(), selected.extraPriceId(), extraType.getValue(), HotelApp.currentUser));
+                    reservation.id(), selected.extraPriceId(), extraType.getValue(), selected.chargedOnce(),
+                    HotelApp.currentUser));
         }
     }
 
     private void refreshContents() {
+        catalogue.setValue(null);
         catalogue.getItems().clear();
         included.getItems().clear();
         extraMessage.setText("");
         categorySubtotalLabel.setText("");
         nightlyPriceLabel.setText("");
+        totalPriceLabel.setText("");
         if (reservation == null) {
+            updateButtons();
             return;
         }
         try {
@@ -137,14 +149,18 @@ public class ReservationExtrasController {
             }
             included.getItems().setAll(facade.listReservationExtras(reservation.id(),
                     extraType.getValue(), HotelApp.currentUser));
-            BigDecimal charge = included.getItems().stream().map(ReservationExtra::unitPrice)
+            ReservationPrice price = facade.quoteReservationPrice(reservation.id(), HotelApp.currentUser);
+            BigDecimal charge = included.getItems().stream()
+                    .map(row -> row.chargedOnce() ? row.unitPrice()
+                            : row.unitPrice().multiply(BigDecimal.valueOf(price.nights())))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            categorySubtotalLabel.setText("Subtotal desta categoria por noite: " + money(charge));
-            BigDecimal nightly = facade.quoteReservationPrice(reservation.id(), HotelApp.currentUser).pricePerNight();
+            categorySubtotalLabel.setText("Subtotal desta categoria na estadia: " + money(charge));
+            BigDecimal nightly = price.pricePerNight();
             nightlyPriceLabel.setText("Preço da reserva por noite: "
                     + (nightly == null ? "falta o preço base" : money(nightly)));
+            totalPriceLabel.setText(ReservationPriceController.totalText(price));
             if (!canEdit(reservation)) {
-                extraMessage.setText("Só pode alterar extras antes do check-in.");
+                extraMessage.setText(ReservationExtrasService.INACTIVE_RESERVATION);
             }
         } catch (AccessDeniedException | ReservationNotFoundException | IllegalStateException error) {
             extraMessage.setText(error.getMessage());
@@ -155,10 +171,14 @@ public class ReservationExtrasController {
     private void applyChange(Runnable change) {
         try {
             change.run();
-            refreshContents();
         } catch (AccessDeniedException | ReservationNotFoundException | IllegalArgumentException
                 | IllegalStateException error) {
             extraMessage.setText(error.getMessage());
+            return;
+        }
+        onChanged.run();
+        if (reservation != null && !details.isExpanded()) {
+            details.setExpanded(true);
         }
     }
 

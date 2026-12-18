@@ -55,9 +55,8 @@ Para que o preço por noite inclua estes extras.
 
 ### Cenário AC-7: Extras depois do check-in
   Dado que a reserva tem check-in efetuado
-  Quando o rececionista adiciona ou remove vista especial, bebidas ou lavandaria
-  Então o sistema recusa a operação
-  E a reserva mantém os extras anteriores
+  Quando o rececionista adiciona um extra com preço definido ou remove um extra
+  Então o novo extra é cobrado uma vez ou a cobrança do extra removido sai da estadia (H4Y-200).
 
 ## Critérios de aceite (checklist)
 
@@ -67,10 +66,12 @@ Para que o preço por noite inclua estes extras.
 - [ ] AC-4: Um extra sem preço definido é recusado com uma mensagem a indicar que falta o preço.
 - [ ] AC-5: Numa reserva cancelada, adicionar um extra é recusado.
 - [ ] AC-6: Ao escolher uma segunda vista, a reserva fica só com a nova vista e o preço usa só o extra dela.
-- [ ] AC-7: Depois do check-in, adicionar ou remover extras é recusado e a reserva mantém os extras anteriores.
+- [ ] AC-7: Depois do check-in, um extra novo é cobrado uma vez e um extra removido deixa de ser cobrado (H4Y-200).
 
 ## Notas
 Q-11, Q-25. Dependências (auditoria 2026-10-16): nenhuma forte. Construir e testar sozinha: reservas de teste (ativa, cancelada, com check-in) e preços extra de teste, um sem preço (foundation T4). Partilha `ReservationExtrasService` (T0) com story-adicionar-servicos-extra-reserva: cada história tem a sua classe. Decisões da equipa (2026-10-16): a vista especial é escolha única (mar ou montanha) por reserva; os extras podem ser alterados até ao check-in; datas e quarto não são editáveis; cancelar não é possível depois do check-in (ver story-cancel-reservation).
+
+H4Y-200 substitui a decisão anterior de limitar a edição de extras ao período antes do check-in.
 
 points_suggested: 5
 reference: Realizar check-in com cartão magnético (5)
@@ -82,4 +83,4 @@ ready: true
 dor_failed: []
 questions: []
 
-AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-10-16; refiner, Claude Code (claude-sonnet-5-5), 2026-10-16; estimator, Claude Code (claude-sonnet-5-5), 2026-10-16; Dependências note by backlog-prioritizer, Claude Code (claude-opus-5-5), 2026-10-16; checklist by story-writer, Claude Code (claude-sonnet-5-5), 2026-10-16. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: pedrocostaisep. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-10-16; refiner, Claude Code (claude-sonnet-5-5), 2026-10-16; estimator, Claude Code (claude-sonnet-5-5), 2026-10-16; Dependências note by backlog-prioritizer, Claude Code (claude-opus-5-5), 2026-10-16; checklist by story-writer, Claude Code (claude-sonnet-5-5), 2026-10-16. Reviewed by: pending.

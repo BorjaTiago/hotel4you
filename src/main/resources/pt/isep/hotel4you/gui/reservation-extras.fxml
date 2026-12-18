@@ -21,6 +21,7 @@
             </ListView>
             <Label fx:id="categorySubtotalLabel"/>
             <Label fx:id="nightlyPriceLabel"/>
+            <Label fx:id="totalPriceLabel" wrapText="true"/>
             <Label fx:id="extraMessage" styleClass="message" wrapText="true"/>
         </VBox>
     </content>

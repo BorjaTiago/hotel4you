@@ -1,5 +1,6 @@
 package pt.isep.hotel4you.gui;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -76,6 +77,9 @@ public class ReservationsController {
 
     @FXML
     private TableColumn<ReservationSummary, String> locationsColumn;
+
+    @FXML
+    private TableColumn<ReservationSummary, BigDecimal> totalPriceColumn;
 
     @FXML
     private VBox screenRoot;
@@ -256,6 +260,15 @@ public class ReservationsController {
                 data -> new SimpleStringProperty(statusText(data.getValue().status())));
         locationsColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(data.getValue().locations()));
+        totalPriceColumn.setCellValueFactory(
+                data -> new SimpleObjectProperty<>(data.getValue().totalPrice()));
+        totalPriceColumn.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(BigDecimal price, boolean empty) {
+                super.updateItem(price, empty);
+                setText(empty ? null : price == null ? "Falta o preço base" : ReservationExtrasController.money(price));
+            }
+        });
         reservationTable.getSelectionModel().selectedItemProperty()
                 .addListener((value, before, chosen) -> {
                     updateButtons(chosen);
@@ -265,6 +278,7 @@ public class ReservationsController {
         filterGroup.selectedToggleProperty().addListener((value, before, chosen) -> applyFilter());
         deleteButton.managedProperty().bind(deleteButton.visibleProperty());
         deleteButton.setVisible(facade.canUse(HotelApp.currentUser, Permission.DELETE_RESERVATIONS));
+        extrasEditorController.setOnChanged(this::reloadAfterExtraChange);
         loadReservations();
     }
 
@@ -391,6 +405,14 @@ public class ReservationsController {
     private void applyFilter() {
         reservationTable.setItems(FXCollections.observableArrayList(
                 filter(loaded, currentFilter(), searchField.getText(), LocalDate.now())));
+    }
+
+    private void reloadAfterExtraChange() {
+        ReservationSummary selected = reservationTable.getSelectionModel().getSelectedItem();
+        if (loadReservations() && selected != null) {
+            reservationTable.getItems().stream().filter(row -> row.id() == selected.id()).findFirst()
+                    .ifPresent(reservationTable.getSelectionModel()::select);
+        }
     }
 
     private QuickFilter currentFilter() {
