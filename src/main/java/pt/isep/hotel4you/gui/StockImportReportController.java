@@ -85,8 +85,8 @@ public class StockImportReportController {
     private void initialize() {
         dateColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(dateTimeText(data.getValue().getImportedAt())));
-        supplierColumn.setCellValueFactory(
-                data -> new SimpleStringProperty(data.getValue().getSupplierName()));
+        supplierColumn.setCellValueFactory(data -> new SimpleStringProperty(
+                supplierText(data.getValue(), importTable.getItems())));
         formatColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(data.getValue().getFileFormat().name()));
         userColumn.setCellValueFactory(
@@ -180,6 +180,26 @@ public class StockImportReportController {
                 .filter(option -> Objects.equals(option.key(), chosen.key()))
                 .findFirst()
                 .orElse(ALL);
+    }
+
+    /**
+     * Gives the text of the supplier column (H4Y-203). When an import of another supplier in
+     * the list has the same name (case ignored), an import with a party identifier shows the
+     * identifier after the name, for example "ProductHero (11PT920)", as in the filter.
+     *
+     * @param stockImport the import of the row
+     * @param shown the imports in the list
+     * @return the supplier name, with the party identifier when the name is not unique
+     */
+    static String supplierText(StockImport stockImport, List<StockImport> shown) {
+        String name = stockImport.getSupplierName();
+        String key = stockImport.getSupplierKey();
+        boolean sameName = shown.stream().anyMatch(other -> !other.getSupplierKey().equals(key)
+                && other.getSupplierName().equalsIgnoreCase(name));
+        if (!sameName || key.equals(name)) {
+            return name;
+        }
+        return name + " (" + key + ")";
     }
 
     /** Reads the saved report of the chosen import and shows its items. */
