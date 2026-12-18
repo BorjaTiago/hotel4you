@@ -6,6 +6,7 @@ import pt.isep.hotel4you.domain.Client;
 import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
+import pt.isep.hotel4you.domain.MagneticCard;
 import pt.isep.hotel4you.domain.Permission;
 import pt.isep.hotel4you.domain.User;
 
@@ -77,5 +78,23 @@ public class FeedbackService {
             throw new AccessDeniedException("Não tem permissão para consultar sugestões ou reclamações.");
         }
         return repository.findByType(type);
+    }
+
+    /**
+     * Lists the suggestions and the complaints of the reservation of a card, for the client who
+     * logged in with the card (H4Y-201). Feedback of other reservations is never listed. The card
+     * is the credential: a staff {@link Permission} does not apply here.
+     *
+     * @param card the card of the logged-in client
+     * @return the feedback of the reservation, of any type and author, the newest first, or an
+     *         empty list
+     * @throws AccessDeniedException if no card is given or the card has no reservation
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<Feedback> listByCard(MagneticCard card) {
+        if (card == null || card.getReservationId() == null) {
+            throw new AccessDeniedException("Só o cartão de uma reserva mostra as sugestões e reclamações.");
+        }
+        return repository.findByReservation(card.getReservationId());
     }
 }

@@ -1,5 +1,6 @@
 package pt.isep.hotel4you.service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -17,9 +18,10 @@ import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.User;
 
 /**
- * Reads the cards and their entries for the manager screens (RF-20, RF-21, H4Y-202). It uses the
- * queries of {@link CardAccessService} and adds the card number and the name of each place. Blocked
- * cards can still be queried. It also lists all cards with their owner, room and state.
+ * Reads the cards and their entries for the manager screens (RF-20, RF-21, H4Y-202) and for the
+ * client screen "Entradas" (H4Y-201). It uses the queries of {@link CardAccessService} and adds the
+ * card number and the name of each place. Blocked cards can still be queried. It also lists all
+ * cards with their owner, room and state.
  */
 public class CardQueryService {
 
@@ -74,10 +76,31 @@ public class CardQueryService {
     public List<CardEntry> getPlacesByCard(String number, User actor) {
         List<CardAccessRecord> records = cardAccessService.getPlacesByCard(number, actor);
         MagneticCard card = cardRepository.findByNumber(number.trim()).orElseThrow(CardNotFoundException::new);
+        return entries(card, records);
+    }
+
+    /**
+     * Lists the places the card of the logged-in client entered, the newest first (H4Y-201). The
+     * card is the credential, so no staff permission is checked.
+     *
+     * @param card the card of the logged-in client
+     * @return one line per entry, or an empty list if the card was never used
+     * @throws IllegalArgumentException if the card is null
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<CardEntry> listCardEntries(MagneticCard card) {
+        return entries(card, cardAccessService.listEntries(card)).reversed();
+    }
+
+    private List<CardEntry> entries(MagneticCard card, List<CardAccessRecord> records) {
+        if (records.isEmpty()) {
+            return List.of();
+        }
         Map<Long, Room> rooms = roomRepository.findAll().stream()
                 .collect(Collectors.toMap(Room::getId, Function.identity()));
+        Map<Long, String> zones = new HashMap<>();
         return records.stream()
-                .map(record -> new CardEntry(card.getNumber(), card.getType(), placeName(record, rooms),
+                .map(record -> new CardEntry(card.getNumber(), card.getType(), placeName(record, rooms, zones),
                         record.getEntryDateTime()))
                 .toList();
     }
@@ -121,13 +144,13 @@ public class CardQueryService {
                 .orElseThrow(RoomNotFoundException::new);
     }
 
-    private String placeName(CardAccessRecord record, Map<Long, Room> rooms) {
+    private String placeName(CardAccessRecord record, Map<Long, Room> rooms, Map<Long, String> zones) {
         if (record.getRoomId() != null) {
             Room room = rooms.get(record.getRoomId());
             return room == null ? "Quarto removido" : "Quarto " + room.getNumber();
         }
-        return locationRepository.findById(record.getLocationId())
+        return zones.computeIfAbsent(record.getLocationId(), id -> locationRepository.findById(id)
                 .map(Location::getName)
-                .orElse("Local removido");
+                .orElse("Local removido"));
     }
 }

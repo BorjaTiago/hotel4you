@@ -12,9 +12,13 @@ import pt.isep.hotel4you.service.LoginFailedException;
 
 /**
  * Controller of the screen "Entrar com cartão" (H4Y-109 AC-4). The client logs in with the card
- * number and the access code, and the screen "O meu cartão" opens. The manager uses the master card.
+ * number and the access code, and the client window with the side menu opens (H4Y-201). The manager
+ * uses the master card. A refused card stays on this screen.
  */
 public class CardLoginController {
+
+    /** The client window with the side menu, opened after the card is accepted. */
+    static final String CLIENT_SCREEN = "client-main.fxml";
 
     private final HotelFacade facade;
 
@@ -40,7 +44,7 @@ public class CardLoginController {
     private void onLoginClicked() {
         try {
             HotelApp.currentCard = facade.loginWithCard(numberField.getText(), codeField.getText());
-            messageLabel.getScene().setRoot(new ScreenLoader(facade).load("my-card.fxml"));
+            messageLabel.getScene().setRoot(new ScreenLoader(facade).load(CLIENT_SCREEN));
         } catch (IllegalArgumentException | LoginFailedException | CardBlockedException
                 | CardInactiveException | IllegalStateException e) {
             messageLabel.setText(e.getMessage());

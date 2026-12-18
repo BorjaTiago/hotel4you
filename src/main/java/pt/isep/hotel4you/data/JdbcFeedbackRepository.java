@@ -24,16 +24,17 @@ public class JdbcFeedbackRepository implements FeedbackRepository {
             + "OUTPUT INSERTED.id, INSERTED.created_at "
             + "SELECT ?, ?, ?, ?, SYSDATETIME() "
             + "WHERE ? IS NULL OR EXISTS (SELECT 1 FROM reservations WHERE id = ? AND customer_id = ?)";
-    private static final String SELECT_BY_TYPE =
+    private static final String SELECT =
             "SELECT f.id, f.type, f.description, f.created_at, c.id AS customer_id, "
             + "c.name AS customer_name, c.document_type, c.document, c.birth_date, c.phone, "
             + "c.nationality, c.email, c.tax_number, r.id AS reservation_id, rm.number AS room_number, "
             + "r.start_date, r.end_date, r.status AS reservation_status "
             + "FROM feedback f LEFT JOIN customers c ON c.id = f.customer_id "
             + "LEFT JOIN reservations r ON r.id = f.reservation_id "
-            + "LEFT JOIN rooms rm ON rm.id = r.room_id "
-            + "WHERE f.type = ? "
-            + "ORDER BY f.created_at DESC, f.id DESC";
+            + "LEFT JOIN rooms rm ON rm.id = r.room_id ";
+    private static final String NEWEST_FIRST = " ORDER BY f.created_at DESC, f.id DESC";
+    private static final String SELECT_BY_TYPE = SELECT + "WHERE f.type = ?" + NEWEST_FIRST;
+    private static final String SELECT_BY_RESERVATION = SELECT + "WHERE f.reservation_id = ?" + NEWEST_FIRST;
 
     private final Database database;
 
@@ -106,9 +107,26 @@ public class JdbcFeedbackRepository implements FeedbackRepository {
      */
     @Override
     public List<Feedback> findByType(FeedbackType type) {
+        return find(SELECT_BY_TYPE, type.databaseValue());
+    }
+
+    /**
+     * Reads the rows of one reservation, suggestions and complaints, the newest first (H4Y-201).
+     * Rows of other reservations are never read.
+     *
+     * @param reservationId the reservation of the card of the client
+     * @return the feedback, or an empty list
+     * @throws IllegalStateException if the database is not available
+     */
+    @Override
+    public List<Feedback> findByReservation(long reservationId) {
+        return find(SELECT_BY_RESERVATION, reservationId);
+    }
+
+    private List<Feedback> find(String sql, Object value) {
         try (Connection connection = database.connect();
-                PreparedStatement statement = connection.prepareStatement(SELECT_BY_TYPE)) {
-            statement.setString(1, type.databaseValue());
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setObject(1, value);
             try (ResultSet rows = statement.executeQuery()) {
                 List<Feedback> list = new ArrayList<>();
                 while (rows.next()) {

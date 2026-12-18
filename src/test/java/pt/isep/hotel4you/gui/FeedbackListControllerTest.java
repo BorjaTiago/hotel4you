@@ -11,7 +11,7 @@ import pt.isep.hotel4you.domain.DocumentType;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
 
-/** Tests the texts of the manager list of suggestions and complaints (H4Y-131, H4Y-193). */
+/** Tests the texts of the manager list of suggestions and complaints (H4Y-131, H4Y-193), and of the client list of the reservation (H4Y-201). */
 class FeedbackListControllerTest {
     private static final LocalDateTime TIME = LocalDateTime.of(2026, 11, 27, 9, 5);
 
@@ -55,5 +55,12 @@ class FeedbackListControllerTest {
     void onEmptyText_tellThatNoSuggestionExists_whenSuggestionPageIsEmpty() {
         assertEquals("Ainda não existem sugestões registadas.",
                 FeedbackListController.emptyText(FeedbackType.SUGGESTION));
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-4")
+    void onEmptyText_tellThatReservationHasNoFeedback_whenReservationPageIsEmpty() {
+        assertEquals("Ainda não existem sugestões nem reclamações nesta reserva.",
+                FeedbackListController.emptyText(null));
     }
 }

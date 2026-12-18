@@ -631,6 +631,7 @@ class CardAccessServiceTest {
 
     @Test
     @Tag("H4Y-109-AC-4")
+    @Tag("H4Y-201-AC-6")
     void onLogin_throw_whenCodeIsWrong() {
         IssuedCard issued = service.issueCard(reservationById(1L), RECEPTIONIST);
         String wrong = issued.accessCode().equals("AAAAAA") ? "BBBBBB" : "AAAAAA";
@@ -652,6 +653,7 @@ class CardAccessServiceTest {
 
     @Test
     @Tag("H4Y-109-AC-4")
+    @Tag("H4Y-201-AC-6")
     void onLogin_throw_whenCardIsInactive() {
         IssuedCard issued = service.issueCard(reservationById(1L), RECEPTIONIST);
         service.deactivateCard(issued.card().getNumber(), RECEPTIONIST);
@@ -663,7 +665,16 @@ class CardAccessServiceTest {
     }
 
     @Test
+    @Tag("H4Y-201-AC-2")
+    void onListEntries_throw_whenCardIsNotSaved() {
+        MagneticCard card = new MagneticCard(null, "12345", CardType.CLIENT, 1L, null, true, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.listEntries(card));
+    }
+
+    @Test
     @Tag("H4Y-109-AC-4")
+    @Tag("H4Y-201-AC-6")
     void onLogin_throw_whenCardIsBlocked() {
         IssuedCard issued = service.issueCard(reservationById(1L), RECEPTIONIST);
         service.blockCard(issued.card().getNumber(), MANAGER);

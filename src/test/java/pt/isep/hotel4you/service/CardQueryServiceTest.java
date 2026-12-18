@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -37,8 +38,8 @@ import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.User;
 
 /**
- * Tests the card queries with the place names (H4Y-155), the card numbers (H4Y-156) and the list of
- * all cards (H4Y-202).
+ * Tests the card queries with the place names (H4Y-155, H4Y-201), the card numbers (H4Y-156) and the
+ * list of all cards (H4Y-202).
  */
 class CardQueryServiceTest {
 
@@ -49,8 +50,22 @@ class CardQueryServiceTest {
     private static final User RECEPTIONIST = new Receptionist(2L, "Ana Silva", "ana", "hash");
 
     private final InMemoryCardAccessRecordRepository records = new InMemoryCardAccessRecordRepository();
-    private final InMemoryRoomRepository rooms = new InMemoryRoomRepository();
-    private final InMemoryLocationRepository locations = new InMemoryLocationRepository();
+    private int roomReads;
+    private int zoneReads;
+    private final InMemoryRoomRepository rooms = new InMemoryRoomRepository() {
+        @Override
+        public synchronized List<Room> findAll() {
+            roomReads++;
+            return super.findAll();
+        }
+    };
+    private final InMemoryLocationRepository locations = new InMemoryLocationRepository() {
+        @Override
+        public Optional<Location> findById(long id) {
+            zoneReads++;
+            return super.findById(id);
+        }
+    };
     private final InMemoryReservationRepository reservations = new InMemoryReservationRepository();
     private final InMemoryClientRepository clients = new InMemoryClientRepository();
     private final InMemoryUserRepository users = new InMemoryUserRepository();
@@ -145,6 +160,57 @@ class CardQueryServiceTest {
         assertEquals(List.of(new CardEntry("12345", CardType.CLIENT, "Quarto 202", FIRST)),
                 facade.getPlacesByCard("12345", MANAGER));
         assertThrows(CardNotFoundException.class, () -> facade.getPlacesByCard("99999", MANAGER));
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-2")
+    void onListCardEntries_showOwnPlacesNewestFirst_whenClientCardEnteredPlaces() {
+        MagneticCard card = card("12345", false);
+        MagneticCard other = card("12346", false);
+        records.save(new CardAccessRecord(null, card.getId(), room202.getId(), null, FIRST));
+        records.save(new CardAccessRecord(null, other.getId(), room301.getId(), null, FIRST));
+        records.save(new CardAccessRecord(null, card.getId(), null, restaurant.getId(), SECOND));
+        HotelFacade facade = new HotelFacade(null, null, null, null, null, null, null, null, null, service, null, null,
+                null, null, null);
+
+        assertEquals(List.of(
+                new CardEntry("12345", CardType.CLIENT, "Restaurante", SECOND),
+                new CardEntry("12345", CardType.CLIENT, "Quarto 202", FIRST)), facade.listCardEntries(card));
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-2")
+    void onListCardEntries_readEachZoneOnce_whenCardEnteredSameZoneManyTimes() {
+        MagneticCard card = card("12345", false);
+        records.save(new CardAccessRecord(null, card.getId(), null, restaurant.getId(), FIRST));
+        records.save(new CardAccessRecord(null, card.getId(), null, restaurant.getId(), SECOND));
+        records.save(new CardAccessRecord(null, card.getId(), null, restaurant.getId(), SECOND.plusHours(1)));
+        zoneReads = 0;
+
+        assertEquals(3, service.listCardEntries(card).size());
+        assertEquals(1, zoneReads);
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-2")
+    void onListCardEntries_readNoRooms_whenCardWasNeverUsed() {
+        MagneticCard card = card("12345", false);
+        roomReads = 0;
+
+        assertTrue(service.listCardEntries(card).isEmpty());
+        assertEquals(0, roomReads);
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-2")
+    void onListCardEntries_returnEmptyList_whenCardWasNeverUsed() {
+        assertTrue(service.listCardEntries(card("12345", false)).isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-201-AC-2")
+    void onListCardEntries_throw_whenNoCardIsLoggedIn() {
+        assertThrows(IllegalArgumentException.class, () -> service.listCardEntries(null));
     }
 
     private MagneticCard masterCard(String number) {

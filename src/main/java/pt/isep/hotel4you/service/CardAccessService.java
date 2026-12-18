@@ -397,6 +397,22 @@ public class CardAccessService {
     }
 
     /**
+     * Lists the entries of the card of the logged-in person, the oldest first (H4Y-201). The card
+     * is the credential, so no staff permission is checked.
+     *
+     * @param card the card of the logged-in person
+     * @return the entries, or an empty list
+     * @throws IllegalArgumentException if the card is null or not saved
+     * @throws IllegalStateException if the database is not available
+     */
+    public List<CardAccessRecord> listEntries(MagneticCard card) {
+        if (card == null || card.getId() == null) {
+            throw new IllegalArgumentException("O cartão é obrigatório.");
+        }
+        return recordRepository.findByCardId(card.getId());
+    }
+
+    /**
      * Lists the entries into a room, by any card, the oldest first (RF-23).
      *
      * @param room the room
