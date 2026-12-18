@@ -147,6 +147,19 @@ public class MagneticCard {
     }
 
     /**
+     * Returns the state of the card: blocked if it has a block time, else active or disabled
+     * (H4Y-202, G17). A client card is disabled after the check-out.
+     *
+     * @return the state
+     */
+    public CardState getState() {
+        if (isBlocked()) {
+            return CardState.BLOCKED;
+        }
+        return active ? CardState.ACTIVE : CardState.DISABLED;
+    }
+
+    /**
      * Returns the hash of the access code. The plain code is never stored.
      *
      * @return the hash, or null if the card has no code

@@ -43,6 +43,16 @@ public class CardPlacesController {
         timeColumn.setCellValueFactory(data -> new SimpleStringProperty(timeText(data.getValue().entryDateTime())));
     }
 
+    /**
+     * Shows the places of a card that the manager chose in the list of all cards (H4Y-202).
+     *
+     * @param number the card number
+     */
+    public void showCard(String number) {
+        cardNumberField.setText(number);
+        onSearchClicked();
+    }
+
     @FXML
     private void onSearchClicked() {
         entryTable.getItems().clear();
