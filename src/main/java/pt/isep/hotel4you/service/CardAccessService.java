@@ -402,11 +402,11 @@ public class CardAccessService {
      *
      * @param card the card of the logged-in person
      * @return the entries, or an empty list
-     * @throws IllegalArgumentException if the card is null
+     * @throws IllegalArgumentException if the card is null or not saved
      * @throws IllegalStateException if the database is not available
      */
     public List<CardAccessRecord> listEntries(MagneticCard card) {
-        if (card == null) {
+        if (card == null || card.getId() == null) {
             throw new IllegalArgumentException("O cartão é obrigatório.");
         }
         return recordRepository.findByCardId(card.getId());

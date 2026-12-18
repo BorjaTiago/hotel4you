@@ -15,6 +15,12 @@ import pt.isep.hotel4you.service.HotelFacade;
  */
 public class ClientMainController {
 
+    /** The page of the menu option "Entradas". */
+    static final String ENTRIES_SCREEN = "my-card.fxml";
+
+    /** The page of the menu option "Sugestões/Reclamações". */
+    static final String FEEDBACK_SCREEN = "reservation-feedback.fxml";
+
     private final HotelFacade facade;
 
     @FXML
@@ -49,12 +55,12 @@ public class ClientMainController {
 
     @FXML
     private void onEntriesClicked() {
-        openScreen("my-card.fxml", entriesButton);
+        openScreen(ENTRIES_SCREEN, entriesButton);
     }
 
     @FXML
     private void onFeedbackClicked() {
-        openScreen("reservation-feedback.fxml", feedbackButton);
+        openScreen(FEEDBACK_SCREEN, feedbackButton);
     }
 
     private void openScreen(String fxmlName, Button menuButton) {

@@ -105,12 +105,24 @@ public class MyCardController {
             CardAccessRecord entry = facade.enterPlace(card, place);
             showResult("Entrada permitida: " + place.name() + " às "
                     + entry.getEntryDateTime().format(TIME) + ".", true);
-            showEntries(card);
+            addEntry(entryTable.getItems(), card, place, entry);
         } catch (EntryRefusedException e) {
             showResult("Entrada recusada: " + place.name() + ". " + e.getReason(), false);
         } catch (IllegalArgumentException | IllegalStateException e) {
             showResult(e.getMessage(), false);
         }
+    }
+
+    /**
+     * Puts a new pass at the top of the table, the newest first, with no new database query.
+     *
+     * @param entries the rows of the table
+     * @param card the card of the client
+     * @param place the place the card entered
+     * @param entry the saved entry
+     */
+    static void addEntry(List<CardEntry> entries, MagneticCard card, CardPlace place, CardAccessRecord entry) {
+        entries.add(0, new CardEntry(card.getNumber(), card.getType(), place.name(), entry.getEntryDateTime()));
     }
 
     private void showResult(String text, boolean allowed) {

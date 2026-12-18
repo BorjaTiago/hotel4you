@@ -17,6 +17,9 @@ import pt.isep.hotel4you.service.LoginFailedException;
  */
 public class CardLoginController {
 
+    /** The client window with the side menu, opened after the card is accepted. */
+    static final String CLIENT_SCREEN = "client-main.fxml";
+
     private final HotelFacade facade;
 
     @FXML
@@ -41,7 +44,7 @@ public class CardLoginController {
     private void onLoginClicked() {
         try {
             HotelApp.currentCard = facade.loginWithCard(numberField.getText(), codeField.getText());
-            messageLabel.getScene().setRoot(new ScreenLoader(facade).load("client-main.fxml"));
+            messageLabel.getScene().setRoot(new ScreenLoader(facade).load(CLIENT_SCREEN));
         } catch (IllegalArgumentException | LoginFailedException | CardBlockedException
                 | CardInactiveException | IllegalStateException e) {
             messageLabel.setText(e.getMessage());
