@@ -3,7 +3,7 @@ type: story
 summary: Ligar o sistema à API de estacionamento
 parent: epic-parking
 requirements: [RF-31, RF-38]
-points:
+points: 8
 points_suggested: 8
 status: published
 jira_key: H4Y-205

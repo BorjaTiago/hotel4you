@@ -3,12 +3,12 @@ type: story
 summary: Tornar o ticket inutilizável no cancelamento e no check-out
 parent: epic-parking
 requirements: [RF-36, RF-12, RF-14]
-points:
+points: 3
 points_suggested: 3
 status: published
 jira_key: H4Y-208
 labels: [parking, api, receptionist]
-sprint: 10
+sprint: 11
 ---
 
 # Título: Tornar o ticket inutilizável no cancelamento e no check-out

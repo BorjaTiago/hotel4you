@@ -3,7 +3,7 @@ type: story
 summary: Mostrar a conta da reserva num diálogo no check-out e confirmar
 parent: epic-check-in-out
 requirements: [RF-14, RF-07, RF-29]
-points:
+points: 5
 points_suggested: 5
 status: published
 jira_key: H4Y-215

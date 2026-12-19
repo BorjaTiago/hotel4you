@@ -3,7 +3,7 @@ type: story
 summary: Cobrar na reserva o consumo de produtos do stock usados num quarto
 parent: epic-stock-management
 requirements: [RF-29, RF-15, RF-06]
-points:
+points: 8
 points_suggested: 8
 status: published
 jira_key: H4Y-213

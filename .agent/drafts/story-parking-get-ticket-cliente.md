@@ -3,12 +3,12 @@ type: story
 summary: Ver o meu ticket de estacionamento
 parent: epic-parking
 requirements: [RF-34]
-points:
+points: 3
 points_suggested: 3
 status: published
 jira_key: H4Y-210
 labels: [parking, api, client]
-sprint: 10
+sprint: 11
 ---
 
 # Título: Ver o meu ticket de estacionamento

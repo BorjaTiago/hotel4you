@@ -3,7 +3,7 @@ type: story
 summary: Consultar todos os tickets de estacionamento
 parent: epic-parking
 requirements: [RF-37]
-points:
+points: 3
 points_suggested: 3
 status: published
 jira_key: H4Y-211

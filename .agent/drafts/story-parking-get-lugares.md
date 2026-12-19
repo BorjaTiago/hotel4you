@@ -3,7 +3,7 @@ type: story
 summary: Consultar lugares de estacionamento livres
 parent: epic-parking
 requirements: [RF-32]
-points:
+points: 5
 points_suggested: 5
 status: published
 jira_key: H4Y-206

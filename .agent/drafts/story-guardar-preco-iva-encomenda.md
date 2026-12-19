@@ -8,7 +8,7 @@ points_suggested: 5
 status: published
 jira_key: H4Y-197
 labels: [stock, import, price, vat]
-sprint:
+sprint: 10
 ---
 
 # Título: Guardar o preço, o IVA e os dados da encomenda na importação

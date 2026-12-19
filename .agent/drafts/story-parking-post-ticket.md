@@ -3,7 +3,7 @@ type: story
 summary: Pedir lugar de estacionamento ao criar a reserva
 parent: epic-parking
 requirements: [RF-31, RF-33, RF-38]
-points:
+points: 8
 points_suggested: 8
 status: published
 jira_key: H4Y-207

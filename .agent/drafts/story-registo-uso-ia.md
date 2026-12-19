@@ -3,12 +3,12 @@ type: story
 summary: Registo central do uso de IA com quem, quando, porquê, o que foi feito e modelo
 parent: epic-engineering-quality
 requirements: [RNF-25, RNF-09, RNF-10]
-points:
+points: 3
 points_suggested: 3
 status: published
 jira_key: H4Y-220
 labels: [process, docs, ai-use]
-sprint: 10
+sprint: 11
 ---
 
 # Título: Registo central do uso de IA com quem, quando, porquê, o que foi feito e modelo

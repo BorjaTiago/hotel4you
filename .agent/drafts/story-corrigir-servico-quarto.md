@@ -3,7 +3,7 @@ type: story
 summary: Corrigir a cobrança do pedido de serviço de quarto
 parent: epic-extra-services-pricing
 requirements: [RF-15, RF-07, RF-09]
-points:
+points: 3
 points_suggested: 3
 status: published
 jira_key: H4Y-214

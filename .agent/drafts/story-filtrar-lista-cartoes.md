@@ -3,12 +3,12 @@ type: story
 summary: Gestor filtra, pesquisa e ordena a lista de cartões
 parent: epic-magnetic-card-access
 requirements: [RF-16, RF-20, RF-23, RNF-04]
-points:
+points: 3
 points_suggested: 3
 status: published
 jira_key: H4Y-219
 labels: [manager, card]
-sprint: 10
+sprint: 11
 ---
 
 # Título: Gestor filtra, pesquisa e ordena a lista de cartões

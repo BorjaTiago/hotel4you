@@ -3,7 +3,7 @@ type: story
 summary: Libertar o quarto para novas reservas depois do check-out
 parent: epic-check-in-out
 requirements: [RF-14, RF-05, RF-11]
-points:
+points: 2
 points_suggested: 2
 status: published
 jira_key: H4Y-212

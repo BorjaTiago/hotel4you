@@ -8,7 +8,7 @@ points_suggested: 3
 status: published
 jira_key: H4Y-196
 labels: [stock, import, unit]
-sprint:
+sprint: 10
 ---
 
 # Título: Guardar o stock em unidades ou quilogramas na importação

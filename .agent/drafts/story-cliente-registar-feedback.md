@@ -3,7 +3,7 @@ type: story
 summary: Cliente regista sugestões e reclamações da reserva do seu cartão
 parent: epic-guest-support
 requirements: [RF-27, RF-01]
-points:
+points: 5
 points_suggested: 5
 status: published
 jira_key: H4Y-216

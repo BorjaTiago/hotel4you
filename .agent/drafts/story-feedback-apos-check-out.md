@@ -3,12 +3,12 @@ type: story
 summary: Pedir sugestão ou reclamação ao cliente depois da confirmação da conta no check-out
 parent: epic-guest-support
 requirements: [RF-27, RF-14]
-points:
+points: 3
 points_suggested: 3
 status: published
 jira_key: H4Y-217
 labels: [check-out, feedback, sprint-09-feedback]
-sprint: 10
+sprint: 11
 ---
 
 # Título: Pedir sugestão ou reclamação ao cliente depois da confirmação da conta no check-out

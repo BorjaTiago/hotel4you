@@ -3,7 +3,7 @@ type: story
 summary: Gestor vê o código de acesso e o número de cada cartão na lista de cartões
 parent: epic-magnetic-card-access
 requirements: [RF-16, RF-01, RNF-02]
-points:
+points: 5
 points_suggested: 5
 status: published
 jira_key: H4Y-218

@@ -3,12 +3,12 @@ type: story
 summary: Apagar o ticket ao apagar a reserva
 parent: epic-parking
 requirements: [RF-35, RF-22]
-points:
+points: 2
 points_suggested: 2
 status: published
 jira_key: H4Y-209
 labels: [parking, api, manager]
-sprint: 10
+sprint: 11
 ---
 
 # Título: Apagar o ticket ao apagar a reserva
