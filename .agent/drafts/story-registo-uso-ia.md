@@ -5,8 +5,8 @@ parent: epic-engineering-quality
 requirements: [RNF-25, RNF-09, RNF-10]
 points:
 points_suggested: 3
-status: draft
-jira_key:
+status: published
+jira_key: H4Y-220
 labels: [process, docs, ai-use]
 sprint: 10
 ---
@@ -73,4 +73,4 @@ Para que a equipa mostre ao professor, num só sítio, como usa a IA em document
 - reasoning: Só documentos, sem código e sem testes. Um ficheiro novo e quatro ficheiros de regras a mudar, com redação cuidada. Esforço médio, risco baixo. Q-69 aberta pode mudar o desenho.
 - split_needed: no
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19; jira publish by Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.

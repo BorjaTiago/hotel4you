@@ -5,8 +5,8 @@ parent: epic-guest-support
 requirements: [RF-27, RF-14]
 points:
 points_suggested: 3
-status: draft
-jira_key:
+status: published
+jira_key: H4Y-217
 labels: [check-out, feedback, sprint-09-feedback]
 sprint: 10
 ---
@@ -74,4 +74,4 @@ Para que a opinião do cliente fique guardada na reserva antes de ele sair.
 - reasoning: Reutiliza o formulário de S6b e a gravação. O trabalho novo é o segundo diálogo no fluxo do check-out, com saltar e texto vazio. Uma camada de GUI e pouca lógica.
 - split_needed: no
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19; jira publish by Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.

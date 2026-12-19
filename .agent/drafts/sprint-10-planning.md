@@ -31,17 +31,31 @@ The hotel imports the new supplier file with price and VAT, charges the products
 | Tiago Borja | story-rececionista-importar-encomenda | H4Y-199 | 3 | H4Y-195 (done) |
 | Tiago Borja | story-guardar-preco-iva-encomenda | H4Y-197 | 5 | H4Y-196 |
 | Tiago Borja | story-verificar-iva-importacao | H4Y-198 | 8 | H4Y-197 |
-| Pedro Costa | story-consumo-produtos-reserva (S2) | new | 8 | H4Y-197 |
-| Pedro Costa | story-conta-check-out (S5) | new | 5 | S2 |
-| José Cruz | story-cliente-registar-feedback (S6b) | new | 5 | H4Y-201 (done) |
-| José Cruz | story-feedback-apos-check-out (S7) | new | 3 | S5, S6b |
-| Lukas Sperandio | story-ver-codigo-cartao | new | 5 | H4Y-202 (done) |
-| Lukas Sperandio | story-quarto-livre-apos-check-out | new | 2 | none |
-| Lukas Sperandio | story-filtrar-lista-cartoes | new | 3 | same screen as story-ver-codigo-cartao (do one after the other) |
-| Antonio Martinho | story-corrigir-servico-quarto (S3) | new | 3 | none (O3 open) |
-| Antonio Martinho | story-registo-uso-ia | new | 3 | none (Q-69 open) |
+| Pedro Costa | story-consumo-produtos-reserva (S2) | H4Y-213 | 8 | H4Y-197 |
+| Pedro Costa | story-conta-check-out (S5) | H4Y-215 | 5 | S2 |
+| José Cruz | story-cliente-registar-feedback (S6b) | H4Y-216 | 5 | H4Y-201 (done) |
+| José Cruz | story-feedback-apos-check-out (S7) | H4Y-217 | 3 | S5, S6b |
+| Lukas Sperandio | story-ver-codigo-cartao | H4Y-218 | 5 | H4Y-202 (done) |
+| Lukas Sperandio | story-quarto-livre-apos-check-out | H4Y-212 | 2 | none |
+| Lukas Sperandio | story-filtrar-lista-cartoes | H4Y-219 | 3 | same screen as story-ver-codigo-cartao (do one after the other) |
+| Antonio Martinho | story-corrigir-servico-quarto (S3) | H4Y-214 | 3 | none (O3 open) |
+| Antonio Martinho | story-registo-uso-ia | H4Y-220 | 3 | none (Q-69 open) |
 
-Total suggested: 56 points. Per owner: Tiago 19, Pedro 13, José 8, Lukas 10, Antonio 6.
+### Parking (epic H4Y-204, statement v1.2, Q-71)
+
+Owners are decided in the sprint organisation. Decisions P1 to P17 in `sprint-10-parking-grill.md`.
+
+| Owner | Story | Jira | Points (suggested) | Depends on |
+|-------|-------|------|--------------------|------------|
+| to decide | story-parking-base | H4Y-205 | 8 | none |
+| to decide | story-parking-get-lugares (GET api/park, api/ticket) | H4Y-206 | 5 | H4Y-205 |
+| to decide | story-parking-post-ticket (POST) | H4Y-207 | 8 | H4Y-205, H4Y-206 |
+| to decide | story-parking-put-ticket (PUT) | H4Y-208 | 3 | H4Y-205, H4Y-207 |
+| to decide | story-parking-delete-ticket (DELETE) | H4Y-209 | 2 | H4Y-205, H4Y-207 |
+| to decide | story-parking-get-ticket-cliente (GET ticket/{id}) | H4Y-210 | 3 | H4Y-205, H4Y-207, H4Y-201 |
+| to decide | story-parking-get-tickets-funcionarios (GET api/ticket) | H4Y-211 | 3 | H4Y-205 |
+
+Total suggested: 88 points (56 without parking, 32 parking). Per owner without parking: Tiago 19, Pedro 13, José 8, Lukas 10, Antonio 6.
 
 ## Fixed order for dependencies between owners
 
@@ -59,7 +73,7 @@ Total suggested: 56 points. Per owner: Tiago 19, Pedro 13, José 8, Lukas 10, An
 
 ## Out of sprint
 
-- Parking API (statement v1.2, parking4hotel): grill-me session first, then stories.
+- None. Parking is now in the sprint (Q-71).
 
 ## Next steps
 
@@ -67,4 +81,4 @@ Total suggested: 56 points. Per owner: Tiago 19, Pedro 13, José 8, Lukas 10, An
 2. The team sets `points` and `status: approved`.
 3. `jira-publisher` (mode `publish`) creates the new stories. Mode `sync-board` sets sprint 10, points and owners, also on H4Y-196 to H4Y-199.
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: sprint-planner (main session), Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: sprint-planner (main session), Claude Code (claude-opus-5-5), 2026-12-19; parking and Jira keys by Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.

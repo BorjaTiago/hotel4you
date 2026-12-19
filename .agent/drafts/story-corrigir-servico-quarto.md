@@ -5,8 +5,8 @@ parent: epic-extra-services-pricing
 requirements: [RF-15, RF-07, RF-09]
 points:
 points_suggested: 3
-status: draft
-jira_key:
+status: published
+jira_key: H4Y-214
 labels: [room-service, pricing, sprint-09-feedback]
 sprint: 10
 ---
@@ -77,4 +77,4 @@ Para que o hotel cobre o serviço e o cliente veja o valor certo.
 - reasoning: Correção de cobrança no repositório e no cálculo do total, com validação de preço nulo e dois ecrãs. Sem dados novos. Risco pequeno: ponto aberto O3 (o que falhou na demonstração).
 - split_needed: no
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19; jira publish by Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.

@@ -5,8 +5,8 @@ parent: epic-check-in-out
 requirements: [RF-14, RF-05, RF-11]
 points:
 points_suggested: 2
-status: draft
-jira_key:
+status: published
+jira_key: H4Y-212
 labels: [bug, check-out, reservation]
 sprint: 10
 ---
@@ -71,4 +71,4 @@ Para que eu possa dar o quarto a outro cliente no mesmo dia.
 - reasoning: Correção de uma consulta de sobreposição numa só camada, com testes de regressão para os 5 cenários. Falta confirmar se a pesquisa usa a mesma consulta.
 - split_needed: no
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19; jira publish by Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.

@@ -5,8 +5,8 @@ parent: epic-stock-management
 requirements: [RF-29, RF-15, RF-06]
 points:
 points_suggested: 8
-status: draft
-jira_key:
+status: published
+jira_key: H4Y-213
 labels: [stock, billing, sprint-09-feedback]
 sprint: 10
 ---
@@ -87,4 +87,4 @@ Para que o consumo seja cobrado na reserva desse quarto.
 - reasoning: Muda dados (ligação do movimento à reserva, migração, docs/database e docs/uml), linha de consumo com IVA, 6 cenários e recusas. Depende de H4Y-197. Perto do limite de 8.
 - split_needed: no
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19; jira publish by Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.

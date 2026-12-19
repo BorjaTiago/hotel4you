@@ -5,8 +5,8 @@ parent: epic-magnetic-card-access
 requirements: [RF-16, RF-20, RF-23, RNF-04]
 points:
 points_suggested: 3
-status: draft
-jira_key:
+status: published
+jira_key: H4Y-219
 labels: [manager, card]
 sprint: 10
 ---
@@ -100,4 +100,4 @@ Para que eu encontre depressa o cartão que procuro.
 - reasoning: Quatro controlos no mesmo ecrã (estado, texto, caixa de reservas ativas, ordenação), todos sobre a lista que já existe. A caixa precisa do estado da reserva, por isso é maior que o filtro de H4Y-203. Sem dados novos nem migração.
 - split_needed: no
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, estimator, Claude Code (claude-sonnet-5-5), 2026-12-19. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, estimator, Claude Code (claude-sonnet-5-5), 2026-12-19; jira publish by Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.

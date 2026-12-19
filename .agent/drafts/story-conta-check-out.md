@@ -5,8 +5,8 @@ parent: epic-check-in-out
 requirements: [RF-14, RF-07, RF-29]
 points:
 points_suggested: 5
-status: draft
-jira_key:
+status: published
+jira_key: H4Y-215
 labels: [check-out, billing, sprint-09-feedback]
 sprint: 10
 ---
@@ -89,4 +89,4 @@ Para que eu e o cliente vejamos o que se paga antes de fechar a estadia.
 - reasoning: Novo diálogo com cálculo da conta (estadia, extras, serviços, produtos com IVA), confirmar e cancelar, 7 cenários. Lógica e GUI juntas, sem dados novos. Depende dos dados de S2.
 - split_needed: no
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19; jira publish by Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.

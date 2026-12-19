@@ -5,8 +5,8 @@ parent: epic-magnetic-card-access
 requirements: [RF-16, RF-01, RNF-02]
 points:
 points_suggested: 5
-status: draft
-jira_key:
+status: published
+jira_key: H4Y-218
 labels: [manager, card, security-risk]
 sprint: 10
 ---
@@ -72,4 +72,4 @@ Para que eu possa dar ao cliente o número e o código de um cartão sem emitir 
 - reasoning: Migração v28 com coluna nova, mudança no login, na emissão do cartão e na lista, mais docs/database e docs/uml. Cartões antigos mostram "—". Dados, lógica e GUI juntos, com risco de segurança já aceite.
 - split_needed: no
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19; jira publish by Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.

@@ -5,8 +5,8 @@ parent: epic-guest-support
 requirements: [RF-27, RF-01]
 points:
 points_suggested: 5
-status: draft
-jira_key:
+status: published
+jira_key: H4Y-216
 labels: [client, feedback, sprint-09-feedback]
 sprint: 10
 ---
@@ -81,4 +81,4 @@ Para que o hotel saiba a minha opinião durante a estadia.
 - reasoning: Nova permissão do cliente, formulário, validação e guardar. Muda a regra do v23 (sugestão liga à reserva), por isso toca nos dados e nos docs. A lista e o menu já existem.
 - split_needed: no
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: story-writer, acceptance-criteria, Claude Code (claude-sonnet-5-5), 2026-12-19; estimator, Claude Code (claude-sonnet-5-5), 2026-12-19; jira publish by Claude Code (claude-opus-5-5), 2026-12-19. Reviewed by: pending.
