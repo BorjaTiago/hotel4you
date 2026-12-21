@@ -63,7 +63,7 @@ public interface CardRepository {
 
     /**
      * Finds all cards, client and master, the oldest card first, with the owner, the room and the
-     * state of each card (H4Y-202). One query reads all the data.
+     * state of each card (H4Y-202), and the readable access code (H4Y-218). One query reads all the data.
      *
      * @return one line per card, or an empty list
      * @throws IllegalStateException if the database is not available
@@ -71,7 +71,7 @@ public interface CardRepository {
     List<CardSummary> findSummaries();
 
     /**
-     * Saves a new card with the hash of its access code.
+     * Saves a new card with the hash and the readable access code (H4Y-218).
      *
      * @param card the new card, its id is ignored
      * @return the saved card with its new id
@@ -81,7 +81,8 @@ public interface CardRepository {
 
     /**
      * Changes the active flag and the block time of a saved card. The number and the owner stay the same.
-     * The access code hash is not changed. A feature that gives a card a new access code must add it here.
+     * The access code hash and the readable code are not changed. A feature that gives a card a new access
+     * code must add them here.
      *
      * @param card the card with its number and the new values
      * @return true if the card was changed, false if no card has this number

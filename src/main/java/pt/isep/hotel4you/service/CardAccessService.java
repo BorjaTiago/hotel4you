@@ -433,7 +433,8 @@ public class CardAccessService {
     /**
      * Logs in with a card, as if the card was passed in a reader (H4Y-109 AC-4). The client uses the
      * card number and the access code that was shown when the card was issued. The manager uses the
-     * master card in the same way. The code is not case sensitive.
+     * master card in the same way. The code is not case sensitive. The readable code is checked when
+     * the card has one, else the hash (H4Y-218).
      *
      * @param number the card number
      * @param code the access code of the card
@@ -449,7 +450,7 @@ public class CardAccessService {
         }
         MagneticCard card = cardRepository.findByNumber(number.trim())
                 .orElseThrow(() -> new LoginFailedException(LOGIN_FAILED));
-        if (!authService.matchesPassword(code.trim().toUpperCase(Locale.ROOT), card.getAccessCodeHash())) {
+        if (!codeMatches(card, code.trim().toUpperCase(Locale.ROOT))) {
             throw new LoginFailedException(LOGIN_FAILED);
         }
         if (card.isBlocked()) {
@@ -459,6 +460,17 @@ public class CardAccessService {
             throw new CardInactiveException();
         }
         return card;
+    }
+
+    /**
+     * Checks the access code of a card. A card with a readable code uses it (H4Y-218, Q-67). A card
+     * issued before H4Y-218 has only the hash, so the hash is checked.
+     */
+    private boolean codeMatches(MagneticCard card, String code) {
+        if (card.getAccessCode() != null) {
+            return card.getAccessCode().equals(code);
+        }
+        return authService.matchesPassword(code, card.getAccessCodeHash());
     }
 
     private static void require(Permission permission, User actor, String message) {
@@ -486,13 +498,14 @@ public class CardAccessService {
     private IssuedCard issue(CardType type, Long reservationId, Long userId) {
         String code = codeGenerator.next();
         MagneticCard card = cardRepository.save(new MagneticCard(null, numberGenerator.next(), type,
-                reservationId, userId, true, null, authService.hashPassword(code)));
+                reservationId, userId, true, null, authService.hashPassword(code), code));
         return new IssuedCard(card, code);
     }
 
     private MagneticCard change(MagneticCard card, boolean active, LocalDateTime blockedAt) {
         MagneticCard changed = new MagneticCard(card.getId(), card.getNumber(), card.getType(),
-                card.getReservationId(), card.getUserId(), active, blockedAt, card.getAccessCodeHash());
+                card.getReservationId(), card.getUserId(), active, blockedAt, card.getAccessCodeHash(),
+                card.getAccessCode());
         if (!cardRepository.update(changed)) {
             throw new CardNotFoundException();
         }
