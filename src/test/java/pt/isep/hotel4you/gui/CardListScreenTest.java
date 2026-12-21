@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** Tests the screen with all cards and its menu button (H4Y-202). */
+/** Tests the screen with all cards and its menu button (H4Y-202), with the access code column (H4Y-218). */
 class CardListScreenTest {
 
     private static String resource(String name) throws IOException, URISyntaxException {
@@ -92,5 +92,17 @@ class CardListScreenTest {
         assertTrue(source("CardPlacesController").contains("public void showCard(String number)"));
         assertTrue(source("ScreenLoader").contains(
                 "public <T> Parent load(String fxmlName, Class<T> controllerType, Consumer<T> setup)"));
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-1")
+    void onOpenCardList_showCodeColumnAfterNumber_whenManagerOpensScreen() throws Exception {
+        String page = resource("cards.fxml");
+
+        assertTrue(page.contains("fx:id=\"codeColumn\" text=\"Código\""));
+        assertTrue(page.indexOf("fx:id=\"numberColumn\"") < page.indexOf("fx:id=\"codeColumn\""));
+        assertTrue(page.indexOf("fx:id=\"codeColumn\"") < page.indexOf("fx:id=\"typeColumn\""));
+        assertTrue(source("CardListController").contains(
+                "codeColumn.setCellValueFactory(data -> new SimpleStringProperty(codeText(data.getValue())));"));
     }
 }

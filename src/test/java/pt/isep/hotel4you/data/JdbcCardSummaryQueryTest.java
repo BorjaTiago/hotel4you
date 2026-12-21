@@ -1,6 +1,7 @@
 package pt.isep.hotel4you.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
@@ -18,8 +19,12 @@ import org.junit.jupiter.api.Test;
 import pt.isep.hotel4you.domain.CardState;
 import pt.isep.hotel4you.domain.CardSummary;
 import pt.isep.hotel4you.domain.CardType;
+import pt.isep.hotel4you.domain.MagneticCard;
 
-/** Tests that the list of all cards uses one connection and one query (H4Y-202). */
+/**
+ * Tests that the list of all cards uses one connection and one query (H4Y-202), and that the readable
+ * access code is read and saved (H4Y-218).
+ */
 class JdbcCardSummaryQueryTest {
 
     /** A database that gives fixed rows and counts the connections and the queries. */
@@ -27,6 +32,7 @@ class JdbcCardSummaryQueryTest {
 
         private final List<Map<String, Object>> rows;
         private final List<String> queries = new ArrayList<>();
+        private final List<Object> values = new ArrayList<>();
         private int connections;
 
         RowsDatabase(List<Map<String, Object>> rows) {
@@ -42,8 +48,12 @@ class JdbcCardSummaryQueryTest {
                     return null;
                 }
                 queries.add((String) args[0]);
-                return proxy(PreparedStatement.class,
-                        (name, values) -> name.equals("executeQuery") ? resultSet() : null);
+                return proxy(PreparedStatement.class, (name, values) -> {
+                    if (name.startsWith("set")) {
+                        this.values.add(values[1]);
+                    }
+                    return name.equals("executeQuery") ? resultSet() : null;
+                });
             });
         }
 
@@ -83,6 +93,11 @@ class JdbcCardSummaryQueryTest {
 
     private static Map<String, Object> row(long id, String number, Long reservationId, Long userId,
             boolean active, Timestamp blockedAt, String owner, Integer roomNumber) {
+        return row(id, number, reservationId, userId, active, blockedAt, owner, roomNumber, null);
+    }
+
+    private static Map<String, Object> row(long id, String number, Long reservationId, Long userId,
+            boolean active, Timestamp blockedAt, String owner, Integer roomNumber, String accessCode) {
         Map<String, Object> row = new HashMap<>();
         row.put("id", id);
         row.put("card_number", number);
@@ -92,6 +107,7 @@ class JdbcCardSummaryQueryTest {
         row.put("active", active);
         row.put("blocked_at", blockedAt);
         row.put("access_code_hash", null);
+        row.put("access_code", accessCode);
         row.put("owner_name", owner);
         row.put("room_number", roomNumber);
         return row;
@@ -121,9 +137,55 @@ class JdbcCardSummaryQueryTest {
                 row(3, "90001", null, 1L, false, blockedAt, "Rui Costa", null)));
 
         assertEquals(List.of(
-                new CardSummary("12345", CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE),
-                new CardSummary("12346", CardType.CLIENT, 8L, "João Lima", 301, CardState.DISABLED),
-                new CardSummary("90001", CardType.MASTER, null, "Rui Costa", null, CardState.BLOCKED)),
+                new CardSummary("12345", null, CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE),
+                new CardSummary("12346", null, CardType.CLIENT, 8L, "João Lima", 301, CardState.DISABLED),
+                new CardSummary("90001", null, CardType.MASTER, null, "Rui Costa", null, CardState.BLOCKED)),
                 new JdbcCardRepository(database).findSummaries());
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-1")
+    void onFindSummaries_readAccessCode_whenCardsHaveReadableCode() {
+        RowsDatabase database = new RowsDatabase(List.of(
+                row(1, "12345", 7L, null, true, null, "Maria Sousa", 202, "ABC234"),
+                row(2, "90001", null, 1L, true, null, "Rui Costa", null, "XYZ789")));
+
+        List<CardSummary> cards = new JdbcCardRepository(database).findSummaries();
+
+        assertEquals(List.of("ABC234", "XYZ789"), cards.stream().map(CardSummary::accessCode).toList());
+        assertTrue(database.queries.get(0).contains("a.access_code,"));
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-3")
+    void onFindSummaries_readNoCode_whenOldCardHasOnlyHash() {
+        RowsDatabase database = new RowsDatabase(List.of(row(1, "12345", 7L, null, true, null, "Maria Sousa", 202)));
+
+        assertNull(new JdbcCardRepository(database).findSummaries().get(0).accessCode());
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-4")
+    void onFindByNumber_readAccessCode_whenCardHasReadableCode() {
+        RowsDatabase database = new RowsDatabase(List.of(row(1, "12345", 7L, null, true, null, "", null, "ABC234")));
+
+        MagneticCard card = new JdbcCardRepository(database).findByNumber("12345").orElseThrow();
+
+        assertEquals("ABC234", card.getAccessCode());
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-2")
+    void onSave_writeAccessCode_whenCardIsIssued() {
+        Map<String, Object> idRow = new HashMap<>();
+        idRow.put("id", 1L);
+        RowsDatabase database = new RowsDatabase(List.of(idRow));
+
+        MagneticCard saved = new JdbcCardRepository(database).save(
+                new MagneticCard(null, "12345", CardType.CLIENT, 7L, null, true, null, "hash", "ABC234"));
+
+        assertEquals("ABC234", saved.getAccessCode());
+        assertTrue(database.queries.get(0).contains("access_code)"));
+        assertEquals("ABC234", database.values.get(database.values.size() - 1));
     }
 }

@@ -145,4 +145,22 @@ class MagneticCardTest {
         assertEquals(CardState.DISABLED, card.getState());
         assertEquals("Desativado", card.getState().displayName());
     }
+
+    @Test
+    @Tag("H4Y-218-AC-2")
+    void onCreate_keepReadableCode_whenCardHasAccessCode() {
+        MagneticCard card = new MagneticCard(1L, "12345", CardType.CLIENT, 3L, null, true, null, "hash", "ABC234");
+
+        assertEquals("ABC234", card.getAccessCode());
+        assertEquals("hash", card.getAccessCodeHash());
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-3")
+    void onCreate_haveNoReadableCode_whenCardHasOnlyHash() {
+        MagneticCard card = new MagneticCard(1L, "12345", CardType.CLIENT, 3L, null, true, null, "hash");
+
+        assertNull(card.getAccessCode());
+        assertEquals("hash", card.getAccessCodeHash());
+    }
 }
