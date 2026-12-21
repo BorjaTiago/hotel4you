@@ -17,9 +17,10 @@
         <RadioButton fx:id="clientToggle" text="Cliente" toggleGroup="$typeGroup"/>
         <RadioButton fx:id="masterToggle" text="Mestre" toggleGroup="$typeGroup"/>
     </HBox>
-    <TableView fx:id="cardTable" styleClass="data-table" accessibleText="Cartões" VBox.vgrow="ALWAYS" prefWidth="700">
+    <TableView fx:id="cardTable" styleClass="data-table" accessibleText="Cartões" VBox.vgrow="ALWAYS" prefWidth="790">
         <columns>
             <TableColumn fx:id="numberColumn" text="Número" prefWidth="120" styleClass="number-column"/>
+            <TableColumn fx:id="codeColumn" text="Código" prefWidth="90"/>
             <TableColumn fx:id="typeColumn" text="Tipo" prefWidth="80"/>
             <TableColumn fx:id="reservationColumn" text="Reserva" prefWidth="80" styleClass="number-column"/>
             <TableColumn fx:id="ownerColumn" text="Cliente ou gestor" prefWidth="180"/>

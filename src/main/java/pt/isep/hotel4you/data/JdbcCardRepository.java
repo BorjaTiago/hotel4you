@@ -15,7 +15,8 @@ import pt.isep.hotel4you.domain.MagneticCard;
 /** Stores and finds cards in the SQL Server table {@code access_cards}. */
 public class JdbcCardRepository implements CardRepository {
 
-    private static final String COLUMNS = "id, card_number, reservation_id, user_id, is_master, active, blocked_at, access_code_hash";
+    private static final String COLUMNS =
+            "id, card_number, reservation_id, user_id, is_master, active, blocked_at, access_code_hash, access_code";
 
     private final Database database;
 
@@ -112,7 +113,8 @@ public class JdbcCardRepository implements CardRepository {
     public List<CardSummary> findSummaries() {
         String sql = """
                 SELECT a.id, a.card_number, a.reservation_id, a.user_id, a.is_master, a.active, a.blocked_at,
-                    a.access_code_hash, COALESCE(c.name, u.name, '') AS owner_name, rm.number AS room_number
+                    a.access_code_hash, a.access_code, COALESCE(c.name, u.name, '') AS owner_name,
+                    rm.number AS room_number
                 FROM access_cards a
                 LEFT JOIN reservations r ON r.id = a.reservation_id
                 LEFT JOIN customers c ON c.id = r.customer_id
@@ -137,20 +139,20 @@ public class JdbcCardRepository implements CardRepository {
     public MagneticCard save(MagneticCard card) {
         String sql = """
                 INSERT INTO access_cards (card_number, reservation_id, user_id, is_master, active, blocked_at,
-                    access_code_hash)
+                    access_code_hash, access_code)
                 OUTPUT INSERTED.id
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (Connection connection = database.connect();
                 PreparedStatement statement = Database.prepare(connection, sql, card.getNumber(),
                         card.getReservationId(), card.getUserId(),
                         bit(card.getType() == CardType.MASTER), bit(card.isActive()),
-                        timestamp(card), card.getAccessCodeHash());
+                        timestamp(card), card.getAccessCodeHash(), card.getAccessCode());
                 ResultSet row = statement.executeQuery()) {
             row.next();
             return new MagneticCard(row.getLong("id"), card.getNumber(), card.getType(),
                     card.getReservationId(), card.getUserId(), card.isActive(), card.getBlockedAt(),
-                    card.getAccessCodeHash());
+                    card.getAccessCodeHash(), card.getAccessCode());
         } catch (SQLException e) {
             throw new IllegalStateException(Database.NOT_AVAILABLE, e);
         }
@@ -177,14 +179,14 @@ public class JdbcCardRepository implements CardRepository {
         return new MagneticCard(row.getLong("id"), row.getString("card_number"),
                 row.getBoolean("is_master") ? CardType.MASTER : CardType.CLIENT, reservation, user,
                 row.getBoolean("active"), blockedAt == null ? null : blockedAt.toLocalDateTime(),
-                row.getString("access_code_hash"));
+                row.getString("access_code_hash"), row.getString("access_code"));
     }
 
     private static CardSummary readSummary(ResultSet row) throws SQLException {
         MagneticCard card = read(row);
         int number = row.getInt("room_number");
         Integer roomNumber = row.wasNull() ? null : number;
-        return new CardSummary(card.getNumber(), card.getType(), card.getReservationId(),
+        return new CardSummary(card.getNumber(), card.getAccessCode(), card.getType(), card.getReservationId(),
                 row.getString("owner_name"), roomNumber, card.getState());
     }
 

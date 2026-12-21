@@ -1,6 +1,7 @@
 package pt.isep.hotel4you.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -327,8 +328,8 @@ class CardQueryServiceTest {
         List<CardSummary> list = service.listAllCards(MANAGER);
 
         assertEquals(List.of(
-                new CardSummary("12345", CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE),
-                new CardSummary("90001", CardType.MASTER, null, "Rui Costa", null, CardState.ACTIVE)), list);
+                new CardSummary("12345", null, CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE),
+                new CardSummary("90001", null, CardType.MASTER, null, "Rui Costa", null, CardState.ACTIVE)), list);
     }
 
     @Test
@@ -367,6 +368,7 @@ class CardQueryServiceTest {
 
     @Test
     @Tag("H4Y-202-AC-5")
+    @Tag("H4Y-218-AC-5")
     void onListAllCards_throw_whenUserIsNotManager() {
         card("12345", false);
 
@@ -385,7 +387,34 @@ class CardQueryServiceTest {
         HotelFacade facade = new HotelFacade(null, null, null, null, null, null, null, null, null, service, null, null,
                 null, null, null);
 
-        assertEquals(List.of(new CardSummary("12345", CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE)),
+        assertEquals(List.of(new CardSummary("12345", null, CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE)),
                 facade.listAllCards(MANAGER));
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-1")
+    void onListAllCards_showNumberAndCode_whenCardsHaveReadableCode() {
+        Reservation reservation = reservation(7L, room202, "Maria Sousa", ReservationStatus.CHECKED_IN);
+        cards.save(new MagneticCard(null, "12345", CardType.CLIENT, reservation.getId(), null, true, null,
+                "hash", "ABC234"));
+        User manager = manager();
+        cards.save(new MagneticCard(null, "90001", CardType.MASTER, null, manager.getId(), true, null,
+                "hash", "XYZ789"));
+
+        List<CardSummary> list = service.listAllCards(MANAGER);
+
+        assertEquals(List.of(
+                new CardSummary("12345", "ABC234", CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE),
+                new CardSummary("90001", "XYZ789", CardType.MASTER, null, "Rui Costa", null, CardState.ACTIVE)),
+                list);
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-3")
+    void onListAllCards_showNoCode_whenOldCardHasOnlyHash() {
+        Reservation reservation = reservation(7L, room202, "Maria Sousa", ReservationStatus.CHECKED_IN);
+        cards.save(new MagneticCard(null, "12345", CardType.CLIENT, reservation.getId(), null, true, null, "hash"));
+
+        assertNull(service.listAllCards(MANAGER).get(0).accessCode());
     }
 }
