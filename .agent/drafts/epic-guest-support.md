@@ -5,8 +5,8 @@ parent:
 requirements: [RF-15, RF-27]
 points:
 points_suggested:
-status: approved
-jira_key:
+status: published
+jira_key: H4Y-105
 labels: [guest-support]
 sprint:
 ---

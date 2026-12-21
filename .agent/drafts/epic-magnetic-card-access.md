@@ -5,8 +5,8 @@ parent:
 requirements: [RF-03, RF-13, RF-16, RF-17, RF-18, RF-19]
 points:
 points_suggested:
-status: approved
-jira_key:
+status: published
+jira_key: H4Y-123
 labels: [access-control, final-delivery]
 sprint:
 ---

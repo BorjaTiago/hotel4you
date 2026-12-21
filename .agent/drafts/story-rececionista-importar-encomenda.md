@@ -8,7 +8,7 @@ points_suggested: 3
 status: published
 jira_key: H4Y-199
 labels: [stock, xml, import]
-sprint:
+sprint: 10
 ---
 
 # Título: Importar a encomenda do fornecedor no formato Order como rececionista
