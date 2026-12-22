@@ -86,7 +86,7 @@ public class RoomService {
      * @param room the persisted room
      * @param start the arrival
      * @param end the departure
-     * @return true if no non-cancelled booking overlaps
+     * @return true if no open booking (reserved or checked in) overlaps
      * @throws IllegalArgumentException if the room or period is invalid
      * @throws IllegalStateException if reservation data cannot be read
      */
