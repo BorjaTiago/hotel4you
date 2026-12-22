@@ -31,10 +31,20 @@ class ReservationTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = ReservationStatus.class, names = {"RESERVED", "CHECKED_IN", "CHECKED_OUT"})
+    @EnumSource(value = ReservationStatus.class, names = {"RESERVED", "CHECKED_IN"})
     @Tag("H4Y-54-AC-2")
-    void onOverlaps_returnTrue_whenNonCancelledReservationUsesNights(ReservationStatus status) {
+    @Tag("H4Y-212-AC-3")
+    @Tag("H4Y-212-AC-4")
+    void onOverlaps_returnTrue_whenOpenReservationUsesNights(ReservationStatus status) {
         assertTrue(new Reservation(1L, 2L, START, END, status).overlaps(START, END));
+    }
+
+    @Test
+    @Tag("H4Y-212-AC-1")
+    @Tag("H4Y-212-AC-2")
+    void onOverlaps_returnFalse_whenReservationIsCheckedOut() {
+        assertFalse(new Reservation(1L, 2L, START, END, ReservationStatus.CHECKED_OUT)
+                .overlaps(START, END));
     }
 
     @Test

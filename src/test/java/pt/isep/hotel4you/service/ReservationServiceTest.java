@@ -135,6 +135,49 @@ class ReservationServiceTest {
     }
 
     @Test
+    @Tag("H4Y-212-AC-2")
+    void onCreate_saveReservation_whenGuestCheckedOutBeforeEndDate() {
+        reservations.add(new Reservation(1L, CLIENT.getId(), room.getId(), START.minusDays(1), END,
+                ReservationStatus.CHECKED_OUT, 4L));
+
+        Reservation saved = service.create(CLIENT, room, START, END, List.of(), RECEPTIONIST);
+
+        assertEquals(ReservationStatus.RESERVED, saved.getStatus());
+        assertEquals(1, reservations.saved().size());
+    }
+
+    @Test
+    @Tag("H4Y-212-AC-3")
+    void onCreate_throw_whenGuestIsCheckedIn() {
+        reservations.add(new Reservation(1L, CLIENT.getId(), room.getId(), START, END,
+                ReservationStatus.CHECKED_IN, 4L));
+
+        RoomNotAvailableException error = assertThrows(RoomNotAvailableException.class,
+                () -> service.create(CLIENT, room, START, END, List.of(), RECEPTIONIST));
+        assertEquals("O quarto já está reservado nessas datas.", error.getMessage());
+        assertTrue(reservations.saved().isEmpty());
+        assertFalse(roomService.isAvailable(room, START, END));
+    }
+
+    @Test
+    @Tag("H4Y-212-AC-5")
+    void onCreate_keepClosedReservation_whenRoomIsGivenAgain() {
+        reservations.add(new Reservation(1L, CLIENT.getId(), room.getId(), START.minusDays(1), END,
+                ReservationStatus.CHECKED_OUT, 4L));
+
+        service.create(CLIENT, room, START, END, List.of(), RECEPTIONIST);
+
+        Reservation closed = reservations.findById(1L).orElseThrow();
+        assertEquals(START.minusDays(1), closed.getStartDate());
+        assertEquals(END, closed.getEndDate());
+        assertEquals(ReservationStatus.CHECKED_OUT, closed.getStatus());
+        assertTrue(service.listClientReservations(CLIENT, RECEPTIONIST).stream()
+                .anyMatch(row -> row.id() == 1L && row.startDate().equals(START.minusDays(1))
+                        && row.endDate().equals(END)
+                        && row.status() == ReservationStatus.CHECKED_OUT));
+    }
+
+    @Test
     @Tag("H4Y-56-AC-5")
     void onCreateReservation_throw_whenStartIsInThePast() {
         LocalDate yesterday = LocalDate.now().minusDays(1);

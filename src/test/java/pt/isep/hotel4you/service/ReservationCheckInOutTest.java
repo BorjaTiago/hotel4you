@@ -242,7 +242,8 @@ class ReservationCheckInOutTest {
 
     @Test
     @Tag("H4Y-82-AC-8")
-    void onSearchRooms_offerRoom_whenStayHasCheckOutAndNightsAreAfterDeparture() {
+    @Tag("H4Y-212-AC-1")
+    void onSearchRooms_offerRoom_whenStayHasCheckOut() {
         addReservation(1L, ReservationStatus.RESERVED);
         service.checkIn(1L, RECEPTIONIST);
         service.checkOut(1L, RECEPTIONIST);
@@ -252,7 +253,7 @@ class ReservationCheckInOutTest {
         assertEquals(ReservationStatus.CHECKED_OUT, statusOf(1L));
         assertTrue(roomService.isAvailable(room, END, END.plusDays(2)));
         assertEquals(List.of(room.getId()), free.stream().map(Room::getId).toList());
-        assertFalse(roomService.isAvailable(room, START, END));
+        assertTrue(roomService.isAvailable(room, START, END));
     }
 
     @Test

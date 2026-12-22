@@ -100,9 +100,27 @@ class RoomAvailabilityTest {
 
     @Test
     @Tag("H4Y-54-AC-2")
+    @Tag("H4Y-212-AC-3")
     void onSearchRooms_excludeRoom_whenGuestIsCheckedIn() {
         reservations.add(new Reservation(1L, first.getId(), START, END, ReservationStatus.CHECKED_IN));
         assertEquals(List.of(second), service.searchRooms(START, END, TYPE, RECEPTIONIST));
+        assertFalse(service.isAvailable(first, START, END));
+    }
+
+    @Test
+    @Tag("H4Y-212-AC-4")
+    void onSearchRooms_excludeRoom_whenReservationHasNoCheckIn() {
+        reservations.add(new Reservation(1L, first.getId(), START, END, ReservationStatus.RESERVED));
+        assertEquals(List.of(second), service.searchRooms(START, END, TYPE, RECEPTIONIST));
+    }
+
+    @Test
+    @Tag("H4Y-212-AC-1")
+    void onSearchRooms_offerRoom_whenGuestCheckedOutBeforeEndDate() {
+        reservations.add(new Reservation(1L, first.getId(), START.minusDays(1), END,
+                ReservationStatus.CHECKED_OUT));
+        assertEquals(List.of(first, second), service.searchRooms(START, END, TYPE, RECEPTIONIST));
+        assertTrue(service.isAvailable(first, START, END));
     }
 
     @Test

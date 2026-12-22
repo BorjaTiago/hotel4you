@@ -50,14 +50,16 @@ class JdbcReservationSaveTest {
 
     @Test
     @Tag("H4Y-56-AC-2")
+    @Tag("H4Y-212-AC-2")
+    @Tag("H4Y-212-AC-3")
     void onSave_checkOverlapInSameStatement_whenReservationIsNew() {
         repository.save(new Reservation(null, 7L, 8L, START, END, ReservationStatus.RESERVED, 4L));
 
         String sql = database.sql.replaceAll("\\s+", " ");
         assertTrue(sql.contains("SELECT ?, ?, ?, ?, ?, ? WHERE NOT EXISTS"));
         assertTrue(sql.contains("FROM reservations WITH (UPDLOCK, HOLDLOCK)"));
-        assertTrue(sql.contains(
-                "WHERE room_id = ? AND status <> 'cancelled' AND start_date < ? AND end_date > ?"));
+        assertTrue(sql.contains("WHERE room_id = ? AND status NOT IN ('cancelled', 'checked_out') "
+                + "AND start_date < ? AND end_date > ?"));
     }
 
     @Test
