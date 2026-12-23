@@ -1,10 +1,12 @@
 package pt.isep.hotel4you.data;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import pt.isep.hotel4you.domain.ReservationSummary;
 import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.Reservation;
+import pt.isep.hotel4you.domain.ReservationStockCharge;
 
 /** Reads and saves room bookings. */
 public interface ReservationRepository {
@@ -52,6 +54,20 @@ public interface ReservationRepository {
      * @throws IllegalStateException if the database cannot be read
      */
     Optional<Reservation> findById(long id);
+
+    /**
+     * Sums the saved room service request prices for a reservation.
+     * @param reservationId the reservation identifier
+     * @return the amount charged once for room service requests
+     */
+    BigDecimal roomServiceCharges(long reservationId);
+
+    /**
+     * Reads product charges that link to a reservation.
+     * @param reservationId the reservation identifier
+     * @return the saved lines in the order of the stock movements
+     */
+    List<ReservationStockCharge> findStockCharges(long reservationId);
 
     /**
      * Reads the active bookings: the states RESERVED and CHECKED_IN.

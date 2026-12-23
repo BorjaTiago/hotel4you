@@ -15,7 +15,7 @@ import java.util.Objects;
  * @param endDate the departure date
  * @param status the reservation state
  * @param locations the places the reservation includes, separated by ", ", or empty if none
- * @param totalPrice the stay total before tax, or null if the base price is unset
+ * @param totalPrice the stay total including VAT on billed stock uses, or null if the base price is unset
  */
 public record ReservationSummary(long id, String clientName, String document, int roomNumber,
         LocalDate startDate, LocalDate endDate, ReservationStatus status, String locations, BigDecimal totalPrice) {
@@ -30,7 +30,7 @@ public record ReservationSummary(long id, String clientName, String document, in
      * @param endDate the departure date
      * @param status the reservation state
      * @param locations the places the reservation includes, or empty if none
-     * @param totalPrice the stay total before tax, or null if the base price is unset
+     * @param totalPrice the stay total including VAT on billed stock uses, or null if the base price is unset
      */
     public ReservationSummary {
         Objects.requireNonNull(clientName);

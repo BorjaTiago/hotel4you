@@ -16,6 +16,7 @@ erDiagram
     locations ||--o{ reservation_locations : "location_id"
     users ||--o{ stock_imports : "user_id"
     stock_imports |o--o{ stock_movements : "import_id"
+    reservations |o--o{ stock_movements : "reservation_id"
     users ||--o{ reservations : "created_by_user_id"
     users ||--o{ stock_movements : "user_id"
     users |o--o{ access_cards : "user_id"
@@ -93,7 +94,11 @@ erDiagram
         SMALLINT quantity
         DATETIME2 moved_at
         SMALLINT user_id FK
-        INT import_id FK "nullable, supplier file load (v20, H4Y-125)"
+        INT import_id FK "nullable, supplier file load (v22, H4Y-125)"
+        INT reservation_id FK "nullable, stock use only (v29, H4Y-213)"
+        DECIMAL18_4 charged_unit_price "nullable, before VAT"
+        DECIMAL18_6 charged_vat_percent "nullable"
+        DECIMAL19_2 charged_vat_amount "nullable, VAT for the line"
     }
     customers {
         INT id PK

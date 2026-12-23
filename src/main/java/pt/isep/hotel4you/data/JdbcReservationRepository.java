@@ -19,6 +19,7 @@ import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.Reservation;
 import pt.isep.hotel4you.domain.ReservationPrice;
 import pt.isep.hotel4you.domain.ReservationStatus;
+import pt.isep.hotel4you.domain.ReservationStockCharge;
 
 /** Reads and saves bookings in the SQL Server reservations table. */
 public class JdbcReservationRepository implements ReservationRepository {
@@ -169,11 +170,50 @@ public class JdbcReservationRepository implements ReservationRepository {
     }
 
     @Override
+    public BigDecimal roomServiceCharges(long reservationId) {
+        String sql = """
+                SELECT COALESCE(SUM(unit_price), 0) FROM reservation_services
+                WHERE reservation_id = ? AND used_at IS NOT NULL
+                """;
+        try (Connection connection = database.connect();
+                PreparedStatement statement = Database.prepare(connection, sql, reservationId);
+                ResultSet row = statement.executeQuery()) {
+            row.next();
+            return row.getBigDecimal(1);
+        } catch (SQLException error) {
+            throw new IllegalStateException(Database.NOT_AVAILABLE, error);
+        }
+    }
+
+    @Override
+    public List<ReservationStockCharge> findStockCharges(long reservationId) {
+        String sql = """
+                SELECT i.name, m.quantity, m.charged_unit_price, m.charged_vat_percent, m.charged_vat_amount
+                FROM stock_movements m JOIN items i ON i.id = m.item_id
+                WHERE m.reservation_id = ? ORDER BY m.id
+                """;
+        List<ReservationStockCharge> charges = new ArrayList<>();
+        try (Connection connection = database.connect();
+                PreparedStatement statement = Database.prepare(connection, sql, reservationId);
+                ResultSet rows = statement.executeQuery()) {
+            while (rows.next()) {
+                charges.add(new ReservationStockCharge(rows.getString("name"), rows.getInt("quantity"),
+                        rows.getBigDecimal("charged_unit_price"), rows.getBigDecimal("charged_vat_percent"),
+                        rows.getBigDecimal("charged_vat_amount")));
+            }
+            return charges;
+        } catch (SQLException error) {
+            throw new IllegalStateException(Database.NOT_AVAILABLE, error);
+        }
+    }
+
+    @Override
     public List<ReservationSummary> findActive() {
         String sql = """
                 SELECT r.id, c.name, c.document, rm.number, r.start_date, r.end_date, r.status, t.base_price,
                     COALESCE(e.nightly, 0) AS nightly_extras, COALESCE(e.once, 0) AS once_extras,
                     COALESCE(s.nightly, 0) AS nightly_services, COALESCE(s.once, 0) AS once_services,
+                    COALESCE(s.requests, 0) AS room_service, COALESCE(m.charges, 0) AS stock_charges,
                     STUFF((SELECT ', ' + l.name
                     FROM reservation_locations rl JOIN locations l ON l.id = rl.location_id
                     WHERE rl.reservation_id = r.id ORDER BY l.id
@@ -187,10 +227,16 @@ public class JdbcReservationRepository implements ReservationRepository {
                     FROM reservation_extras x WHERE x.reservation_id = r.id
                 ) e
                 OUTER APPLY (
-                    SELECT SUM(CASE WHEN x.charged_once = 0 THEN x.unit_price END) AS nightly,
-                           SUM(CASE WHEN x.charged_once = 1 THEN x.unit_price END) AS once
-                    FROM reservation_services x WHERE x.reservation_id = r.id AND x.used_at IS NULL
+                    SELECT SUM(CASE WHEN x.used_at IS NULL AND x.charged_once = 0 THEN x.unit_price END) AS nightly,
+                           SUM(CASE WHEN x.used_at IS NULL AND x.charged_once = 1 THEN x.unit_price END) AS once,
+                           SUM(CASE WHEN x.used_at IS NOT NULL THEN x.unit_price END) AS requests
+                    FROM reservation_services x WHERE x.reservation_id = r.id
                 ) s
+                OUTER APPLY (
+                    SELECT SUM(CAST(ROUND(quantity * charged_unit_price, 2) AS DECIMAL(19,2))
+                        + charged_vat_amount) AS charges
+                    FROM stock_movements WHERE reservation_id = r.id
+                ) m
                 WHERE r.status IN ('reserved', 'checked_in') ORDER BY r.start_date, r.id
                 """;
         List<ReservationSummary> reservations = new ArrayList<>();
@@ -200,7 +246,8 @@ public class JdbcReservationRepository implements ReservationRepository {
             while (result.next()) {
                 LocalDate start = result.getDate("start_date").toLocalDate();
                 LocalDate end = result.getDate("end_date").toLocalDate();
-                BigDecimal once = result.getBigDecimal("once_extras").add(result.getBigDecimal("once_services"));
+                BigDecimal once = result.getBigDecimal("once_extras").add(result.getBigDecimal("once_services"))
+                        .add(result.getBigDecimal("room_service")).add(result.getBigDecimal("stock_charges"));
                 var price = new ReservationPrice(result.getBigDecimal("base_price"),
                         result.getBigDecimal("nightly_extras"), result.getBigDecimal("nightly_services"),
                         ChronoUnit.DAYS.between(start, end), once);

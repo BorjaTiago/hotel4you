@@ -157,7 +157,8 @@ H4Y-72 implements a read-only Reservation with id, roomId, startDate, endDate an
 | ReservationExtrasController | Interface | selected reservation, change callback | selectReservation(selected), setOnChanged(onChanged), onAddClicked(), onRemoveClicked() | RF-07, RF-09, RF-11 |
 | ReservationExtrasRepository | Data | EditResult (ACCEPTED, ALREADY_INCLUDED, INACTIVE) | findByReservation(reservationId, type), add(reservationId, extra, replacedExtraId) returns EditResult, remove(reservationId, extraPriceId, type, chargedOnce) | RF-07, RF-09 |
 | ReservationPriceService | Business | reservations, rooms, types, extras | quote(reservationId, actor) | RF-06, RF-07 |
-| ReservationPrice | Domain | basePrice, extrasPerNight, servicesPerNight, nights, oneTimeCharges | pricePerNight(), total() | RF-06, RF-07, RF-09, RF-11 |
+| ReservationPrice | Domain | basePrice, extrasPerNight, servicesPerNight, nights, oneTimeCharges, roomServiceCharges, stockCharges | pricePerNight(), stockTotal(), total() | RF-06, RF-07, RF-09, RF-11, RF-14 |
+| ReservationStockCharge | Domain | itemName, quantity, unitPrice, vatPercent, vatAmount | total() adds the rounded line price and the saved VAT | RF-14, RF-29 |
 | ReservationPriceController | Interface | current selection | showPrice(), opened by MainController.onReservationPriceClicked() | RF-06, RF-07, RF-09 |
 | ExtraService | Domain | id, name, type, price | constructor, getId(), getName(), getType(), getPrice() | RF-07, RF-09 |
 | MagneticCard | Domain | id (null until saved), number (not blank, at most 20 characters), type, reservationId, userId (exactly one is set; a MASTER card has a userId), active, blockedAt (H4Y-121), accessCodeHash (BCrypt hash of the access code, null for a card without code; H4Y-132) | getters, isBlocked(); the constructor throws IllegalArgumentException when a rule breaks | RF-16, RF-17, RF-23, RF-30 |
