@@ -177,11 +177,14 @@ Floor ids: 1 = floor -1, 2 = floor 0, 3 = floor 1.
 **Why this way:** `quantity` is always positive. `type` says the effect: `in` adds, `use` and `out` subtract. This avoids sign errors. `exit_reason` (discard, return, loss) only exists for `out`, and an `out` must have one (two CHECKs, v15, H4Y-106, Q-34). A `use` or an `out` larger than the stock fails on the CHECK `items.stock_quantity >= 0`, so the stock never goes below zero. `import_id` links a movement to the supplier file load (XML or JSON) that created it. It is NULL for a movement entered by hand.
 **Other option:** Negative numbers for `use` and `out`. We did not, because a wrong sign gives wrong stock and the type is already clear.
 
-| id | item_id | type | exit_reason | quantity | moved_at | user_id | import_id |
-|---|---|---|---|---|---|---|---|
-| 1 | 1 | in | NULL | 50 | 2026-10-01 09:00 | 2 | 1 |
-| 2 | 1 | use | NULL | 4 | 2026-10-12 10:30 | 3 | NULL |
-| 3 | 2 | out | discard | 10 | 2026-10-13 08:00 | 2 | NULL |
+The v29 migration adds `reservation_id` for H4Y-213. One reservation can have many stock uses. Each stock use can link to one reservation. A linked use saves the unit price before VAT, VAT percent and VAT amount for the line. The bill adds the rounded line price and the saved VAT once. Existing movements and uses outside a room keep an empty link and empty charge values.
+
+| id | item_id | type | exit_reason | quantity | moved_at | user_id | import_id | reservation_id | charged_unit_price | charged_vat_percent | charged_vat_amount |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | in | NULL | 50 | 2026-10-01 09:00 | 2 | 1 | NULL | NULL | NULL | NULL |
+| 2 | 1 | use | NULL | 4 | 2026-10-12 10:30 | 3 | NULL | NULL | NULL | NULL | NULL |
+| 3 | 2 | out | discard | 10 | 2026-10-13 08:00 | 2 | NULL | NULL | NULL | NULL | NULL |
+| 4 | 1 | use | NULL | 2 | 2026-10-13 10:15 | 3 | NULL | 12 | 2.5000 | 23 | 1.15 |
 
 ### stock_imports
 **What:** One row for each supplier file (XML or JSON) that hotel staff or the manager loads.

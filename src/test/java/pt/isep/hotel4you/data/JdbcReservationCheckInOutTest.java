@@ -295,7 +295,8 @@ class JdbcReservationCheckInOutTest {
                         case "getInt" -> 201;
                         case "getBigDecimal" -> switch ((String) args[0]) {
                             case "base_price" -> null;
-                            case "nightly_extras", "nightly_services", "once_extras", "once_services" -> BigDecimal.ZERO;
+                            case "nightly_extras", "nightly_services", "once_extras", "once_services",
+                                    "room_service", "stock_charges" -> BigDecimal.ZERO;
                             default -> throw new UnsupportedOperationException((String) args[0]);
                         };
                         case "getDate" -> Date.valueOf("start_date".equals(args[0]) ? START : END);

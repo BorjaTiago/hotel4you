@@ -372,6 +372,7 @@ classDiagram
         +addReservationExtra(reservationId: long, extraPriceId: long, type: ExtraType, actor: User) void
         +removeReservationExtra(reservationId: long, extraPriceId: long, type: ExtraType, chargedOnce: boolean, actor: User) void
         +quoteReservationPrice(reservationId: long, actor: User) ReservationPrice
+        +previewCheckout(reservationId: long, actor: User) ReservationPrice
         +listClientReservations(client: Client, actor: User) List~ClientReservation~
         +cancelReservation(reservationId: long, actor: User) void
         +deleteReservation(reservationId: long, actor: User) void
@@ -740,6 +741,8 @@ classDiagram
         +save(reservation: Reservation) Reservation
         +findByClient(clientId: long) List~ClientReservation~
         +findById(id: long) Optional~Reservation~
+        +roomServiceCharges(reservationId: long) BigDecimal
+        +findStockCharges(reservationId: long) List~ReservationStockCharge~
         +findActive() List~ReservationSummary~
         +checkIn(id: long) boolean
         +checkOut(id: long) boolean
@@ -752,6 +755,8 @@ classDiagram
         +save(reservation: Reservation) Reservation
         +findByClient(clientId: long) List~ClientReservation~
         +findById(id: long) Optional~Reservation~
+        +roomServiceCharges(reservationId: long) BigDecimal
+        +findStockCharges(reservationId: long) List~ReservationStockCharge~
         +findActive() List~ReservationSummary~
         +checkIn(id: long) boolean
         +checkOut(id: long) boolean
@@ -1011,12 +1016,25 @@ classDiagram
     }
     class ReservationPriceService {
         +quote(reservationId: long, actor: User) ReservationPrice
+        +previewCheckout(reservationId: long, actor: User) ReservationPrice
     }
     class ReservationPrice {
         +oneTimeCharges() BigDecimal
+        +roomServiceCharges() BigDecimal
+        +stockCharges() List~ReservationStockCharge~
+        +stockTotal() BigDecimal
         +pricePerNight() BigDecimal
         +total() BigDecimal
     }
+    class ReservationStockCharge {
+        +itemName() String
+        +quantity() int
+        +unitPrice() BigDecimal
+        +vatPercent() BigDecimal
+        +vatAmount() BigDecimal
+        +total() BigDecimal
+    }
+    ReservationPrice "1" --> "0..*" ReservationStockCharge : includes
     class MagneticCard {
         -id: Long
         -number: String

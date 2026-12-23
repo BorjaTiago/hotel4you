@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
@@ -11,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import pt.isep.hotel4you.domain.CardType;
 import pt.isep.hotel4you.domain.IssuedCard;
 import pt.isep.hotel4you.domain.MagneticCard;
+import pt.isep.hotel4you.domain.ReservationPrice;
+import pt.isep.hotel4you.domain.ReservationStockCharge;
 import pt.isep.hotel4you.domain.ReservationSummary;
 import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.gui.ReservationsController.QuickFilter;
@@ -19,6 +22,24 @@ import pt.isep.hotel4you.gui.ReservationsController.QuickFilter;
 class ReservationsControllerTest {
     private static final LocalDate START = LocalDate.of(2026, 11, 10);
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 9);
+
+    @Test
+    @Tag("H4Y-215-AC-2")
+    void onFormatBill_showVatOnlyOnTheProductLine_whenOtherChargesApply() {
+        var product = new ReservationStockCharge("Água", 2, new BigDecimal("2.50"),
+                new BigDecimal("23"), new BigDecimal("1.15"));
+        var bill = new ReservationPrice(new BigDecimal("50.00"), new BigDecimal("10.00"),
+                BigDecimal.ZERO, 1, BigDecimal.ZERO, new BigDecimal("5.00"), List.of(product));
+
+        String text = ReservationsController.checkoutBillText(bill);
+
+        assertTrue(text.contains("Serviço de quarto"));
+        assertTrue(text.contains("Água × 2"));
+        assertTrue(text.contains("IVA 23%"));
+        assertTrue(text.contains("1,15"));
+        assertTrue(text.contains("71,15"));
+        assertEquals(text.indexOf("IVA"), text.lastIndexOf("IVA"));
+    }
 
     private static ReservationSummary row(ReservationStatus status) {
         return new ReservationSummary(1L, "Maria Sousa", "12345678", 201, START,

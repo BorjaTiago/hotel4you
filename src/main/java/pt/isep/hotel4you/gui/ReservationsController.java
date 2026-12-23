@@ -11,6 +11,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
@@ -18,12 +19,14 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import pt.isep.hotel4you.domain.IssuedCard;
 import pt.isep.hotel4you.domain.Permission;
+import pt.isep.hotel4you.domain.ReservationPrice;
 import pt.isep.hotel4you.domain.ReservationSummary;
 import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.service.HotelFacade;
@@ -317,6 +320,10 @@ public class ReservationsController {
             return;
         }
         try {
+            ReservationPrice bill = facade.previewCheckout(chosen.id(), HotelApp.currentUser);
+            if (!confirmCheckout(chosen.roomNumber(), bill)) {
+                return;
+            }
             facade.checkOut(chosen.id(), HotelApp.currentUser);
             if (loadReservations()) {
                 showMessage("Check-out feito: quarto " + chosen.roomNumber() + ".", true);
@@ -325,6 +332,50 @@ public class ReservationsController {
         } catch (RuntimeException e) {
             loadReservations();
             showMessage(e.getMessage(), false);
+        }
+    }
+
+    private boolean confirmCheckout(int roomNumber, ReservationPrice bill) {
+        ButtonType confirm = new ButtonType("Confirmar check-out");
+        ButtonType cancel = new ButtonType("Voltar", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
+        dialog.initOwner(reservationTable.getScene().getWindow());
+        dialog.setTitle("Conta da reserva");
+        dialog.setHeaderText("Conta do quarto " + roomNumber);
+        dialog.getButtonTypes().setAll(confirm, cancel);
+        TextArea breakdown = new TextArea(checkoutBillText(bill));
+        breakdown.setEditable(false);
+        breakdown.setWrapText(true);
+        breakdown.setPrefRowCount(10);
+        dialog.getDialogPane().setContent(breakdown);
+        ((Button) dialog.getDialogPane().lookupButton(confirm)).setDefaultButton(false);
+        ((Button) dialog.getDialogPane().lookupButton(cancel)).setDefaultButton(true);
+        return dialog.showAndWait().orElse(cancel) == confirm;
+    }
+
+    static String checkoutBillText(ReservationPrice bill) {
+        var nights = BigDecimal.valueOf(bill.nights());
+        String stay = bill.basePrice() == null ? "Preço base por definir"
+                : ReservationExtrasController.money(bill.basePrice().multiply(nights));
+        StringBuilder text = new StringBuilder("Estadia (" + bill.nights() + " noite(s)): " + stay);
+        appendCharge(text, "Extras e serviços incluídos", bill.extrasPerNight().add(bill.servicesPerNight())
+                .multiply(nights).add(bill.oneTimeCharges()));
+        appendCharge(text, "Serviço de quarto", bill.roomServiceCharges());
+        if (!bill.stockCharges().isEmpty()) {
+            text.append("\n\nProdutos consumidos");
+            for (var line : bill.stockCharges()) {
+                text.append("\n").append(line.itemName()).append(" × ").append(line.quantity())
+                        .append(" · ").append(ReservationExtrasController.money(line.total()))
+                        .append(" (IVA ").append(line.vatPercent().stripTrailingZeros().toPlainString().replace('.', ','))
+                        .append("%: ").append(ReservationExtrasController.money(line.vatAmount())).append(")");
+            }
+        }
+        return text.append("\n\n").append(ReservationPriceController.totalText(bill)).toString();
+    }
+
+    private static void appendCharge(StringBuilder text, String label, BigDecimal amount) {
+        if (amount.signum() != 0) {
+            text.append("\n").append(label).append(": ").append(ReservationExtrasController.money(amount));
         }
     }
 

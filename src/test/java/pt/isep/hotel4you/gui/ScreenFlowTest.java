@@ -43,6 +43,12 @@ class ScreenFlowTest {
     }
 
     @Test
+    @Tag("H4Y-215-AC-7")
+    void onOpenReservationsList_showTotal_whenProductVatIsIncluded() throws Exception {
+        assertTrue(screen("reservations-list.fxml").contains("fx:id=\"totalPriceColumn\" text=\"Total\""));
+    }
+
+    @Test
     @Tag("H4Y-187-AC-1")
     void onOpenClientStep_showContinueAfterClientTable_whenReservationStarts() throws Exception {
         String client = screen("client.fxml");

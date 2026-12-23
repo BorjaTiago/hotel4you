@@ -73,6 +73,10 @@ stock_movements
   moved_at              DATETIME2(0) NOT NULL           -- Date and time of the movement.
   user_id               SMALLINT NOT NULL FK users      -- Staff member or manager who recorded the movement.
   import_id             INT NULL FK stock_imports       -- Supplier file load (XML or JSON) that created this movement. NULL = entered by hand. Not in v12: v22 (H4Y-125) adds it with stock_imports.
+  reservation_id        INT NULL FK reservations        -- Reservation linked to a stock use (v29, H4Y-213). Ordinary stock uses keep NULL.
+  charged_unit_price    DECIMAL(18,4) NULL              -- Saved purchase price per unit before VAT.
+  charged_vat_percent   DECIMAL(18,6) NULL              -- Saved VAT percent for the stock use.
+  charged_vat_amount    DECIMAL(19,2) NULL              -- Saved VAT amount for the whole line.
 
 customers
   id                    INT IDENTITY PK                 -- Internal customer ID.
@@ -208,6 +212,7 @@ feedback
 | locations | reservation_locations | location_id | yes | NO ACTION |
 | users | stock_imports | user_id | yes | NO ACTION |
 | stock_imports | stock_movements | import_id | no | NO ACTION |
+| reservations | stock_movements | reservation_id | no | NO ACTION |
 | users | reservations | created_by_user_id | yes | NO ACTION |
 | users | stock_movements | user_id | yes | NO ACTION |
 | users | access_cards | user_id | no | NO ACTION |
@@ -225,6 +230,8 @@ feedback
 | rooms | access_logs | room_id | no | NO ACTION |
 
 ## Constraints
+
+The v29 stock charge check requires all three price and VAT values on a linked use. It keeps all three empty for an unlinked movement.
 
 Passwords are hashed in the backend code. The database only stores `password_hash`.
 
@@ -244,7 +251,7 @@ T-SQL has no boolean type. Do not compare two conditions with `=` or `<>`. Use A
 | reservation_extras | One row per reservation, catalogue entry and charge frequency (v26); `unit_price >= 0`. |
 | access_cards | card belongs to a reservation OR a user; `is_master = 0 OR user_id IS NOT NULL`; `card_number` UNIQUE |
 | access_logs | entry is in a location OR a room |
-| stock_movements | `type IN ('in','use','out')`; `quantity > 0` (v12). v15 (H4Y-106) adds `ck_stock_movements_exit_reason`: `exit_reason IN ('discard','return','loss')` or NULL, and `ck_stock_movements_type_reason`: an `out` has a reason, an `in` or a `use` has none. |
+| stock_movements | `type IN ('in','use','out')`; `quantity > 0` (v12). v15 (H4Y-106) adds `ck_stock_movements_exit_reason`: `exit_reason IN ('discard','return','loss')` or NULL, and `ck_stock_movements_type_reason`: an `out` has a reason, an `in` or a `use` has none. v29 (H4Y-213) allows `reservation_id` only on a `use`. |
 | stock_imports | `supplier_name` NOT NULL; `ck_stock_imports_file_format`: `file_format IN ('xml','json')` (v22, H4Y-125); `ck_stock_imports_supplier_party`: `supplier_party_id IS NULL OR LEN(LTRIM(RTRIM(supplier_party_id))) > 0` (v27, H4Y-203) |
 | feedback | `type IN ('suggestion','complaint')`; `ck_feedback_description`: `LEN(description) > 0` (v19, H4Y-111); `ck_feedback_reservation`: `reservation_id IS NULL OR (type = 'complaint' AND customer_id IS NOT NULL)` (v23, H4Y-192) |
 
@@ -286,6 +293,9 @@ CREATE INDEX ix_access_cards_reservation         ON access_cards (reservation_id
 
 -- Stock history per item (not in v12: the story that lists the movements adds it)
 CREATE INDEX ix_stock_movements_item_time ON stock_movements (item_id, moved_at);
+
+-- Stock uses linked to a reservation (v29, H4Y-213)
+CREATE INDEX ix_stock_movements_reservation ON stock_movements (reservation_id) WHERE reservation_id IS NOT NULL;
 
 -- Lookups of supplier links for one item (v25, H4Y-195)
 CREATE INDEX ix_supplier_item_links_item ON supplier_item_links (item_id);

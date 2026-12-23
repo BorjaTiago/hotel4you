@@ -156,6 +156,8 @@ Apply [v26](database/v26-alter-reservation-extra-charges.sql) after v20 and v21 
 
 `v27-alter-stock-imports-supplier-party.sql` from H4Y-203 adds `supplier_party_id` to `stock_imports`, so the import history can filter by supplier (RF-28). Run it after v22. You can run it again: it skips what already exists. Without it, the supplier file import and the import history fail.
 
+Apply [v29](database/v29-alter-stock-movements-reservation.sql) after v9 and v12 to use the checkout bill (H4Y-215). It adds the reservation link and saved charge fields used to read stock consumption (H4Y-213). The bill opens before checkout. Confirm it to close the stay, or go back to keep the reservation checked in.
+
 `v5-create-room-types.sql` from H4Y-26 creates `individual`, `duplo` and `familiar`. Run it before `v6-create-rooms.sql`. The manager then uses "Quartos" to register rooms. The separate "Preços" screen sets base prices. No room registration requires a base price to be set.
 
 `v3-insert-test-users.sql` adds one test user for each staff role. Use it only on a local test database. The usernames and passwords are in the script header.
@@ -236,7 +238,7 @@ The overlap rule excludes the departure date and ignores cancelled reservations.
 
 More details and the build tool versions: [docs/setup.md](docs/setup.md).
 
-To run `JdbcReservationPaidServicesIntegrationTest`, use a disposable SQL Server database whose name starts with `hotel4you_test_`. Apply the database scripts through v21 and include the local test users from v3. Set `H4Y_TEST_SQL_URL`, `H4Y_TEST_SQL_USER` and `H4Y_TEST_SQL_PASSWORD`, then run `./mvnw -Dtest=JdbcReservationPaidServicesIntegrationTest test`. The regular test run skips this test when the connection URL is absent.
+To run the reservation and stock consumption integration tests, use a disposable SQL Server database whose name starts with `hotel4you_test_`. Apply the database scripts through v29 and include the local test users from v3. Set `H4Y_TEST_SQL_URL`, `H4Y_TEST_SQL_USER` and `H4Y_TEST_SQL_PASSWORD`, then run `./mvnw -Dtest=JdbcReservationPaidServicesIntegrationTest,JdbcStockConsumptionMigrationIntegrationTest test`. The regular test run skips these tests when the connection URL is absent.
 
 ## Documentation
 
