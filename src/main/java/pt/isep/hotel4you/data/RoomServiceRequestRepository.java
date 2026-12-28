@@ -21,8 +21,8 @@ public interface RoomServiceRequestRepository {
      * @param roomNumber the room number
      * @param type the service type
      * @return the saved request, or empty if the room has no reservation with check-in
-     * @throws IllegalStateException if the catalogue has no entry for the type or the database
-     *         is not available
+     * @throws IllegalStateException if the catalogue has no entry or no price for the type, or
+     *         the database is not available
      */
     Optional<RoomServiceRequest> save(int roomNumber, RoomServiceType type);
 }

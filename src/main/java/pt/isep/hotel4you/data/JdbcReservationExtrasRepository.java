@@ -13,6 +13,13 @@ import pt.isep.hotel4you.domain.ReservationStatus;
 
 /** Stores reservation extras and their price snapshots in SQL Server. */
 public class JdbcReservationExtrasRepository implements ReservationExtrasRepository {
+    /** The requests can point to any catalogue type, so {@code used_at} selects them. */
+    private static final String FIND_REQUESTS =
+            "SELECT x.extra_price_id, p.name, x.unit_price, CAST(1 AS BIT) AS charged_once "
+            + "FROM reservation_services x JOIN extra_prices p ON p.id = x.extra_price_id "
+            + "WHERE x.reservation_id = ? AND x.used_at IS NOT NULL AND x.unit_price IS NOT NULL "
+            + "ORDER BY x.used_at, x.id";
+
     private final Database database;
 
     /**
@@ -25,7 +32,8 @@ public class JdbcReservationExtrasRepository implements ReservationExtrasReposit
 
     @Override
     public List<ReservationExtra> findByReservation(long reservationId, ExtraType type) {
-        String sql = "SELECT x.extra_price_id, p.name, x.unit_price, x.charged_once FROM " + tableFor(type) + " x "
+        String sql = type == ExtraType.ROOM_SERVICE ? FIND_REQUESTS
+                : "SELECT x.extra_price_id, p.name, x.unit_price, x.charged_once FROM " + tableFor(type) + " x "
                 + "JOIN extra_prices p ON p.id = x.extra_price_id "
                 + "WHERE x.reservation_id = ?" + includedOnly(type) + " ORDER BY x.extra_price_id, x.charged_once";
         List<ReservationExtra> items = new ArrayList<>();

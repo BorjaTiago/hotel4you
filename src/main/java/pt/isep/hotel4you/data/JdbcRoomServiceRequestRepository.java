@@ -61,8 +61,8 @@ public class JdbcRoomServiceRequestRepository implements RoomServiceRequestRepos
      * @param roomNumber the room number
      * @param type the service type
      * @return the saved request, or empty if the room has no reservation with check-in
-     * @throws IllegalStateException if the catalogue has no entry for the type or the database
-     *         is not available
+     * @throws IllegalStateException if the catalogue has no entry or no price for the type, or
+     *         the database is not available
      */
     @Override
     public Optional<RoomServiceRequest> save(int roomNumber, RoomServiceType type) {
@@ -77,6 +77,10 @@ public class JdbcRoomServiceRequestRepository implements RoomServiceRequestRepos
                     }
                     extraId = row.getLong("id");
                     price = row.getBigDecimal("price");
+                    if (price == null) {
+                        throw new IllegalStateException("Falta o preço do serviço " + type.displayName()
+                                + ". O gestor tem de definir o preço em Preços extra.");
+                    }
                 }
             }
             try (PreparedStatement statement = connection.prepareStatement(INSERT)) {

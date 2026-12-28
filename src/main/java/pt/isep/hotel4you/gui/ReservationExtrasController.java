@@ -49,7 +49,7 @@ public class ReservationExtrasController {
 
     @FXML
     private void initialize() {
-        extraType.getItems().setAll(ExtraType.ROOM_EXTRA, ExtraType.PAID_SERVICE);
+        extraType.getItems().setAll(ExtraType.values());
         extraType.setConverter(new StringConverter<>() {
             @Override public String toString(ExtraType type) {
                 return switch (type) {
@@ -107,14 +107,23 @@ public class ReservationExtrasController {
         return selected != null && selected.status().allowsExtraChanges();
     }
 
+    /** Room service requests are read-only here. The room service screen registers them. */
+    static boolean canEdit(ReservationSummary selected, ExtraType type) {
+        return type != ExtraType.ROOM_SERVICE && canEdit(selected);
+    }
+
     static String cataloguePrompt(ExtraType type) {
-        return type == ExtraType.PAID_SERVICE ? "Escolher serviço" : "Escolher extra";
+        return switch (type) {
+            case ROOM_EXTRA -> "Escolher extra";
+            case PAID_SERVICE -> "Escolher serviço";
+            case ROOM_SERVICE -> "Registe em Serviço de quarto";
+        };
     }
 
     @FXML
     private void onAddClicked() {
         ExtraService selected = catalogue.getValue();
-        if (canEdit(reservation) && selected != null) {
+        if (canEdit(reservation, extraType.getValue()) && selected != null) {
             applyChange(() -> facade.addReservationExtra(
                     reservation.id(), selected.getId(), extraType.getValue(), HotelApp.currentUser));
         }
@@ -123,7 +132,7 @@ public class ReservationExtrasController {
     @FXML
     private void onRemoveClicked() {
         ReservationExtra selected = included.getSelectionModel().getSelectedItem();
-        if (canEdit(reservation) && selected != null) {
+        if (canEdit(reservation, extraType.getValue()) && selected != null) {
             applyChange(() -> facade.removeReservationExtra(
                     reservation.id(), selected.extraPriceId(), extraType.getValue(), selected.chargedOnce(),
                     HotelApp.currentUser));
@@ -143,7 +152,7 @@ public class ReservationExtrasController {
             return;
         }
         try {
-            if (canEdit(reservation)) {
+            if (canEdit(reservation, extraType.getValue())) {
                 catalogue.getItems().setAll(facade.listReservationExtraOptions(
                         extraType.getValue(), HotelApp.currentUser));
             }
@@ -183,9 +192,10 @@ public class ReservationExtrasController {
     }
 
     private void updateButtons() {
-        catalogue.setDisable(!canEdit(reservation));
-        addButton.setDisable(!canEdit(reservation) || catalogue.getValue() == null);
-        removeButton.setDisable(!canEdit(reservation) || included.getSelectionModel().getSelectedItem() == null);
+        boolean editable = canEdit(reservation, extraType.getValue());
+        catalogue.setDisable(!editable);
+        addButton.setDisable(!editable || catalogue.getValue() == null);
+        removeButton.setDisable(!editable || included.getSelectionModel().getSelectedItem() == null);
     }
 
     private static ListCell<ExtraService> catalogueCell() {

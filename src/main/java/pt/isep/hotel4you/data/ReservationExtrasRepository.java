@@ -18,10 +18,11 @@ public interface ReservationExtrasRepository {
     }
 
     /**
-     * Reads the included extras of one kind.
+     * Reads the included extras of one kind. The type {@code ROOM_SERVICE} gives the room service
+     * requests with a price, each one as a one-time charge.
      * @param reservationId the reservation identifier
      * @param type the catalogue group
-     * @return the extras in catalogue order
+     * @return the extras in catalogue order, or the requests with the oldest first
      */
     List<ReservationExtra> findByReservation(long reservationId, ExtraType type);
 

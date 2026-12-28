@@ -357,7 +357,7 @@ public class HotelFacade {
     }
 
     /**
-     * Reads the extras already included with their saved prices.
+     * Reads the extras already included, or the room service requests, with their saved prices.
      * @param type the catalogue group
      * @param reservationId the reservation identifier
      * @param actor the logged-in user
@@ -367,7 +367,7 @@ public class HotelFacade {
         return switch (type) {
             case ROOM_EXTRA -> reservationExtrasService.listExtras(reservationId, actor);
             case PAID_SERVICE -> reservationServicesService.listServices(reservationId, actor);
-            case ROOM_SERVICE -> throw invalidReservationExtraType();
+            case ROOM_SERVICE -> reservationExtrasService.listRoomServiceRequests(reservationId, actor);
         };
     }
 
