@@ -15,14 +15,28 @@ import pt.isep.hotel4you.domain.ReservationStatus;
 public class InMemoryReservationExtrasRepository implements ReservationExtrasRepository {
     private final ReservationRepository reservations;
     private final Map<Long, List<SavedExtra>> entries = new HashMap<>();
+    private final Map<Long, List<ReservationExtra>> roomServiceRequests = new HashMap<>();
     public boolean checkInBeforeNextEdit;
 
     public InMemoryReservationExtrasRepository(ReservationRepository reservations) {
         this.reservations = reservations;
     }
 
+    /**
+     * Saves a room service request of a reservation.
+     * @param reservationId the reservation identifier
+     * @param service the requested catalogue entry
+     */
+    public void addRoomServiceRequest(long reservationId, ExtraService service) {
+        roomServiceRequests.computeIfAbsent(reservationId, id -> new ArrayList<>())
+                .add(new ReservationExtra(service.getId(), service.getName(), service.getPrice(), true));
+    }
+
     @Override
     public List<ReservationExtra> findByReservation(long reservationId, ExtraType type) {
+        if (type == ExtraType.ROOM_SERVICE) {
+            return List.copyOf(roomServiceRequests.getOrDefault(reservationId, List.of()));
+        }
         return entries.getOrDefault(reservationId, List.of()).stream()
                 .filter(saved -> saved.extra().getType() == type)
                 .sorted(Comparator.comparing((SavedExtra saved) -> saved.extra().getId())

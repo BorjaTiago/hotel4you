@@ -3,6 +3,7 @@ package pt.isep.hotel4you.data;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -21,6 +22,7 @@ import pt.isep.hotel4you.domain.ExtraType;
 import pt.isep.hotel4you.domain.Receptionist;
 import pt.isep.hotel4you.domain.ReservationExtra;
 import pt.isep.hotel4you.domain.ReservationSummary;
+import pt.isep.hotel4you.domain.RoomServiceType;
 import pt.isep.hotel4you.service.ReservationPriceService;
 
 /** Uses a migrated, disposable SQL Server database to check the paid service queries. */
@@ -194,6 +196,55 @@ class JdbcReservationPaidServicesIntegrationTest {
                 update(connection, "DELETE FROM items WHERE id = ?", itemId);
                 deleteFixture(connection, fixture);
                 update(connection, "DELETE FROM room_types WHERE id = ?", typeId);
+            }
+        }
+    }
+
+    @Test
+    @Tag("H4Y-214-AC-1")
+    @Tag("H4Y-214-AC-2")
+    @Tag("H4Y-214-AC-3")
+    @Tag("H4Y-214-AC-4")
+    @Tag("H4Y-214-AC-5")
+    void onRegisterRoomService_chargeEachRequestOnce_whenStayHasThreeNights() throws SQLException {
+        var reservations = new JdbcReservationRepository(database);
+        var requests = new JdbcRoomServiceRequestRepository(database);
+        var prices = new ReservationPriceService(reservations, new JdbcRoomRepository(database),
+                new JdbcRoomTypeRepository(database), repository);
+        var actor = new Receptionist(1L, "Reception", "reception", "hash");
+        try (Connection connection = database.connect()) {
+            assertTrue(connection.getCatalog().startsWith("hotel4you_test_"),
+                    "Use a disposable SQL Server database named hotel4you_test_*.");
+            String suffix = UUID.randomUUID().toString().substring(0, 12);
+            var service = new RoomServiceType("Service " + suffix);
+            long serviceId = number(connection, """
+                    INSERT INTO extra_prices (name, type, price) OUTPUT INSERTED.id VALUES (?, 'ROOM_SERVICE', 4.50)
+                    """, service.catalogueName());
+            long typeId = number(connection, """
+                    INSERT INTO room_types (name, capacity, base_price) OUTPUT INSERTED.id VALUES (?, 2, 80.00)
+                    """, "test_" + suffix);
+            Fixture fixture = seed(connection, "test_" + suffix);
+            try {
+                long id = fixture.reservationId();
+                assertTrue(requests.save(32000, service).isEmpty());
+                assertEquals(new BigDecimal("250.00"), active(reservations, id).totalPrice());
+
+                assertTrue(reservations.checkIn(id));
+                assertTrue(requests.save(32000, service).isPresent());
+                assertEquals(new BigDecimal("254.50"), active(reservations, id).totalPrice());
+                assertEquals(new BigDecimal("254.50"), prices.quote(id, actor).total());
+                assertEquals(List.of(
+                        new ReservationExtra(fixture.spaId(), "Spa", new BigDecimal("10.00"), true),
+                        new ReservationExtra(serviceId, service.catalogueName(), new BigDecimal("4.50"), true)),
+                        repository.findByReservation(id, ExtraType.ROOM_SERVICE));
+
+                update(connection, "UPDATE extra_prices SET price = NULL WHERE id = ?", serviceId);
+                assertThrows(IllegalStateException.class, () -> requests.save(32000, service));
+                assertEquals(new BigDecimal("254.50"), active(reservations, id).totalPrice());
+            } finally {
+                deleteFixture(connection, fixture);
+                update(connection, "DELETE FROM room_types WHERE id = ?", typeId);
+                update(connection, "DELETE FROM extra_prices WHERE id = ?", serviceId);
             }
         }
     }

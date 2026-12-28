@@ -50,6 +50,17 @@ class ReservationExtrasControllerTest {
         assertFalse(ReservationExtrasController.canEdit(null));
     }
 
+    @Test
+    @Tag("H4Y-214-AC-1")
+    void onCanEdit_returnFalse_whenRoomServiceIsSelected() {
+        ReservationSummary checkedIn = row(ReservationStatus.CHECKED_IN);
+
+        assertFalse(ReservationExtrasController.canEdit(checkedIn, ExtraType.ROOM_SERVICE));
+        assertTrue(ReservationExtrasController.canEdit(checkedIn, ExtraType.ROOM_EXTRA));
+        assertTrue(ReservationExtrasController.canEdit(checkedIn, ExtraType.PAID_SERVICE));
+        assertFalse(ReservationExtrasController.canEdit(row(ReservationStatus.CHECKED_OUT), ExtraType.ROOM_EXTRA));
+    }
+
     private static ReservationSummary row(ReservationStatus status) {
         LocalDate arrival = LocalDate.of(2026, 12, 1);
         return new ReservationSummary(1L, "Ana", "12345678", 201,
@@ -58,8 +69,11 @@ class ReservationExtrasControllerTest {
 
     @Test
     @Tag("H4Y-108-AC-1")
+    @Tag("H4Y-214-AC-1")
     void onCataloguePrompt_nameTheSelectedType_whenSwitchingCategories() {
         assertEquals("Escolher extra", ReservationExtrasController.cataloguePrompt(ExtraType.ROOM_EXTRA));
         assertEquals("Escolher serviço", ReservationExtrasController.cataloguePrompt(ExtraType.PAID_SERVICE));
+        assertEquals("Registe em Serviço de quarto",
+                ReservationExtrasController.cataloguePrompt(ExtraType.ROOM_SERVICE));
     }
 }

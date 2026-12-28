@@ -29,15 +29,17 @@ class ReservationExtrasFacadeTest {
     private static final long SPA = 2L;
     private static final long FOOD = 3L;
     private final Receptionist actor = new Receptionist(4L, "Ana", "ana", "hash");
+    private InMemoryReservationRepository bookings;
+    private InMemoryReservationExtrasRepository included;
     private HotelFacade facade;
 
     @BeforeEach
     void setUp() {
-        var bookings = new InMemoryReservationRepository();
+        bookings = new InMemoryReservationRepository();
         var rooms = new InMemoryRoomRepository();
         var roomTypes = new InMemoryRoomTypeRepository();
         var catalogue = new InMemoryExtraPriceRepository();
-        var included = new InMemoryReservationExtrasRepository(bookings);
+        included = new InMemoryReservationExtrasRepository(bookings);
         rooms.addFloor(2);
         rooms.addRoomType("duplo");
         Room room = rooms.save(new Room(null, 201, 2, "duplo"), 10);
@@ -81,6 +83,43 @@ class ReservationExtrasFacadeTest {
         assertEquals(List.of(SEA), includedIds(ExtraType.ROOM_EXTRA));
         assertEquals(List.of(FOOD), includedIds(ExtraType.PAID_SERVICE));
         assertEquals(new BigDecimal("105.00"), facade.quoteReservationPrice(BOOKING, actor).pricePerNight());
+    }
+
+    @Test
+    @Tag("H4Y-214-AC-1")
+    @Tag("H4Y-214-AC-2")
+    void onListExtras_showEachRequestAsOneTimeCharge_whenRoomServiceIsRequested() {
+        var drinks = new ExtraService(4L, "Bebidas", ExtraType.ROOM_EXTRA, new BigDecimal("4.50"));
+        var laundry = new ExtraService(5L, "Lavandaria", ExtraType.ROOM_EXTRA, new BigDecimal("6.00"));
+        bookings.checkIn(BOOKING);
+        for (ExtraService service : List.of(drinks, laundry, drinks)) {
+            included.addRoomServiceRequest(BOOKING, service);
+            bookings.addRoomServiceCharge(BOOKING, service.getPrice());
+        }
+
+        assertEquals(List.of(
+                new ReservationExtra(4L, "Bebidas", new BigDecimal("4.50"), true),
+                new ReservationExtra(5L, "Lavandaria", new BigDecimal("6.00"), true),
+                new ReservationExtra(4L, "Bebidas", new BigDecimal("4.50"), true)),
+                facade.listReservationExtras(BOOKING, ExtraType.ROOM_SERVICE, actor));
+        assertEquals(List.of(), includedIds(ExtraType.ROOM_EXTRA));
+        assertEquals(new BigDecimal("255.00"), facade.quoteReservationPrice(BOOKING, actor).total());
+    }
+
+    @Test
+    @Tag("H4Y-214-AC-1")
+    void onListExtras_throwAccessDenied_whenActorCannotManageReservations() {
+        assertThrows(AccessDeniedException.class,
+                () -> facade.listReservationExtras(BOOKING, ExtraType.ROOM_SERVICE, null));
+    }
+
+    @Test
+    @Tag("H4Y-214-AC-1")
+    void onEditExtras_throw_whenTypeIsRoomService() {
+        assertThrows(IllegalArgumentException.class,
+                () -> facade.addReservationExtra(BOOKING, FOOD, ExtraType.ROOM_SERVICE, actor));
+        assertThrows(IllegalArgumentException.class,
+                () -> facade.removeReservationExtra(BOOKING, FOOD, ExtraType.ROOM_SERVICE, true, actor));
     }
 
     private List<Long> includedIds(ExtraType type) {
