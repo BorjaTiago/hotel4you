@@ -393,10 +393,21 @@ class CardQueryServiceTest {
 
     @Test
     @Tag("H4Y-218-AC-1")
-    void onListAllCards_showNumberAndCode_whenCardsHaveReadableCode() {
+    void onListAllCards_showNumberAndCode_whenClientCardHasReadableCode() {
         Reservation reservation = reservation(7L, room202, "Maria Sousa", ReservationStatus.CHECKED_IN);
         cards.save(new MagneticCard(null, "12345", CardType.CLIENT, reservation.getId(), null, true, null,
                 "hash", "ABC234"));
+
+        List<CardSummary> list = service.listAllCards(MANAGER);
+
+        assertEquals(List.of(
+                new CardSummary("12345", "ABC234", CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE)),
+                list);
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-6")
+    void onListAllCards_hideCode_whenCardIsMaster() {
         User manager = manager();
         cards.save(new MagneticCard(null, "90001", CardType.MASTER, null, manager.getId(), true, null,
                 "hash", "XYZ789"));
@@ -404,8 +415,7 @@ class CardQueryServiceTest {
         List<CardSummary> list = service.listAllCards(MANAGER);
 
         assertEquals(List.of(
-                new CardSummary("12345", "ABC234", CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE),
-                new CardSummary("90001", "XYZ789", CardType.MASTER, null, "Rui Costa", null, CardState.ACTIVE)),
+                new CardSummary("90001", null, CardType.MASTER, null, "Rui Costa", null, CardState.ACTIVE)),
                 list);
     }
 
