@@ -11,6 +11,7 @@ import pt.isep.hotel4you.data.RoomRepository;
 import pt.isep.hotel4you.domain.CardAccessRecord;
 import pt.isep.hotel4you.domain.CardEntry;
 import pt.isep.hotel4you.domain.CardSummary;
+import pt.isep.hotel4you.domain.CardType;
 import pt.isep.hotel4you.domain.Location;
 import pt.isep.hotel4you.domain.MagneticCard;
 import pt.isep.hotel4you.domain.Permission;
@@ -49,7 +50,8 @@ public class CardQueryService {
     /**
      * Lists all cards, client and master, the oldest first (H4Y-202). A client card of a
      * reservation shows the reservation, the client and the room. A staff or master card shows
-     * its user and has no reservation and no room.
+     * its user and has no reservation and no room. A master card never shows its access code, so a
+     * manager cannot use the master card of another manager (H4Y-218 AC-6).
      *
      * @param actor the logged-in user
      * @return one line per card, or an empty list if no card exists
@@ -60,7 +62,17 @@ public class CardQueryService {
         if (!Permission.MANAGE_CARDS.allows(actor)) {
             throw new AccessDeniedException("Só o gestor pode consultar os cartões.");
         }
-        return cardRepository.findSummaries();
+        return cardRepository.findSummaries().stream()
+                .map(CardQueryService::hideMasterCode)
+                .toList();
+    }
+
+    private static CardSummary hideMasterCode(CardSummary card) {
+        if (card.type() != CardType.MASTER) {
+            return card;
+        }
+        return new CardSummary(card.number(), null, card.type(), card.reservationId(), card.owner(),
+                card.roomNumber(), card.state());
     }
 
     /**
