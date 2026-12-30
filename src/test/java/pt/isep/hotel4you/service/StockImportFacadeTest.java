@@ -28,6 +28,7 @@ import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.User;
 
 /**
@@ -54,7 +55,7 @@ class StockImportFacadeTest {
         repository = new InMemoryItemRepository();
         facade = new HotelFacade(null, null, null, null, new StockService(repository), null, null,
                 null, null, null, null, null, null, null, null);
-        towel = repository.save(new StockItem(null, TOWEL, "Unit", 10));
+        towel = repository.save(new StockItem(null, TOWEL, StockUnit.UNIT, 10));
     }
 
     private String file(String name, String content) throws IOException {

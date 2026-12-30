@@ -40,6 +40,7 @@ import pt.isep.hotel4you.domain.RoomSummary;
 import pt.isep.hotel4you.domain.RoomType;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.User;
 
 /** Tests that the facade passes calls to the services. */
@@ -420,7 +421,7 @@ class HotelFacadeTest {
     void onCreateItem_returnItemWithZeroStock_whenManager() {
         User manager = new Manager(1L, "Rui Costa", "rui", "hash");
 
-        StockItem item = facade.createItem("toalhas", "unidade", manager);
+        StockItem item = facade.createItem("toalhas", StockUnit.UNIT, manager);
 
         assertEquals("toalhas", item.getName());
         assertEquals(0, item.getStockQuantity());
@@ -431,9 +432,9 @@ class HotelFacadeTest {
     @Tag("H4Y-51-AC-5")
     void onEditItem_changeItemThroughStockService_whenManagerEdits() {
         User manager = new Manager(1L, "Rui Costa", "rui", "hash");
-        StockItem item = facade.createItem("toalhas", "unidade", manager);
+        StockItem item = facade.createItem("toalhas", StockUnit.UNIT, manager);
 
-        facade.editItem(new StockItem(item.getId(), "lençóis", "caixa", 0), manager);
+        facade.editItem(new StockItem(item.getId(), "lençóis", StockUnit.KILOGRAM, 0), manager);
 
         assertEquals("lençóis", itemRepository.findById(item.getId()).get().getName());
     }
@@ -442,7 +443,7 @@ class HotelFacadeTest {
     @Tag("H4Y-51-AC-1")
     void onListItems_returnItems_whenManager() {
         User manager = new Manager(1L, "Rui Costa", "rui", "hash");
-        facade.createItem("toalhas", "unidade", manager);
+        facade.createItem("toalhas", StockUnit.UNIT, manager);
 
         assertEquals(1, facade.listItems(manager).size());
     }
@@ -459,7 +460,7 @@ class HotelFacadeTest {
     @Tag("H4Y-90-AC-1")
     void onRegisterMovement_raiseStockThroughStockService_whenManagerRecordsEntry() {
         User manager = new Manager(1L, "Rui Costa", "rui", "hash");
-        StockItem towels = itemRepository.save(new StockItem(null, "toalhas", "unidade", 10));
+        StockItem towels = itemRepository.save(new StockItem(null, "toalhas", StockUnit.UNIT, 10));
 
         StockMovement movement =
                 facade.registerMovement(towels, MovementType.ENTRY, 5, null, manager);
@@ -472,7 +473,7 @@ class HotelFacadeTest {
     @Tag("H4Y-106-AC-1")
     void onRegisterMovement_lowerStockThroughStockService_whenManagerRecordsExit() {
         User manager = new Manager(1L, "Rui Costa", "rui", "hash");
-        StockItem sheets = itemRepository.save(new StockItem(null, "lençóis", "unidade", 20));
+        StockItem sheets = itemRepository.save(new StockItem(null, "lençóis", StockUnit.UNIT, 20));
 
         StockMovement movement = facade.registerMovement(sheets, MovementType.EXIT, 6,
                 ExitReason.DISCARD, manager);
@@ -650,7 +651,7 @@ class HotelFacadeTest {
     }
 
     private StockItem saveTowels() {
-        return itemRepository.save(new StockItem(null, "toalhas", "un", 20));
+        return itemRepository.save(new StockItem(null, "toalhas", StockUnit.UNIT, 20));
     }
 
     private static User manager() {

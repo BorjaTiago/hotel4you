@@ -1,20 +1,23 @@
 package pt.isep.hotel4you.service;
 
 import java.math.BigDecimal;
+import pt.isep.hotel4you.domain.StockUnit;
 
 /** Checks one Order line, whatever the file format, and turns it into a {@link StockFileLine}. */
 public final class OrderLineValidator {
 
     private static final String BOX = "Box";
     private static final String UNIT = "Unit";
+    private static final String KILOGRAM = "Kilogram";
     private static final String EURO = "EUR";
 
     private OrderLineValidator() {
     }
 
     /**
-     * Checks the text of a line. A line in Box becomes a line in Unit, with the count of the
-     * informational quantity. A field that the file does not have is {@code null}.
+     * Checks the text of a line. A line in Box becomes a line in {@link StockUnit#UNIT}, with the
+     * count of the informational quantity. A line in Kilogram becomes {@link StockUnit#KILOGRAM}.
+     * A field that the file does not have is {@code null}.
      *
      * @param line the position of the line in the file, starting at 1
      * @param supplierName the name of the supplier
@@ -29,8 +32,8 @@ public final class OrderLineValidator {
      * @param tax the tax percentage
      * @return the checked line
      * @throws IllegalArgumentException if a field is missing, is not a valid number, the
-     *         quantity is not positive, the currency is not EUR, the unit is not Unit or Box,
-     *         or a Box has no count in Unit
+     *         quantity is not positive, the currency is not EUR, the unit is not Unit, Box or
+     *         Kilogram, or a Box has no count in Unit
      */
     @SuppressWarnings("java:S107") // one argument per field of a line, as the readers find them
     public static StockFileLine validate(int line, String supplierName, String partyId,
@@ -49,13 +52,20 @@ public final class OrderLineValidator {
         BigDecimal unitPrice = parseDecimal(priceText, "O preço da linha " + line);
         BigDecimal taxPercent = parseDecimal(taxText, "A taxa de imposto da linha " + line);
         String unit = trim(uom);
-        boolean box = BOX.equalsIgnoreCase(unit);
-        if (!box && !UNIT.equalsIgnoreCase(unit)) {
-            throw new IllegalArgumentException(
-                    "A unidade da linha " + line + " tem de ser Unit ou Box.");
+        if (BOX.equalsIgnoreCase(unit)) {
+            return new StockFileLine(trim(supplierName), id, code, name, StockUnit.UNIT,
+                    boxUnitCount(trim(boxCount), line), unitPrice, taxPercent);
         }
-        return new StockFileLine(trim(supplierName), id, code, name, UNIT,
-                box ? boxUnitCount(trim(boxCount), line) : amount, unitPrice, taxPercent);
+        if (UNIT.equalsIgnoreCase(unit)) {
+            return new StockFileLine(trim(supplierName), id, code, name, StockUnit.UNIT,
+                    amount, unitPrice, taxPercent);
+        }
+        if (KILOGRAM.equalsIgnoreCase(unit)) {
+            return new StockFileLine(trim(supplierName), id, code, name, StockUnit.KILOGRAM,
+                    amount, unitPrice, taxPercent);
+        }
+        throw new IllegalArgumentException(
+                "A unidade da linha " + line + " tem de ser Unit, Box ou Kilogram.");
     }
 
     private static int boxUnitCount(String count, int line) {

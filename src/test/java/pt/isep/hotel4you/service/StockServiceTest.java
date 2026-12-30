@@ -31,6 +31,7 @@ import pt.isep.hotel4you.domain.Receptionist;
 import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.User;
 
 /** Tests that the manager can create, edit and list stock items and record stock movements. */
@@ -58,11 +59,11 @@ class StockServiceTest {
     @Test
     @Tag("H4Y-51-AC-1")
     void onCreateItem_returnItemWithZeroStock_whenNameAndUnitGiven() {
-        StockItem item = service.createItem("  toalhas ", " unidade ", manager());
+        StockItem item = service.createItem("  toalhas ", StockUnit.UNIT, manager());
 
         assertNotNull(item.getId());
         assertEquals("toalhas", item.getName());
-        assertEquals("unidade", item.getUnit());
+        assertEquals(StockUnit.UNIT, item.getUnit());
         assertEquals(0, item.getStockQuantity());
         assertEquals("toalhas", repository.findById(item.getId()).get().getName());
     }
@@ -71,9 +72,9 @@ class StockServiceTest {
     @Tag("H4Y-51-AC-2")
     void onCreateItem_throw_whenNameBlank() {
         IllegalArgumentException blank = assertThrows(IllegalArgumentException.class,
-                () -> service.createItem("  ", "unidade", manager()));
+                () -> service.createItem("  ", StockUnit.UNIT, manager()));
         IllegalArgumentException missing = assertThrows(IllegalArgumentException.class,
-                () -> service.createItem(null, "unidade", manager()));
+                () -> service.createItem(null, StockUnit.UNIT, manager()));
 
         assertTrue(blank.getMessage().contains("nome"));
         assertTrue(missing.getMessage().contains("nome"));
@@ -82,13 +83,11 @@ class StockServiceTest {
 
     @Test
     @Tag("H4Y-51-AC-2")
-    void onCreateItem_throw_whenUnitBlank() {
-        IllegalArgumentException blank = assertThrows(IllegalArgumentException.class,
-                () -> service.createItem("toalhas", "", manager()));
+    @Tag("H4Y-196-AC-2")
+    void onCreateItem_throw_whenUnitMissing() {
         IllegalArgumentException missing = assertThrows(IllegalArgumentException.class,
                 () -> service.createItem("toalhas", null, manager()));
 
-        assertTrue(blank.getMessage().contains("unidade"));
         assertTrue(missing.getMessage().contains("unidade"));
         assertEquals(0, repository.count());
     }
@@ -99,7 +98,7 @@ class StockServiceTest {
         String longName = "a".repeat(101);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.createItem(longName, "unidade", manager()));
+                () -> service.createItem(longName, StockUnit.UNIT, manager()));
 
         assertTrue(error.getMessage().contains("nome"));
         assertEquals(0, repository.count());
@@ -110,43 +109,20 @@ class StockServiceTest {
     void onCreateItem_acceptName_whenNameHas100Chars() {
         String name = "a".repeat(100);
 
-        StockItem item = service.createItem(" " + name + " ", "unidade", manager());
+        StockItem item = service.createItem(" " + name + " ", StockUnit.UNIT, manager());
 
         assertEquals(name, item.getName());
         assertEquals(1, repository.count());
     }
 
     @Test
-    @Tag("H4Y-51-AC-2")
-    void onCreateItem_throw_whenUnitTooLong() {
-        String longUnit = "u".repeat(21);
-
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.createItem("toalhas", longUnit, manager()));
-
-        assertTrue(error.getMessage().contains("unidade"));
-        assertEquals(0, repository.count());
-    }
-
-    @Test
-    @Tag("H4Y-51-AC-2")
-    void onCreateItem_acceptUnit_whenUnitHas20Chars() {
-        String unit = "u".repeat(20);
-
-        StockItem item = service.createItem("toalhas", " " + unit + " ", manager());
-
-        assertEquals(unit, item.getUnit());
-        assertEquals(1, repository.count());
-    }
-
-    @Test
     @Tag("H4Y-51-AC-6")
     void onEditItem_throw_whenNameTooLong() {
-        StockItem item = service.createItem("toalhas", "unidade", manager());
+        StockItem item = service.createItem("toalhas", StockUnit.UNIT, manager());
         String longName = "a".repeat(101);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.editItem(new StockItem(item.getId(), longName, "unidade", 0), manager()));
+                () -> service.editItem(new StockItem(item.getId(), longName, StockUnit.UNIT, 0), manager()));
 
         assertTrue(error.getMessage().contains("nome"));
         assertEquals("toalhas", repository.findById(item.getId()).get().getName());
@@ -155,10 +131,10 @@ class StockServiceTest {
     @Test
     @Tag("H4Y-51-AC-3")
     void onCreateItem_throwNameTaken_whenNameExists() {
-        service.createItem("toalhas", "unidade", manager());
+        service.createItem("toalhas", StockUnit.UNIT, manager());
 
         assertThrows(StockItemNameTakenException.class,
-                () -> service.createItem("toalhas", "caixa", manager()));
+                () -> service.createItem("toalhas", StockUnit.KILOGRAM, manager()));
         assertEquals(1, repository.count());
     }
 
@@ -168,7 +144,7 @@ class StockServiceTest {
         User actor = receptionist();
 
         AccessDeniedException error = assertThrows(AccessDeniedException.class,
-                () -> service.createItem("toalhas", "unidade", actor));
+                () -> service.createItem("toalhas", StockUnit.UNIT, actor));
 
         assertEquals(DENIED_MESSAGE, error.getMessage());
         assertEquals(0, repository.count());
@@ -177,21 +153,21 @@ class StockServiceTest {
     @Test
     @Tag("H4Y-51-AC-5")
     void onEditItem_updateNameAndUnit_whenValid() {
-        StockItem item = service.createItem("toalhas", "unidade", manager());
+        StockItem item = service.createItem("toalhas", StockUnit.UNIT, manager());
 
-        service.editItem(new StockItem(item.getId(), " lençóis ", " caixa ", 0), manager());
+        service.editItem(new StockItem(item.getId(), " lençóis ", StockUnit.KILOGRAM, 0), manager());
 
         StockItem stored = repository.findById(item.getId()).get();
         assertEquals("lençóis", stored.getName());
-        assertEquals("caixa", stored.getUnit());
+        assertEquals(StockUnit.KILOGRAM, stored.getUnit());
     }
 
     @Test
     @Tag("H4Y-51-AC-5")
     void onEditItem_keepStock_whenEdited() {
-        StockItem saved = repository.save(new StockItem(null, "toalhas", "unidade", 15));
+        StockItem saved = repository.save(new StockItem(null, "toalhas", StockUnit.UNIT, 15));
 
-        service.editItem(new StockItem(saved.getId(), "lençóis", "caixa", 99), manager());
+        service.editItem(new StockItem(saved.getId(), "lençóis", StockUnit.KILOGRAM, 99), manager());
 
         assertEquals(15, repository.findById(saved.getId()).get().getStockQuantity());
     }
@@ -199,21 +175,21 @@ class StockServiceTest {
     @Test
     @Tag("H4Y-51-AC-5")
     void onEditItem_acceptSameName_whenNameUnchanged() {
-        StockItem item = service.createItem("toalhas", "unidade", manager());
+        StockItem item = service.createItem("toalhas", StockUnit.UNIT, manager());
 
-        service.editItem(new StockItem(item.getId(), "toalhas", "caixa", 0), manager());
+        service.editItem(new StockItem(item.getId(), "toalhas", StockUnit.KILOGRAM, 0), manager());
 
-        assertEquals("caixa", repository.findById(item.getId()).get().getUnit());
+        assertEquals(StockUnit.KILOGRAM, repository.findById(item.getId()).get().getUnit());
     }
 
     @Test
     @Tag("H4Y-51-AC-7")
     void onEditItem_throwNameTaken_whenOtherItemHasName() {
-        StockItem towels = service.createItem("toalhas", "unidade", manager());
-        StockItem sheets = service.createItem("lençóis", "unidade", manager());
+        StockItem towels = service.createItem("toalhas", StockUnit.UNIT, manager());
+        StockItem sheets = service.createItem("lençóis", StockUnit.UNIT, manager());
 
         assertThrows(StockItemNameTakenException.class,
-                () -> service.editItem(new StockItem(sheets.getId(), "toalhas", "unidade", 0), manager()));
+                () -> service.editItem(new StockItem(sheets.getId(), "toalhas", StockUnit.UNIT, 0), manager()));
         assertEquals("lençóis", repository.findById(sheets.getId()).get().getName());
         assertEquals("toalhas", repository.findById(towels.getId()).get().getName());
     }
@@ -222,23 +198,23 @@ class StockServiceTest {
     @Tag("H4Y-51-AC-8")
     void onEditItem_throwNotFound_whenMissing() {
         assertThrows(StockItemNotFoundException.class,
-                () -> service.editItem(new StockItem(99L, "toalhas", "unidade", 0), manager()));
+                () -> service.editItem(new StockItem(99L, "toalhas", StockUnit.UNIT, 0), manager()));
     }
 
     @Test
     @Tag("H4Y-51-AC-8")
     void onEditItem_throwNotFound_whenIdNull() {
         assertThrows(StockItemNotFoundException.class,
-                () -> service.editItem(new StockItem(null, "toalhas", "unidade", 0), manager()));
+                () -> service.editItem(new StockItem(null, "toalhas", StockUnit.UNIT, 0), manager()));
     }
 
     @Test
     @Tag("H4Y-51-AC-6")
     void onEditItem_throw_whenNameBlank() {
-        StockItem item = service.createItem("toalhas", "unidade", manager());
+        StockItem item = service.createItem("toalhas", StockUnit.UNIT, manager());
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.editItem(new StockItem(item.getId(), " ", "unidade", 0), manager()));
+                () -> service.editItem(new StockItem(item.getId(), " ", StockUnit.UNIT, 0), manager()));
 
         assertTrue(error.getMessage().contains("nome"));
         assertEquals("toalhas", repository.findById(item.getId()).get().getName());
@@ -246,24 +222,25 @@ class StockServiceTest {
 
     @Test
     @Tag("H4Y-51-AC-6")
-    void onEditItem_throw_whenUnitBlank() {
-        StockItem item = service.createItem("toalhas", "unidade", manager());
+    @Tag("H4Y-196-AC-2")
+    void onEditItem_throw_whenUnitMissing() {
+        StockItem item = service.createItem("toalhas", StockUnit.UNIT, manager());
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> service.editItem(new StockItem(item.getId(), "toalhas", " ", 0), manager()));
+                () -> service.editItem(new StockItem(item.getId(), "toalhas", null, 0), manager()));
 
         assertTrue(error.getMessage().contains("unidade"));
-        assertEquals("unidade", repository.findById(item.getId()).get().getUnit());
+        assertEquals(StockUnit.UNIT, repository.findById(item.getId()).get().getUnit());
     }
 
     @Test
     @Tag("H4Y-51-AC-9")
     void onEditItem_throwAccessDenied_whenNotManager() {
-        StockItem item = service.createItem("toalhas", "unidade", manager());
+        StockItem item = service.createItem("toalhas", StockUnit.UNIT, manager());
         User actor = receptionist();
 
         AccessDeniedException error = assertThrows(AccessDeniedException.class,
-                () -> service.editItem(new StockItem(item.getId(), "lençóis", "caixa", 0), actor));
+                () -> service.editItem(new StockItem(item.getId(), "lençóis", StockUnit.KILOGRAM, 0), actor));
 
         assertEquals(DENIED_MESSAGE, error.getMessage());
         assertEquals("toalhas", repository.findById(item.getId()).get().getName());
@@ -272,8 +249,8 @@ class StockServiceTest {
     @Test
     @Tag("H4Y-51-AC-1")
     void onListItems_returnItems_whenManager() {
-        service.createItem("toalhas", "unidade", manager());
-        service.createItem("lençóis", "caixa", manager());
+        service.createItem("toalhas", StockUnit.UNIT, manager());
+        service.createItem("lençóis", StockUnit.KILOGRAM, manager());
 
         List<StockItem> items = service.listItems(manager());
 
@@ -308,7 +285,7 @@ class StockServiceTest {
         StockService duplicateAtSave = new StockService(new DuplicateOnSaveRepository());
 
         assertThrows(StockItemNameTakenException.class,
-                () -> duplicateAtSave.createItem("toalhas", "unidade", manager()));
+                () -> duplicateAtSave.createItem("toalhas", StockUnit.UNIT, manager()));
     }
 
     @Test
@@ -317,7 +294,7 @@ class StockServiceTest {
         StockService sameNameAtUpdate = new StockService(new FoundRepository(true));
 
         assertThrows(StockItemNameTakenException.class,
-                () -> sameNameAtUpdate.editItem(new StockItem(1L, "toalhas", "unidade", 0), manager()));
+                () -> sameNameAtUpdate.editItem(new StockItem(1L, "toalhas", StockUnit.UNIT, 0), manager()));
     }
 
     @Test
@@ -326,11 +303,11 @@ class StockServiceTest {
         StockService goneAtUpdate = new StockService(new FoundRepository(false));
 
         assertThrows(StockItemNotFoundException.class,
-                () -> goneAtUpdate.editItem(new StockItem(1L, "toalhas", "unidade", 0), manager()));
+                () -> goneAtUpdate.editItem(new StockItem(1L, "toalhas", StockUnit.UNIT, 0), manager()));
     }
 
     private StockItem towelsWithStock10() {
-        return repository.save(new StockItem(null, "toalhas", "unidade", 10));
+        return repository.save(new StockItem(null, "toalhas", StockUnit.UNIT, 10));
     }
 
     @Test
@@ -416,7 +393,7 @@ class StockServiceTest {
     @Test
     @Tag("H4Y-90-AC-3")
     void onRegisterMovement_throwNotFound_whenItemDoesNotExist() {
-        StockItem rockets = new StockItem(99L, "foguetes", "unidade", 0);
+        StockItem rockets = new StockItem(99L, "foguetes", StockUnit.UNIT, 0);
 
         assertThrows(StockItemNotFoundException.class,
                 () -> service.registerMovement(rockets, MovementType.ENTRY, 5, null, manager()));
@@ -427,7 +404,7 @@ class StockServiceTest {
     @Test
     @Tag("H4Y-90-AC-3")
     void onRegisterMovement_throwNotFound_whenItemIsNotSaved() {
-        StockItem unsaved = new StockItem(null, "foguetes", "unidade", 0);
+        StockItem unsaved = new StockItem(null, "foguetes", StockUnit.UNIT, 0);
 
         assertThrows(StockItemNotFoundException.class,
                 () -> service.registerMovement(unsaved, MovementType.ENTRY, 5, null, manager()));
@@ -462,7 +439,7 @@ class StockServiceTest {
     @Tag("H4Y-90-AC-2")
     void onRegisterMovement_throw_whenStockGoesAboveMaximum() {
         StockItem full = repository.save(
-                new StockItem(null, "copos", "unidade", Integer.MAX_VALUE - 4));
+                new StockItem(null, "copos", StockUnit.UNIT, Integer.MAX_VALUE - 4));
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> service.registerMovement(full, MovementType.ENTRY, 5, null, manager()));
@@ -476,7 +453,7 @@ class StockServiceTest {
     @Tag("H4Y-90-AC-2")
     void onRegisterMovement_acceptEntry_whenStockReachesMaximum() {
         StockItem almostFull = repository.save(
-                new StockItem(null, "copos", "unidade", Integer.MAX_VALUE - 5));
+                new StockItem(null, "copos", StockUnit.UNIT, Integer.MAX_VALUE - 5));
 
         service.registerMovement(almostFull, MovementType.ENTRY, 5, null, manager());
 
@@ -484,11 +461,11 @@ class StockServiceTest {
     }
 
     private StockItem sheetsWithStock(int stock) {
-        return repository.save(new StockItem(null, "lençóis", "unidade", stock));
+        return repository.save(new StockItem(null, "lençóis", StockUnit.UNIT, stock));
     }
 
     private StockItem towelsWithStock(int stock) {
-        return repository.save(new StockItem(null, "toalhas", "unidade", stock));
+        return repository.save(new StockItem(null, "toalhas", StockUnit.UNIT, stock));
     }
 
     private int stockOf(StockItem item) {
@@ -576,7 +553,7 @@ class StockServiceTest {
     @Tag("H4Y-106-AC-2")
     void onRegisterMovement_useSavedStock_whenScreenItemIsOld() {
         StockItem sheets = sheetsWithStock(2);
-        StockItem oldCopy = new StockItem(sheets.getId(), "lençóis", "unidade", 20);
+        StockItem oldCopy = new StockItem(sheets.getId(), "lençóis", StockUnit.UNIT, 20);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> service.registerMovement(oldCopy, MovementType.EXIT, 6, ExitReason.DISCARD,
@@ -593,7 +570,7 @@ class StockServiceTest {
         StockService raceService = new StockService(new StockFallsRepository());
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> raceService.registerMovement(new StockItem(1L, "lençóis", "unidade", 20),
+                () -> raceService.registerMovement(new StockItem(1L, "lençóis", StockUnit.UNIT, 20),
                         MovementType.EXIT, 6, ExitReason.DISCARD, manager()));
 
         assertEquals("A quantidade é maior que o stock do item.", error.getMessage());
@@ -680,7 +657,7 @@ class StockServiceTest {
     @EnumSource(value = MovementType.class, names = {"USE", "EXIT"})
     @Tag("H4Y-106-AC-7")
     void onRegisterMovement_throwNotFound_whenUseOrExitItemDoesNotExist(MovementType type) {
-        StockItem rockets = new StockItem(99L, "foguetes", "unidade", 0);
+        StockItem rockets = new StockItem(99L, "foguetes", StockUnit.UNIT, 0);
         ExitReason reason = type == MovementType.EXIT ? ExitReason.DISCARD : null;
 
         assertThrows(StockItemNotFoundException.class,
@@ -712,7 +689,7 @@ class StockServiceTest {
 
         @Override
         public Optional<StockItem> findById(long id) {
-            return Optional.of(new StockItem(id, "lençóis", "unidade", 20));
+            return Optional.of(new StockItem(id, "lençóis", StockUnit.UNIT, 20));
         }
 
         @Override
@@ -732,7 +709,7 @@ class StockServiceTest {
 
         @Override
         public Optional<StockItem> findById(long id) {
-            return Optional.of(new StockItem(id, "velho", "unidade", 0));
+            return Optional.of(new StockItem(id, "velho", StockUnit.UNIT, 0));
         }
 
         @Override

@@ -13,6 +13,7 @@ import pt.isep.hotel4you.domain.Manager;
 import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockUnit;
 
 /** Tests the texts of the stock movement form. */
 class StockControllerTest {
@@ -27,16 +28,25 @@ class StockControllerTest {
     @Test
     @Tag("H4Y-90-AC-1")
     void onMovementMessage_showNewStock_whenEntryIsSaved() {
-        StockItem towels = new StockItem(1L, "toalhas", "unidade", 15);
+        StockItem towels = new StockItem(1L, "toalhas", StockUnit.UNIT, 15);
 
         assertEquals("Entrada registada: 5 unidade de toalhas. Stock atual: 15.",
                 StockController.movementMessage(movement(towels, MovementType.ENTRY, 5, null)));
     }
 
     @Test
+    @Tag("H4Y-196-AC-2")
+    void onMovementMessage_showPortugueseLabel_whenUnitIsKilogram() {
+        StockItem potatoes = new StockItem(1L, "batatas", StockUnit.KILOGRAM, 20);
+
+        assertEquals("Entrada registada: 10 quilograma de batatas. Stock atual: 20.",
+                StockController.movementMessage(movement(potatoes, MovementType.ENTRY, 10, null)));
+    }
+
+    @Test
     @Tag("H4Y-106-AC-1")
     void onMovementMessage_showReasonAndNewStock_whenExitIsSaved() {
-        StockItem sheets = new StockItem(1L, "lençóis", "unidade", 14);
+        StockItem sheets = new StockItem(1L, "lençóis", StockUnit.UNIT, 14);
 
         assertEquals("Saída registada (descarte): 6 unidade de lençóis. Stock atual: 14.",
                 StockController.movementMessage(
@@ -46,7 +56,7 @@ class StockControllerTest {
     @Test
     @Tag("H4Y-106-AC-4")
     void onMovementMessage_showNewStock_whenUseIsSaved() {
-        StockItem towels = new StockItem(2L, "toalhas", "unidade", 11);
+        StockItem towels = new StockItem(2L, "toalhas", StockUnit.UNIT, 11);
 
         assertEquals("Uso registado: 4 unidade de toalhas. Stock atual: 11.",
                 StockController.movementMessage(movement(towels, MovementType.USE, 4, null)));

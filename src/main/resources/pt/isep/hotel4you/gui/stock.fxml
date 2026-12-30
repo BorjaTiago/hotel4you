@@ -36,7 +36,7 @@
                     </VBox>
                     <VBox spacing="4">
                         <Label fx:id="unitLabel" text="Unidade"/>
-                        <TextField fx:id="unitField" promptText="unidade, kg, litro" maxWidth="Infinity"/>
+                        <ComboBox fx:id="unitBox" promptText="Escolha a unidade" maxWidth="Infinity"/>
                     </VBox>
                     <HBox spacing="10">
                         <Button text="Registar novo item" onAction="#onSaveItemClicked" styleClass="action-button, save-button" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>

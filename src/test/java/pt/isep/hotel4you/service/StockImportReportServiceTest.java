@@ -16,6 +16,7 @@ import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.User;
 
@@ -36,7 +37,7 @@ class StockImportReportServiceTest {
     private StockImport saveDelivery(String supplier, String... items) {
         LocalDateTime now = LocalDateTime.of(2026, 11, 27, 10, 0);
         List<StockMovement> entries = java.util.Arrays.stream(items)
-                .map(name -> new StockMovement(new StockItem(null, name, "unidade", 0),
+                .map(name -> new StockMovement(new StockItem(null, name, StockUnit.UNIT, 0),
                         MovementType.ENTRY, 5, null, now, manager))
                 .toList();
         return repository.saveImport(
