@@ -89,8 +89,13 @@ classDiagram
     class StockItem {
         id: Long
         name: String
-        unit: String
+        unit: StockUnit
         stockQuantity: int
+    }
+    class StockUnit {
+        <<enumeration>>
+        UNIT
+        KILOGRAM
     }
     class StockMovement {
         type: MovementType
@@ -211,6 +216,7 @@ classDiagram
 | MovementType | Enum: ENTRY, USE, EXIT. | - |
 | ExitReason | Enum: DISCARD, RETURN, LOSS. | - |
 | StockFileFormat | Enum: XML, JSON. The format of the supplier stock file (statement update 2026-11-06, Q-59). | - |
+| StockUnit | Enum: UNIT, KILOGRAM. Allowed stock item units (H4Y-196). | - |
 
 ## Business rules
 
@@ -235,4 +241,4 @@ per night (RF-07, RF-09, Q-11). A custom ROOM_SERVICE uses a price per request (
 The nine rows cover sea view, mountain view, drinks, laundry, food, cultural events,
 private pools, spa and conference rooms. This step does not attach extras to reservations.
 
-Created by: BorjaTiago. Updated by: pedrocostaisep. AI use: Claude Code agent, Claude Sonnet 5.5, 2026-10-16; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-192 complaint linked to a reservation by Claude Code (claude-opus-5-5), 2026-12-09. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: Claude Code agent, Claude Sonnet 5.5, 2026-10-16; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; tdd-guide, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-192 complaint linked to a reservation by Claude Code (claude-opus-5-5), 2026-12-09; H4Y-196 StockUnit in domain model by Copilot (gemini-4-neon), 2026-12-30. Reviewed by: pending.

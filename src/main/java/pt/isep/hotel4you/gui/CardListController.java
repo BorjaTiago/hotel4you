@@ -18,8 +18,8 @@ import pt.isep.hotel4you.service.AccessDeniedException;
 import pt.isep.hotel4you.service.HotelFacade;
 
 /**
- * Shows all cards, client and master, with the reservation, the owner, the room and the state
- * (H4Y-202). The manager filters by type. A double click on a card opens its places.
+ * Shows all cards, client and master, with the access code (H4Y-218), the reservation, the owner, the
+ * room and the state (H4Y-202). The manager filters by type. A double click on a card opens its places.
  */
 public class CardListController {
 
@@ -32,6 +32,7 @@ public class CardListController {
     @FXML private RadioButton masterToggle;
     @FXML private TableView<CardSummary> cardTable;
     @FXML private TableColumn<CardSummary, String> numberColumn;
+    @FXML private TableColumn<CardSummary, String> codeColumn;
     @FXML private TableColumn<CardSummary, String> typeColumn;
     @FXML private TableColumn<CardSummary, String> reservationColumn;
     @FXML private TableColumn<CardSummary, String> ownerColumn;
@@ -52,6 +53,7 @@ public class CardListController {
     @FXML
     private void initialize() {
         numberColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().number()));
+        codeColumn.setCellValueFactory(data -> new SimpleStringProperty(codeText(data.getValue())));
         typeColumn.setCellValueFactory(data -> new SimpleStringProperty(typeText(data.getValue().type())));
         reservationColumn.setCellValueFactory(data -> new SimpleStringProperty(reservationText(data.getValue())));
         ownerColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().owner()));
@@ -114,6 +116,11 @@ public class CardListController {
     /** Gives the type of a card for the table. */
     static String typeText(CardType type) {
         return type == CardType.MASTER ? "Mestre" : "Cliente";
+    }
+
+    /** Gives the access code of a card for the table, or "—" for a card that has only the hash (H4Y-218). */
+    static String codeText(CardSummary card) {
+        return card.accessCode() == null ? "—" : card.accessCode();
     }
 
     /** Gives the reservation of a card for the table, or an empty text. */

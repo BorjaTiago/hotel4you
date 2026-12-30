@@ -97,7 +97,8 @@ public class InMemoryCardRepository implements CardRepository {
     private CardSummary summary(MagneticCard card) {
         if (card.getReservationId() == null) {
             String owner = users.findById(card.getUserId()).map(User::getName).orElse("");
-            return new CardSummary(card.getNumber(), card.getType(), null, owner, null, card.getState());
+            return new CardSummary(card.getNumber(), card.getAccessCode(), card.getType(), null, owner, null,
+                    card.getState());
         }
         Optional<Reservation> reservation = reservations.findById(card.getReservationId());
         String owner = reservation.map(Reservation::getClientId).flatMap(clients::findById)
@@ -105,15 +106,15 @@ public class InMemoryCardRepository implements CardRepository {
         Integer roomNumber = reservation.flatMap(value -> rooms.findAll().stream()
                 .filter(room -> Objects.equals(room.getId(), value.getRoomId()))
                 .findFirst()).map(Room::getNumber).orElse(null);
-        return new CardSummary(card.getNumber(), card.getType(), card.getReservationId(), owner, roomNumber,
-                card.getState());
+        return new CardSummary(card.getNumber(), card.getAccessCode(), card.getType(), card.getReservationId(),
+                owner, roomNumber, card.getState());
     }
 
     @Override
     public MagneticCard save(MagneticCard card) {
         MagneticCard saved = new MagneticCard(nextId++, card.getNumber(), card.getType(),
                 card.getReservationId(), card.getUserId(), card.isActive(), card.getBlockedAt(),
-                card.getAccessCodeHash());
+                card.getAccessCodeHash(), card.getAccessCode());
         cards.put(saved.getNumber(), saved);
         return saved;
     }

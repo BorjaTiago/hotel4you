@@ -16,6 +16,7 @@ public class MagneticCard {
     private final boolean active;
     private final LocalDateTime blockedAt;
     private final String accessCodeHash;
+    private final String accessCode;
 
     /**
      * Creates a card.
@@ -52,6 +53,27 @@ public class MagneticCard {
      */
     public MagneticCard(Long id, String number, CardType type, Long reservationId, Long userId,
             boolean active, LocalDateTime blockedAt, String accessCodeHash) {
+        this(id, number, type, reservationId, userId, active, blockedAt, accessCodeHash, null);
+    }
+
+    /**
+     * Creates a card with the hash and the readable access code (H4Y-218, Q-67). The manager sees the
+     * readable code in the list of all cards. A card issued before H4Y-218 has only the hash.
+     *
+     * @param id the identifier, or null if the card is not saved yet
+     * @param number the card number, not blank and at most 20 characters
+     * @param type the card type
+     * @param reservationId the reservation of the guest, or null for a staff card
+     * @param userId the staff user or manager, or null for a guest card
+     * @param active true if the card works
+     * @param blockedAt when the card was blocked, or null if it was never blocked
+     * @param accessCodeHash the hash of the access code, or null if the card has no code
+     * @param accessCode the readable access code, or null if the card has only the hash or no code
+     * @throws IllegalArgumentException if the number or type is not valid, if the card has both
+     *         owners or none, or if a master card has no user
+     */
+    public MagneticCard(Long id, String number, CardType type, Long reservationId, Long userId,
+            boolean active, LocalDateTime blockedAt, String accessCodeHash, String accessCode) {
         if (number == null || number.isBlank() || number.length() > MAX_NUMBER_LENGTH) {
             throw new IllegalArgumentException("O número do cartão é inválido.");
         }
@@ -72,6 +94,7 @@ public class MagneticCard {
         this.active = active;
         this.blockedAt = blockedAt;
         this.accessCodeHash = accessCodeHash;
+        this.accessCode = accessCode;
     }
 
     /**
@@ -160,11 +183,20 @@ public class MagneticCard {
     }
 
     /**
-     * Returns the hash of the access code. The plain code is never stored.
+     * Returns the hash of the access code. A card issued before H4Y-218 has only the hash.
      *
      * @return the hash, or null if the card has no code
      */
     public String getAccessCodeHash() {
         return accessCodeHash;
+    }
+
+    /**
+     * Returns the readable access code (H4Y-218, Q-67).
+     *
+     * @return the readable code, or null if the card has only the hash or no code
+     */
+    public String getAccessCode() {
+        return accessCode;
     }
 }

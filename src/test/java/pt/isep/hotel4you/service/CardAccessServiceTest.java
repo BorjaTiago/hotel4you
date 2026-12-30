@@ -692,6 +692,71 @@ class CardAccessServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.login("12345678", null));
     }
 
+    // --- readable access code (H4Y-218, Q-67) ---
+
+    @Test
+    @Tag("H4Y-218-AC-2")
+    void onIssueCard_saveReadableCode_whenReservationIsCheckedIn() {
+        IssuedCard issued = service.issueCard(reservationById(1L), RECEPTIONIST);
+
+        assertEquals(issued.accessCode(), issued.card().getAccessCode());
+        assertEquals(issued.accessCode(), reload(issued.card()).getAccessCode());
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-1")
+    void onIssueMasterCard_saveReadableCode_whenManagerHasNone() {
+        IssuedCard issued = service.issueMasterCard(MANAGER, MANAGER);
+
+        assertEquals(issued.accessCode(), reload(issued.card()).getAccessCode());
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-2")
+    void onDeactivateCard_keepReadableCode_whenCardWasActive() {
+        IssuedCard issued = service.issueCard(reservationById(1L), RECEPTIONIST);
+
+        MagneticCard changed = service.deactivateCard(issued.card().getNumber(), RECEPTIONIST);
+
+        assertEquals(issued.accessCode(), changed.getAccessCode());
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-4")
+    void onLogin_returnCard_whenReadableCodeMatches() {
+        MagneticCard saved = cards.save(new MagneticCard(null, "12345", CardType.CLIENT, 1L, null, true, null,
+                null, "ABC234"));
+
+        MagneticCard card = service.login(saved.getNumber(), " abc234 ");
+
+        assertEquals("12345", card.getNumber());
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-4")
+    void onLogin_throwSameMessage_whenReadableCodeIsWrong() {
+        MagneticCard saved = cards.save(new MagneticCard(null, "12345", CardType.CLIENT, 1L, null, true, null,
+                authService.hashPassword("ABC234"), "ABC234"));
+
+        LoginFailedException error = assertThrows(LoginFailedException.class,
+                () -> service.login(saved.getNumber(), "XYZ789"));
+
+        assertEquals("Número do cartão ou código errado.", error.getMessage());
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-3")
+    void onLogin_returnCard_whenOldCardHasOnlyHash() {
+        MagneticCard saved = cards.save(new MagneticCard(null, "12345", CardType.CLIENT, 1L, null, true, null,
+                authService.hashPassword("ABC234")));
+
+        MagneticCard card = service.login(saved.getNumber(), "ABC234");
+
+        assertEquals("12345", card.getNumber());
+        assertNull(card.getAccessCode());
+        assertThrows(LoginFailedException.class, () -> service.login(saved.getNumber(), "XYZ789"));
+    }
+
     // --- places of the screen "O meu cartão" ---
 
     private static List<String> names(List<CardPlace> places) {

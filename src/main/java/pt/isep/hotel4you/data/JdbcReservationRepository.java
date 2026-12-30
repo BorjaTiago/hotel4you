@@ -97,7 +97,8 @@ public class JdbcReservationRepository implements ReservationRepository {
                 SELECT ?, ?, ?, ?, ?, ?
                 WHERE NOT EXISTS (
                     SELECT 1 FROM reservations WITH (UPDLOCK, HOLDLOCK)
-                    WHERE room_id = ? AND status <> 'cancelled' AND start_date < ? AND end_date > ?)
+                    WHERE room_id = ? AND status NOT IN ('cancelled', 'checked_out')
+                    AND start_date < ? AND end_date > ?)
                 """;
         try (PreparedStatement statement = Database.prepare(connection, sql,
                         reservation.getClientId(), reservation.getRoomId(),

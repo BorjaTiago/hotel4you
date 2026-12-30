@@ -1,4 +1,4 @@
--- v28: convert legacy item units to StockUnit values (UNIT or KILOGRAM) and enforce the
+-- v31: convert legacy item units to StockUnit values (UNIT or KILOGRAM) and enforce the
 -- allowed values with a CHECK constraint (H4Y-196, G5).
 -- Legacy "unidade", "frasco" and unknown units become UNIT; "kg" becomes KILOGRAM.
 -- Run after v7 (items). Do not change v7.
@@ -7,7 +7,7 @@
 USE hotel4you;
 
 IF OBJECT_ID('items', 'U') IS NULL
-    THROW 50280, 'v28: the items table does not exist. Run v7 first.', 1;
+    THROW 50310, 'v31: the items table does not exist. Run v7 first.', 1;
 GO
 
 UPDATE items

@@ -70,8 +70,8 @@ public class StockService {
      * format. The service reads and checks all items first: if one item is not valid, it
      * refuses the whole file and the stock does not change. Then it saves, in one transaction,
      * the import, an entry movement with the date and time of now for each item, and the new
-     * stock. An item that is not in the catalogue is created with the unit of the file. An
-     * item that is in the catalogue (same name, case is not important) keeps its unit.
+     * stock. An item that is not in the catalogue is created with the unit of the file. When an
+     * item is already in the catalogue with a different unit, the service refuses the whole file.
      *
      * @param file the path of the file, for example "entrega.xml"; the file is read as UTF-8
      * @param user the logged-in user who loads the file
@@ -81,9 +81,9 @@ public class StockService {
      * @throws IllegalArgumentException if no file is chosen, the extension is not ".xml" or
      *         ".json", the file cannot be read, the file is not
      *         valid or does not follow the format, the supplier is blank or longer than 100
-     *         characters, an item name is blank or longer than 100 characters, a unit is blank
-     *         or longer than 20 characters, or a quantity is 0 or less or above
-     *         {@value #MAX_MOVEMENT_QUANTITY}
+     *         characters, an item name is blank or longer than 100 characters, a unit is missing,
+     *         unsupported or conflicts with the catalogue item unit, or a quantity is 0 or less
+     *         or above {@value #MAX_MOVEMENT_QUANTITY}
      * @throws IllegalStateException if the database is not available; nothing is saved
      */
     public StockImport importStock(String file, User user) {
@@ -98,8 +98,8 @@ public class StockService {
      * @param file the path of the file, for example "entrega.xml"; the file is read as UTF-8
      * @param user the logged-in user who loads the file
      * @return the preview: an import with no id and one entry movement per item, in the order
-     *         of the file. An item that is in the catalogue shows the unit of the catalogue,
-     *         because the save keeps that unit (Q-38).
+     *         of the file. Every item must have a valid {@link StockUnit} that matches the
+     *         catalogue item when the item already exists; a unit conflict refuses the file.
      * @throws AccessDeniedException if the user is not a receptionist or a manager
      * @throws IllegalArgumentException for the same file errors as {@link #importStock}
      * @throws IllegalStateException if the database is not available

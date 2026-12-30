@@ -9,13 +9,13 @@ import pt.isep.hotel4you.domain.CardState;
 import pt.isep.hotel4you.domain.CardSummary;
 import pt.isep.hotel4you.domain.CardType;
 
-/** Tests the texts and the type filter of the screen with all cards (H4Y-202). */
+/** Tests the texts and the type filter of the screen with all cards (H4Y-202) and the access code (H4Y-218). */
 class CardListControllerTest {
 
     private static final CardSummary CLIENT_CARD =
-            new CardSummary("12345", CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE);
+            new CardSummary("12345", null, CardType.CLIENT, 7L, "Maria Sousa", 202, CardState.ACTIVE);
     private static final CardSummary MASTER_CARD =
-            new CardSummary("90001", CardType.MASTER, null, "Rui Costa", null, CardState.BLOCKED);
+            new CardSummary("90001", null, CardType.MASTER, null, "Rui Costa", null, CardState.BLOCKED);
 
     @Test
     @Tag("H4Y-202-AC-1")
@@ -72,5 +72,21 @@ class CardListControllerTest {
         assertEquals(List.of(CLIENT_CARD), CardListController.filter(all, CardType.CLIENT));
         assertEquals(List.of(MASTER_CARD), CardListController.filter(all, CardType.MASTER));
         assertEquals(all, CardListController.filter(all, null));
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-1")
+    void onCodeText_showAccessCode_whenCardHasReadableCode() {
+        CardSummary card = new CardSummary("12345", "ABC234", CardType.CLIENT, 7L, "Maria Sousa", 202,
+                CardState.ACTIVE);
+
+        assertEquals("ABC234", CardListController.codeText(card));
+    }
+
+    @Test
+    @Tag("H4Y-218-AC-3")
+    void onCodeText_showDash_whenOldCardHasOnlyHash() {
+        assertEquals("—", CardListController.codeText(CLIENT_CARD));
+        assertEquals("—", CardListController.codeText(MASTER_CARD));
     }
 }
