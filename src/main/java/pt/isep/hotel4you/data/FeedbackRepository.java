@@ -23,6 +23,18 @@ public interface FeedbackRepository {
     Feedback save(Client client, ClientReservation reservation, FeedbackType type, String description);
 
     /**
+     * Saves a feedback of the client who logged in with a card (H4Y-216). The reservation and the
+     * client come from the card. The card must be active at the time of the save.
+     *
+     * @param cardId the card of the client
+     * @param type the feedback type
+     * @param description the checked text
+     * @return true if the feedback was saved, or false if the card is not active or has no reservation
+     * @throws IllegalStateException if the database is not available
+     */
+    boolean saveByCard(long cardId, FeedbackType type, String description);
+
+    /**
      * Reads the saved feedback of one type, the newest first (H4Y-193).
      *
      * @param type the feedback type of the page

@@ -44,15 +44,48 @@ public class FeedbackService {
         if (!Permission.REGISTER_FEEDBACK.allows(actor)) {
             throw new AccessDeniedException("Não tem permissão para registar sugestões ou reclamações.");
         }
-        if (type == null) {
-            throw new IllegalArgumentException("Escolha o tipo: sugestão ou reclamação.");
-        }
+        requireType(type);
         if (reservation != null && type != FeedbackType.COMPLAINT) {
             throw new IllegalArgumentException("Só uma reclamação pode ficar ligada a uma reserva.");
         }
         if (reservation != null && client == null) {
             throw new IllegalArgumentException("Escolha o cliente da reserva.");
         }
+        return repository.save(client, reservation, type, checkedText(description));
+    }
+
+    /**
+     * Registers a suggestion or a complaint of the client who logged in with a card (H4Y-216, Q-65).
+     * It links to the reservation of the card. The card is the credential: a staff
+     * {@link Permission} does not apply here. Invalid data saves nothing.
+     *
+     * @param card the card of the logged-in client
+     * @param type the feedback type
+     * @param description the text of the client; outer spaces are removed
+     * @throws AccessDeniedException if no card is given or the card has no reservation
+     * @throws IllegalArgumentException if the type is missing, or the text is empty or longer than
+     *         {@link Feedback#MAX_DESCRIPTION_LENGTH}
+     * @throws CardInactiveException if the card is not active now, for example when the check-out
+     *         came after the login
+     * @throws IllegalStateException if the database is not available
+     */
+    public void saveByCard(MagneticCard card, FeedbackType type, String description) {
+        if (card == null || card.getReservationId() == null) {
+            throw new AccessDeniedException("Só o cartão de uma reserva regista sugestões e reclamações.");
+        }
+        requireType(type);
+        if (!repository.saveByCard(card.getId(), type, checkedText(description))) {
+            throw new CardInactiveException();
+        }
+    }
+
+    private static void requireType(FeedbackType type) {
+        if (type == null) {
+            throw new IllegalArgumentException("Escolha o tipo: sugestão ou reclamação.");
+        }
+    }
+
+    private static String checkedText(String description) {
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("Escreva o texto da sugestão ou reclamação.");
         }
@@ -61,7 +94,7 @@ public class FeedbackService {
             throw new IllegalArgumentException(
                     "O texto tem no máximo " + Feedback.MAX_DESCRIPTION_LENGTH + " caracteres.");
         }
-        return repository.save(client, reservation, type, text);
+        return text;
     }
 
     /**

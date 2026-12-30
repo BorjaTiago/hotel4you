@@ -6,6 +6,14 @@
 <VBox fx:id="screenRoot" userData="RESERVATION" styleClass="app-view, screen" spacing="12"
       xmlns:fx="http://javafx.com/fxml" fx:controller="pt.isep.hotel4you.gui.FeedbackListController">
     <Label text="Sugestões/Reclamações" styleClass="subtitle"/>
+    <Label fx:id="typeLabel" text="Tipo"/>
+    <ComboBox fx:id="typeBox" promptText="Escolha sugestão ou reclamação" maxWidth="Infinity"/>
+    <Label fx:id="descriptionLabel" text="Texto"/>
+    <TextArea fx:id="descriptionArea" promptText="Escreva a sua sugestão ou reclamação (máximo 500 caracteres)"
+              wrapText="true" prefRowCount="3" minHeight="70" maxWidth="Infinity"/>
+    <Button text="Registar" onAction="#onSaveCardFeedbackClicked"
+            styleClass="primary-button" maxWidth="Infinity"/>
+    <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
     <Label fx:id="listLabel" text="Sugestões e reclamações da sua reserva, as mais recentes primeiro." wrapText="true"/>
     <TableView fx:id="feedbackTable" styleClass="data-table" VBox.vgrow="ALWAYS" prefWidth="700">
         <columns>
@@ -14,5 +22,4 @@
             <TableColumn fx:id="descriptionColumn" text="Texto" prefWidth="440"/>
         </columns>
     </TableView>
-    <Label fx:id="messageLabel" styleClass="message" wrapText="true" maxWidth="Infinity"/>
 </VBox>

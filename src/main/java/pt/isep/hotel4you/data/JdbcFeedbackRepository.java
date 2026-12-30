@@ -24,6 +24,12 @@ public class JdbcFeedbackRepository implements FeedbackRepository {
             + "OUTPUT INSERTED.id, INSERTED.created_at "
             + "SELECT ?, ?, ?, ?, SYSDATETIME() "
             + "WHERE ? IS NULL OR EXISTS (SELECT 1 FROM reservations WHERE id = ? AND customer_id = ?)";
+    /** Inserts nothing when the card is not active, also when the check-out came after the login (H4Y-216). */
+    private static final String INSERT_BY_CARD =
+            "INSERT INTO feedback (customer_id, reservation_id, type, description, created_at) "
+            + "SELECT r.customer_id, r.id, ?, ?, SYSDATETIME() "
+            + "FROM access_cards a JOIN reservations r ON r.id = a.reservation_id "
+            + "WHERE a.id = ? AND a.active = 1";
     private static final String SELECT =
             "SELECT f.id, f.type, f.description, f.created_at, c.id AS customer_id, "
             + "c.name AS customer_name, c.document_type, c.document, c.birth_date, c.phone, "
@@ -85,6 +91,26 @@ public class JdbcFeedbackRepository implements FeedbackRepository {
                 throw new IllegalArgumentException(
                         "O cliente já não existe. Escolha outro cliente ou registe sem cliente.", error);
             }
+            throw new IllegalStateException(Database.NOT_AVAILABLE, error);
+        }
+    }
+
+    /**
+     * Inserts one row with the reservation and the client of an active card (H4Y-216).
+     *
+     * @param cardId the card of the client
+     * @param type the feedback type
+     * @param description the checked text
+     * @return true if one row was inserted, or false if the card is not active or has no reservation
+     * @throws IllegalStateException if the database is not available
+     */
+    @Override
+    public boolean saveByCard(long cardId, FeedbackType type, String description) {
+        try (Connection connection = database.connect();
+                PreparedStatement statement = Database.prepare(connection, INSERT_BY_CARD,
+                        type.databaseValue(), description, cardId)) {
+            return statement.executeUpdate() == 1;
+        } catch (SQLException error) {
             throw new IllegalStateException(Database.NOT_AVAILABLE, error);
         }
     }

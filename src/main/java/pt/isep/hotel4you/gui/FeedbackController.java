@@ -114,7 +114,14 @@ public class FeedbackController {
         }
     }
 
-    private static <T> StringConverter<T> converter(Function<T, String> text) {
+    /**
+     * Makes a converter that shows the values of a box as text.
+     *
+     * @param <T> the type of the values
+     * @param text gives the text of one value
+     * @return the converter; no value gives an empty text
+     */
+    static <T> StringConverter<T> converter(Function<T, String> text) {
         return new StringConverter<>() {
             @Override
             public String toString(T value) {

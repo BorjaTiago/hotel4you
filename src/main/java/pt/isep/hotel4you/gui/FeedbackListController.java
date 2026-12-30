@@ -3,9 +3,11 @@ package pt.isep.hotel4you.gui;
 import java.time.format.DateTimeFormatter;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
 import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
@@ -14,9 +16,10 @@ import pt.isep.hotel4you.service.HotelFacade;
 /**
  * Screen where the manager reads the suggestions or the complaints of the clients (H4Y-131). The
  * pages {@code suggestions.fxml} and {@code complaints.fxml} use it. Each page gives its type in the
- * {@code userData} of its root, and only the complaints page has the reservation column (H4Y-193).
- * The client page {@code reservation-feedback.fxml} gives {@code RESERVATION} and lists, read-only,
- * all the feedback of the reservation of the logged-in card, with the type column (H4Y-201).
+ * {@code userData} of its root (H4Y-193). Both pages show the reservation (H4Y-216).
+ * The client page {@code reservation-feedback.fxml} gives {@code RESERVATION} and lists all the
+ * feedback of the reservation of the logged-in card, with the type column (H4Y-201). Only this page
+ * has the form where the client records a suggestion or a complaint (H4Y-216).
  */
 public class FeedbackListController {
     /** The {@code userData} of the client page of the reservation of the card (H4Y-201). */
@@ -32,6 +35,10 @@ public class FeedbackListController {
     @FXML private TableColumn<Feedback, String> createdAtColumn;
     @FXML private TableColumn<Feedback, String> clientColumn;
     @FXML private TableColumn<Feedback, String> reservationColumn;
+    @FXML private Label typeLabel;
+    @FXML private ComboBox<FeedbackType> typeBox;
+    @FXML private Label descriptionLabel;
+    @FXML private TextArea descriptionArea;
     @FXML private Label messageLabel;
 
     /**
@@ -64,13 +71,54 @@ public class FeedbackListController {
             reservationColumn.setCellValueFactory(data -> new SimpleStringProperty(
                     FeedbackController.reservationText(data.getValue().getReservation())));
         }
+        if (typeBox != null) {
+            typeLabel.setLabelFor(typeBox);
+            descriptionLabel.setLabelFor(descriptionArea);
+            typeBox.getItems().setAll(FeedbackType.values());
+            typeBox.setConverter(FeedbackController.converter(FeedbackType::displayName));
+        }
+        load(type);
+    }
+
+    private void load(FeedbackType type) {
         try {
             feedbackTable.getItems().setAll(type == null
                     ? facade.listCardFeedback(HotelApp.currentCard)
                     : facade.listFeedback(type, HotelApp.currentUser));
         } catch (RuntimeException error) {
-            messageLabel.setText(error.getMessage());
+            showMessage(error.getMessage(), false);
         }
+    }
+
+    @FXML
+    private void onSaveCardFeedbackClicked() {
+        FeedbackType type = typeBox.getValue();
+        try {
+            facade.saveCardFeedback(HotelApp.currentCard, type, descriptionArea.getText());
+        } catch (RuntimeException error) {
+            showMessage(error.getMessage(), false);
+            return;
+        }
+        typeBox.setValue(null);
+        descriptionArea.clear();
+        load(null);
+        // Last, so a failed reload cannot hide that the feedback is saved and make the client save it twice.
+        showMessage(savedText(type), true);
+    }
+
+    private void showMessage(String text, boolean success) {
+        messageLabel.setText(text);
+        MessageStyle.markSuccess(messageLabel.getStyleClass(), success);
+    }
+
+    /**
+     * Builds the message after the client saves a feedback (H4Y-216).
+     *
+     * @param type the saved type
+     * @return for example "Sugestão registada. O gestor vai recebê-la."
+     */
+    static String savedText(FeedbackType type) {
+        return type.displayName() + " registada. O gestor vai recebê-la.";
     }
 
     /**
