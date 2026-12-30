@@ -90,7 +90,7 @@ public class InMemoryItemRepository implements ItemRepository {
             throw new NotEnoughStockException();
         }
         items.put(item.getId(), new StockItem(item.getId(), item.getName(), item.getUnit(),
-                newStock));
+                newStock, item.getUnitPrice(), item.getTaxPercent(), item.getTaxLocation()));
         movements.add(movement);
         return true;
     }
@@ -131,15 +131,26 @@ public class InMemoryItemRepository implements ItemRepository {
             if (hasLink) {
                 newLinks.putIfAbsent(key, item.getId());
             }
+            java.math.BigDecimal unitPrice = movement.getUnitPrice();
+            java.math.BigDecimal taxPercent = movement.getTaxPercent();
+            String taxLocation = isPresent(movement.getTaxLocation())
+                    ? movement.getTaxLocation() : null;
+            java.math.BigDecimal latestPrice = unitPrice != null ? unitPrice : item.getUnitPrice();
+            java.math.BigDecimal latestTax = unitPrice != null ? taxPercent : item.getTaxPercent();
+            String latestLocation = unitPrice != null ? taxLocation : item.getTaxLocation();
             StockItem changed = new StockItem(item.getId(), item.getName(), item.getUnit(),
-                    item.getStockQuantity() + movement.getQuantity());
+                    item.getStockQuantity() + movement.getQuantity(), latestPrice, latestTax,
+                    latestLocation);
             newItems.put(changed.getId(), changed);
             saved.add(new StockMovement(changed, MovementType.ENTRY, movement.getQuantity(), null,
-                    movement.getDateTime(), movement.getUser(), supplierItemCode));
+                    movement.getDateTime(), movement.getUser(), supplierItemCode, unitPrice,
+                    taxPercent, taxLocation));
         }
+        String orderNumber = isPresent(stockImport.getOrderNumber())
+                ? stockImport.getOrderNumber() : null;
         StockImport result = new StockImport(nextImportId++, stockImport.getSupplierName(),
                 supplierPartyId, stockImport.getImportedAt(), stockImport.getFileFormat(),
-                stockImport.getUser(), saved);
+                stockImport.getUser(), saved, orderNumber, stockImport.getOrderDate());
         items.clear();
         items.putAll(newItems);
         links.clear();

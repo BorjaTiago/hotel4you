@@ -45,8 +45,11 @@ class XmlStockFileReaderTest {
         assertEquals("Toalha de banho 400g cinza", line.itemName());
         assertEquals("Unit", line.unit());
         assertEquals(500, line.quantity());
-        assertEquals(0, new BigDecimal("2.51").compareTo(line.unitPrice()));
+        assertEquals(0, new BigDecimal("0.2510").compareTo(line.unitPrice()));
+        assertEquals(4, line.unitPrice().scale());
         assertEquals(0, new BigDecimal("23").compareTo(line.taxPercent()));
+        assertEquals("PT", line.taxLocation());
+        assertEquals("OC56974", line.orderNumber());
     }
 
     @Test

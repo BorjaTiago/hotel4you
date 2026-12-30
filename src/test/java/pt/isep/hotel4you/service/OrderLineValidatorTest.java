@@ -45,11 +45,13 @@ class OrderLineValidatorTest {
 
     @Test
     @Tag("H4Y-195-AC-11")
-    void onValidate_returnUnitCount_whenBoxHasInformationalCount() {
+    @Tag("H4Y-197-AC-1")
+    void onValidate_returnUnitCountAndUnitPrice_whenBoxHasInformationalCount() {
         StockFileLine line = validate("1", "C", "N", "Box", "50", "500", "2.51", "EUR", "23");
 
         assertEquals("Unit", line.unit());
         assertEquals(500, line.quantity());
+        assertEquals(new BigDecimal("0.2510"), line.unitPrice());
     }
 
     @ParameterizedTest

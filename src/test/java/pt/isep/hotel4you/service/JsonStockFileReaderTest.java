@@ -44,7 +44,11 @@ class JsonStockFileReaderTest {
         assertEquals("63279196", first.supplierItemCode());
         assertEquals("Croissant Brioche délifrance", first.itemName());
         assertEquals(10000, first.quantity());
-        assertEquals(0, new BigDecimal("0.25").compareTo(first.unitPrice()));
+        assertEquals(0, new BigDecimal("0.2500").compareTo(first.unitPrice()));
+        assertEquals(4, first.unitPrice().scale());
+        assertEquals("FR", first.taxLocation());
+        assertEquals("X012X", first.orderNumber());
+        assertEquals(java.time.LocalDate.of(2026, 11, 6), first.orderDate());
         assertEquals("659985100", lines.get(2).supplierItemCode());
         assertEquals("Pão Campagne Francês", lines.get(2).itemName());
         assertEquals(0, new BigDecimal("20").compareTo(lines.get(2).taxPercent()));

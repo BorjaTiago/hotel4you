@@ -99,4 +99,15 @@ class StockImportControllerTest {
     void onPreviewToConfirm_giveNull_whenNoFileIsRead() {
         assertNull(StockImportController.previewToConfirm(null, null, "/tmp/a.xml"));
     }
+
+    @Test
+    @Tag("H4Y-197-AC-1")
+    @Tag("H4Y-197-AC-2")
+    void onPriceAndTaxText_formatUnitPriceAndVatWithLocation_whenPresent() {
+        assertEquals("0,2510 €", StockImportController.priceText(new java.math.BigDecimal("0.2510")));
+        assertEquals("-", StockImportController.priceText(null));
+        assertEquals("20% (FR)", StockImportController.taxText(new java.math.BigDecimal("20"), "FR"));
+        assertEquals("23%", StockImportController.taxText(new java.math.BigDecimal("23.00"), null));
+        assertEquals("-", StockImportController.taxText(null, null));
+    }
 }
