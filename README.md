@@ -94,11 +94,13 @@ docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MySt
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v20-create-reservation-extras.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v21-alter-reservation-services-included.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v22-create-stock-imports.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v23-alter-feedback-reservation.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v24-alter-extra-prices-room-service.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v25-create-supplier-item-links.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v26-alter-reservation-extra-charges.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v27-alter-stock-imports-supplier-party.sql
 docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v28-alter-access-cards-readable-code.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i /database/v30-alter-feedback-suggestion-reservation.sql
 ```
 
 Without Docker (`sqlcmd` comes with SQL Server, or open the files in SQL Server Management Studio and run them):
@@ -126,11 +128,13 @@ sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v19-crea
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v20-create-reservation-extras.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v21-alter-reservation-services-included.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v22-create-stock-imports.sql
+sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v23-alter-feedback-reservation.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v24-alter-extra-prices-room-service.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v25-create-supplier-item-links.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v26-alter-reservation-extra-charges.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v27-alter-stock-imports-supplier-party.sql
 sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v28-alter-access-cards-readable-code.sql
+sqlcmd -S localhost -U sa -P "MyStrong-Password1!" -C -b -I -i database/v30-alter-feedback-suggestion-reservation.sql
 ```
 
 `v10-alter-customers.sql` from H4Y-52 adds the full client data (document type, birth date, phone, nationality, email, NIF; Q-54). Run it once, after v8. It stops with an error if the `customers` table has rows or if it already ran.
@@ -159,6 +163,10 @@ Apply [v26](database/v26-alter-reservation-extra-charges.sql) after v20 and v21 
 `v27-alter-stock-imports-supplier-party.sql` from H4Y-203 adds `supplier_party_id` to `stock_imports`, so the import history can filter by supplier (RF-28). Run it after v22. You can run it again: it skips what already exists. Without it, the supplier file import and the import history fail.
 
 `v28-alter-access-cards-readable-code.sql` from H4Y-218 adds `access_code` to `access_cards`, so the manager sees the number and the access code of each card in **Cartões** (team decision Q-67). Run it after v17. You can run it again: it skips what already exists. Old cards keep only the hash: the list shows "—" and their login still works. Without it, the card issue, the card login and the list of cards fail.
+
+`v23-alter-feedback-reservation.sql` from H4Y-192 adds `reservation_id` to `feedback` (RF-27). Run it after v9 and v19. Without it, the save and the lists of suggestions and complaints fail.
+
+`v30-alter-feedback-suggestion-reservation.sql` from H4Y-216 lets a suggestion link to a reservation, not only a complaint (RF-27, Q-65). Run it after v23. You can run it again. Without it, the client with the card cannot save a suggestion.
 
 `v5-create-room-types.sql` from H4Y-26 creates `individual`, `duplo` and `familiar`. Run it before `v6-create-rooms.sql`. The manager then uses "Quartos" to register rooms. The separate "Preços" screen sets base prices. No room registration requires a base price to be set.
 

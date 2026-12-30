@@ -296,6 +296,22 @@ public class HotelFacade {
     }
 
     /**
+     * Registers a suggestion or a complaint of the client who logged in with a card, linked to the
+     * reservation of the card (H4Y-216).
+     *
+     * @param card the card of the logged-in client
+     * @param type the feedback type
+     * @param description the text of the client
+     * @throws AccessDeniedException if no card is given or the card has no reservation
+     * @throws IllegalArgumentException if the type is missing, or the text is empty or too long
+     * @throws CardInactiveException if the card is not active now
+     * @throws IllegalStateException if the database is not available
+     */
+    public void saveCardFeedback(MagneticCard card, FeedbackType type, String description) {
+        feedbackService.saveByCard(card, type, description);
+    }
+
+    /**
      * Lists the suggestions or the complaints for the manager, the newest first (H4Y-193).
      *
      * @param type the feedback type of the page

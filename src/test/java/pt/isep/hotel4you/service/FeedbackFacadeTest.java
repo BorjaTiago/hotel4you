@@ -23,7 +23,7 @@ import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.User;
 
-/** Tests the suggestion and complaint record and list at the facade boundary (H4Y-111, H4Y-131, H4Y-192, H4Y-193, H4Y-201). */
+/** Tests the suggestion and complaint record and list at the facade boundary (H4Y-111, H4Y-131, H4Y-192, H4Y-193, H4Y-201, H4Y-216). */
 class FeedbackFacadeTest {
     private final User manager = new Manager(1L, "Rui Costa", "rui", "hash");
     private final User receptionist = new Receptionist(2L, "Ana Silva", "ana", "hash");
@@ -129,5 +129,20 @@ class FeedbackFacadeTest {
         MagneticCard card = new MagneticCard(5L, "12345", CardType.CLIENT, 21L, null, true, null);
 
         assertEquals(repository.saved(), facade.listCardFeedback(card));
+    }
+
+    @Test
+    @Tag("H4Y-216-AC-2")
+    @Tag("H4Y-216-AC-5")
+    void onSaveCardFeedback_showSuggestionToClientAndManager_whenClientCardIsLoggedIn() {
+        ClientReservation reservation = new ClientReservation(21L, 202, LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 12, 4), ReservationStatus.CHECKED_IN);
+        repository.activateCard(5L, null, reservation);
+        MagneticCard card = new MagneticCard(5L, "12345", CardType.CLIENT, 21L, null, true, null);
+
+        facade.saveCardFeedback(card, FeedbackType.SUGGESTION, "Mais toalhas.");
+
+        assertEquals(1, facade.listCardFeedback(card).size());
+        assertEquals(facade.listCardFeedback(card), facade.listFeedback(FeedbackType.SUGGESTION, manager));
     }
 }

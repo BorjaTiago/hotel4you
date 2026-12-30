@@ -168,13 +168,17 @@ Source: `enunciado.md`, section 2. Flows only use steps the statement supports, 
   - Edit, remove and list: UC-22, UC-23, UC-24.
 
 ## UC-14 Record suggestion or complaint
-- Actors: receptionist (primary), client (secondary).
-- RF links: RF-27.
+- Actors: receptionist (primary), client (secondary; primary in 1a).
+- RF links: RF-27, RF-01.
 - Phase: planned by the prioritizer; phase set in the backlog order (Q-25).
 - Main flow:
   1. The client gives a suggestion or complaint to reception.
   2. The receptionist records it in the app (Q-18, team decision).
   3. The system saves it. The manager reads it with UC-41.
+- Alternative flows:
+  - 1a. The client logs in with the card and records it (Q-65, H4Y-216). The system links it to the reservation of the card.
+  - 1b. The text is empty. The system refuses it and saves nothing.
+  - 1c. The card is not active, for example after the check-out. The system refuses it and saves nothing.
 
 ## UC-15 Enter supplier delivery in stock
 - Actors: supplier (delivers, does not log in), receptionist or other hotel staff, manager.
@@ -477,7 +481,7 @@ Source: `enunciado.md`, section 2. Flows only use steps the statement supports, 
 - Phase: planned by the prioritizer; phase set in the backlog order (Q-25).
 - Main flow:
   1. The manager opens the suggestions and complaints.
-  2. The system shows each suggestion and complaint that reception recorded (UC-14).
+  2. The system shows each suggestion and complaint that reception or the client recorded (UC-14).
 - Alternative flows:
   - 2a. There are no records. The system shows an empty list.
 
@@ -621,4 +625,4 @@ Source: `enunciado.md`, section 2. Flows only use steps the statement supports, 
 - Alternative flows:
   - 1a. The file is not valid XML or valid JSON, or the format is not known. The system refuses it and changes no data (Q-10, Q-59).
 
-Created by: BorjaTiago. Updated by: pedrocostaisep. AI use: requirements-analyst, Claude Code (claude-sonnet-5-5), 2026-10-15; update of answers Q-01 to Q-23 by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-15; update of answers Q-03 to Q-26 by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; edit of UC-03, UC-18 by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; notes of UC-02, UC-07, UC-08, UC-09, UC-16, UC-18 for Q-29 to Q-34 by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; notes of UC-03, UC-04, UC-13, UC-15 and new UC-19 for Q-37 to Q-40 by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; edit of UC-16 actor by OpenAI Codex, GPT-6, 2026-10-16; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-7 review (renamed UC-08, UC-09, UC-13, UC-14, UC-16 to UC-19, include and extend steps, new UC-20 to UC-50) by use-case-diagram-editor, Claude Code (claude-opus-5-5), 2026-10-23; H4Y-7 retrospective fixes (UC-51, UC-52, UC-53, UC-50 XML-only entry) by use-case-diagram-editor, Claude Code (claude-opus-5-5), 2026-10-30; UC-50 manual entry back, UC-15 includes UC-50 and UC-53 after PR-36 review by use-case-diagram-editor, Claude Code (claude-opus-5-5), 2026-10-30; UC-15 XML preview with confirm and cancel by use-case-diagram-editor, Claude Code (claude-opus-5-5), 2026-10-30; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; docs, Claude Code (claude-haiku-5-5), 2026-11-17; H4Y-133 card login (Q-13) by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: jmbcruz. AI use: requirements-analyst, Claude Code (claude-sonnet-5-5), 2026-10-15; update of answers Q-01 to Q-23 by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-15; update of answers Q-03 to Q-26 by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; edit of UC-03, UC-18 by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; notes of UC-02, UC-07, UC-08, UC-09, UC-16, UC-18 for Q-29 to Q-34 by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; notes of UC-03, UC-04, UC-13, UC-15 and new UC-19 for Q-37 to Q-40 by requirements-analyst, Claude Code (claude-haiku-5-5), 2026-10-16; edit of UC-16 actor by OpenAI Codex, GPT-6, 2026-10-16; PR-20 import decision review by sequence-diagram-editor, OpenAI Codex (GPT-6), 2026-10-22; H4Y-7 review (renamed UC-08, UC-09, UC-13, UC-14, UC-16 to UC-19, include and extend steps, new UC-20 to UC-50) by use-case-diagram-editor, Claude Code (claude-opus-5-5), 2026-10-23; H4Y-7 retrospective fixes (UC-51, UC-52, UC-53, UC-50 XML-only entry) by use-case-diagram-editor, Claude Code (claude-opus-5-5), 2026-10-30; UC-50 manual entry back, UC-15 includes UC-50 and UC-53 after PR-36 review by use-case-diagram-editor, Claude Code (claude-opus-5-5), 2026-10-30; UC-15 XML preview with confirm and cancel by use-case-diagram-editor, Claude Code (claude-opus-5-5), 2026-10-30; H4Y-84 JSON stock import docs by Claude Code (claude-opus-5-5), 2026-11-12; docs, Claude Code (claude-haiku-5-5), 2026-11-17; H4Y-133 card login (Q-13) by doc-updater, GitHub Copilot (claude-opus-5.5), 2026-11-24; H4Y-216 client records feedback of the reservation by Claude Code (claude-opus-5-6), 2026-12-30. Reviewed by: pending.
