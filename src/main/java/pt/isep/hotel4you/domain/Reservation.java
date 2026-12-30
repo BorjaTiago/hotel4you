@@ -148,15 +148,15 @@ public class Reservation {
     }
 
     /**
-     * Tests half-open periods. Cancelled bookings never occupy a night.
+     * Tests half-open periods. Cancelled and checked-out bookings never occupy a night (Q-68).
      * @param start the requested arrival
      * @param end the requested departure
-     * @return true if this non-cancelled booking occupies a requested night
+     * @return true if this open booking (reserved or checked in) occupies a requested night
      * @throws IllegalArgumentException if the requested period is invalid
      */
     public boolean overlaps(LocalDate start, LocalDate end) {
         validatePeriod(start, end);
-        return status != ReservationStatus.CANCELLED
+        return status != ReservationStatus.CANCELLED && status != ReservationStatus.CHECKED_OUT
                 && start.isBefore(endDate) && end.isAfter(startDate);
     }
 
