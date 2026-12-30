@@ -5,7 +5,7 @@ public class StockItem {
 
     private final Long id;
     private final String name;
-    private final String unit;
+    private final StockUnit unit;
     private final int stockQuantity;
 
     /**
@@ -13,10 +13,10 @@ public class StockItem {
      *
      * @param id the identifier, or null if the item is not saved yet
      * @param name the item name
-     * @param unit the unit of measure, for example "caixa"
+     * @param unit the unit of measure, {@link StockUnit#UNIT} or {@link StockUnit#KILOGRAM}
      * @param stockQuantity the quantity in stock
      */
-    public StockItem(Long id, String name, String unit, int stockQuantity) {
+    public StockItem(Long id, String name, StockUnit unit, int stockQuantity) {
         this.id = id;
         this.name = name;
         this.unit = unit;
@@ -46,7 +46,7 @@ public class StockItem {
      *
      * @return the unit of measure
      */
-    public String getUnit() {
+    public StockUnit getUnit() {
         return unit;
     }
 
