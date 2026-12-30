@@ -118,13 +118,15 @@ The extension of the file name gives the format: `.xml` or `.json`, case is not 
 | `ProductDescription` (item name) | 1 to 100 characters, trimmed |
 | `UOM` (unit) | `Unit` or `Box` (case is not important); other units are refused. `Box` becomes `Unit` using `InformationalQuantity` (`UOM="Unit"`). Used only when the item is new; a known item keeps its catalogue unit |
 | `Quantity` (or `Box` count in `Unit`) | Whole number from 1 to 32767 |
-| `PricePerUnit` | Valid decimal number; `CurrencyType` must be `EUR` |
+| `PricePerUnit` | Valid decimal number; `CurrencyType` must be `EUR`. For `Box` lines, the unit price is `(PricePerUnit * box quantity) / unit count` rounded to 4 decimal places (`HALF_UP`); for `Unit` lines, it is saved to 4 decimal places (H4Y-197) |
 | `TaxPercent` | Valid decimal number under `MonetaryAdjustment` with `AdjustmentType="Tax"` |
+| `TaxLocation` | Optional text under `TaxAdjustment` (up to 20 characters, trimmed; e.g. `PT`, `FR`, H4Y-197) |
+| `OrderNumber` / `OrderDate` | Optional fields under `Header`: `OrderNumber` (up to 50 characters, trimmed) and `OrderDate` (`YYYY-MM-DD` text or `<Year>/<Month>/<Day>`, H4Y-197) |
 
 - Item lookup checks `supplier_item_links` first by `(supplier_party_id, supplier_item_code)` (`database/v25-create-supplier-item-links.sql`). If no link exists, it looks up `items` by name (case is not important).
 - An item that is not in the catalogue is created with the unit of the file and stock 0, then the quantity is added (Q-10, PR #20 decision).
 - One bad line refuses the whole file. The stock does not change.
-- A valid file saves, in one transaction, one `stock_imports` row, any new items, one `in` movement per item with the same date and time, the new stock (`database/v22-create-stock-imports.sql`) and any new `supplier_item_links` rows (`database/v25-create-supplier-item-links.sql`). A failed save changes nothing.
-- The import report is the import with its movements: supplier, time, format, user, items and quantities.
+- A valid file saves, in one transaction, one `stock_imports` row (with optional `order_number` and `order_date`), any new items, one `in` movement per item with the same date and time and its own `unit_price`, `tax_percent` and `tax_location`, the updated item stock and latest `unit_price`, `tax_percent` and `tax_location` (`database/v22-create-stock-imports.sql`, `database/v32-alter-stock-price-vat-order.sql`) and any new `supplier_item_links` rows (`database/v25-create-supplier-item-links.sql`). When the same item appears more than once in a file, each movement keeps its own price and VAT and the item keeps the last line's values. A failed save changes nothing.
+- The import report is the import with its movements: supplier, order number and date, time, format, user, items, quantities, unit price and VAT.
 
-Created by: antonioprmartinho. Updated by: BorjaTiago. AI use: H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; docs, Copilot (gemini-4-neon), 2026-12-14; docs, Copilot (gemini-4-neon), 2026-12-17. Reviewed by: pending.
+Created by: antonioprmartinho. Updated by: BorjaTiago. AI use: H4Y-125 and H4Y-126 XML and JSON supplier import by Claude Code (claude-opus-5-5), 2026-11-27; docs, Copilot (gemini-4-neon), 2026-12-14; docs, Copilot (gemini-4-neon), 2026-12-17; H4Y-197 price, VAT and order header docs by Copilot (gemini-4-neon), 2026-12-30. Reviewed by: pending.
