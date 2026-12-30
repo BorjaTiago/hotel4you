@@ -1,6 +1,7 @@
 package pt.isep.hotel4you.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,7 +31,7 @@ import pt.isep.hotel4you.domain.Feedback;
 import pt.isep.hotel4you.domain.FeedbackType;
 import pt.isep.hotel4you.domain.ReservationStatus;
 
-/** Checks the feedback SQL with JDBC doubles (H4Y-111, H4Y-131, H4Y-192, H4Y-193). */
+/** Checks the feedback SQL with JDBC doubles (H4Y-111, H4Y-131, H4Y-192, H4Y-193, H4Y-216). */
 class JdbcFeedbackRepositoryTest {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 27, 10, 5);
     private static final Client CLIENT = new Client(7L, "Maria Sousa", DocumentType.CC, "12345678",
@@ -258,6 +259,34 @@ class JdbcFeedbackRepositoryTest {
         assertEquals(Database.NOT_AVAILABLE, error.getMessage());
     }
 
+    @Test
+    @Tag("H4Y-216-AC-1")
+    void onSaveByCard_bindTypeTextAndCard_whenCardIsActive() {
+        assertTrue(repository.saveByCard(5L, FeedbackType.COMPLAINT, "Frio."));
+
+        assertEquals(List.of("complaint", "Frio.", 5L), database.bound);
+        assertEquals(List.of("statement", "connection"), database.closed);
+    }
+
+    @Test
+    @Tag("H4Y-216-AC-6")
+    void onSaveByCard_returnFalse_whenNoRowIsInserted() {
+        database.inserted = false;
+
+        assertFalse(repository.saveByCard(5L, FeedbackType.COMPLAINT, "Frio."));
+    }
+
+    @Test
+    @Tag("H4Y-216-AC-1")
+    void onSaveByCard_throwNotAvailable_whenDatabaseFails() {
+        database.failure = new SQLException("down");
+
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> repository.saveByCard(5L, FeedbackType.COMPLAINT, "Frio."));
+
+        assertEquals(Database.NOT_AVAILABLE, error.getMessage());
+    }
+
     private static class RecordingDatabase extends Database {
         private final List<String> closed = new ArrayList<>();
         private final List<Object> bound = new ArrayList<>();
@@ -297,6 +326,12 @@ class JdbcFeedbackRepositoryTest {
                         case "setNull" -> {
                             bound.add("null:" + args[1]);
                             yield null;
+                        }
+                        case "executeUpdate" -> {
+                            if (failure != null) {
+                                throw failure;
+                            }
+                            yield inserted ? 1 : 0;
                         }
                         case "executeQuery" -> {
                             if (failure != null) {

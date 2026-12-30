@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.isep.hotel4you.data.InMemoryFeedbackRepository;
@@ -28,7 +29,7 @@ import pt.isep.hotel4you.domain.ReservationStatus;
 import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.User;
 
-/** Tests the rules to register and list the suggestions and complaints (H4Y-111, H4Y-131, H4Y-192, H4Y-193, H4Y-201, RF-27). */
+/** Tests the rules to register and list the suggestions and complaints (H4Y-111, H4Y-131, H4Y-192, H4Y-193, H4Y-201, H4Y-216, RF-27). */
 class FeedbackServiceTest {
     private static final User MANAGER = new Manager(1L, "Rui Costa", "rui", "hash");
     private static final User RECEPTIONIST = new Receptionist(2L, "Ana Silva", "ana", "hash");
@@ -288,5 +289,93 @@ class FeedbackServiceTest {
 
         assertEquals("Só o cartão de uma reserva mostra as sugestões e reclamações.", error.getMessage());
         assertThrows(AccessDeniedException.class, () -> service.listByCard(null));
+    }
+
+    // --- the client with the card records feedback of the reservation (H4Y-216) ---
+
+    @ParameterizedTest
+    @EnumSource(FeedbackType.class)
+    @Tag("H4Y-216-AC-1")
+    @Tag("H4Y-216-AC-2")
+    @Tag("H4Y-216-AC-5")
+    void onSaveByCard_linkFeedbackToCardReservation_whenCardIsActive(FeedbackType type) {
+        repository.activateCard(5L, CLIENT, RESERVATION);
+
+        service.saveByCard(CLIENT_CARD, type, "  Mais toalhas.  ");
+
+        List<Feedback> clientList = service.listByCard(CLIENT_CARD);
+        assertEquals(1, clientList.size());
+        assertEquals("Mais toalhas.", clientList.get(0).getDescription());
+        List<Feedback> managerList = service.list(type, MANAGER);
+        assertEquals(clientList, managerList);
+        assertSame(RESERVATION, managerList.get(0).getReservation());
+        assertSame(CLIENT, managerList.get(0).getClient());
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   ", "\n\t"})
+    @Tag("H4Y-216-AC-3")
+    void onSaveByCard_throwAndSaveNothing_whenTextIsEmpty(String text) {
+        repository.activateCard(5L, CLIENT, RESERVATION);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.saveByCard(CLIENT_CARD, FeedbackType.COMPLAINT, text));
+
+        assertEquals("Escreva o texto da sugestão ou reclamação.", error.getMessage());
+        assertTrue(repository.saved().isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-216-AC-3")
+    void onSaveByCard_throwAndSaveNothing_whenTextIsTooLongOrTypeIsMissing() {
+        repository.activateCard(5L, CLIENT, RESERVATION);
+        String text = "a".repeat(Feedback.MAX_DESCRIPTION_LENGTH + 1);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.saveByCard(CLIENT_CARD, FeedbackType.COMPLAINT, text));
+        assertThrows(IllegalArgumentException.class, () -> service.saveByCard(CLIENT_CARD, null, "Frio."));
+        assertTrue(repository.saved().isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-216-AC-4")
+    void onSaveByCard_hideFeedbackFromOtherReservation_whenTwoCardsRecord() {
+        ClientReservation other = new ClientReservation(22L, 301, LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 12, 4), ReservationStatus.CHECKED_IN);
+        repository.activateCard(5L, CLIENT, RESERVATION);
+        repository.activateCard(8L, CLIENT, other);
+        MagneticCard otherCard = new MagneticCard(8L, "54321", CardType.CLIENT, 22L, null, true, null);
+        Feedback byReception = service.save(CLIENT, RESERVATION, FeedbackType.COMPLAINT, "Frio.", RECEPTIONIST);
+
+        service.saveByCard(CLIENT_CARD, FeedbackType.SUGGESTION, "Mais toalhas.");
+        service.saveByCard(otherCard, FeedbackType.COMPLAINT, "Barulho.");
+
+        List<Feedback> list = service.listByCard(CLIENT_CARD);
+        assertEquals(List.of("Mais toalhas.", "Frio."), list.stream().map(Feedback::getDescription).toList());
+        assertSame(byReception, list.get(1));
+    }
+
+    @Test
+    @Tag("H4Y-216-AC-6")
+    void onSaveByCard_throwAndSaveNothing_whenCardWasDeactivatedAfterLogin() {
+        repository.activateCard(5L, CLIENT, RESERVATION);
+        repository.deactivateCard(5L);
+
+        assertThrows(CardInactiveException.class,
+                () -> service.saveByCard(CLIENT_CARD, FeedbackType.COMPLAINT, "Frio."));
+        assertTrue(repository.saved().isEmpty());
+    }
+
+    @Test
+    @Tag("H4Y-216-AC-6")
+    void onSaveByCard_throwAccessDenied_whenCardHasNoReservation() {
+        MagneticCard master = new MagneticCard(6L, "90001", CardType.MASTER, null, 1L, true, null);
+
+        assertThrows(AccessDeniedException.class,
+                () -> service.saveByCard(master, FeedbackType.COMPLAINT, "Frio."));
+        assertThrows(AccessDeniedException.class,
+                () -> service.saveByCard(null, FeedbackType.COMPLAINT, "Frio."));
+        assertTrue(repository.saved().isEmpty());
     }
 }

@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** Tests that the manager has one page for complaints and one for suggestions (H4Y-193). */
+/** Tests that the manager has one page for complaints and one for suggestions (H4Y-193), both with the reservation (H4Y-216). */
 class FeedbackPagesScreenTest {
 
     private static String resource(String name) throws IOException, URISyntaxException {
@@ -36,13 +36,14 @@ class FeedbackPagesScreenTest {
 
     @Test
     @Tag("H4Y-193-AC-3")
-    void onOpenSuggestionsPage_showSuggestionsWithoutReservation_whenManagerClicks() throws Exception {
+    @Tag("H4Y-216-AC-5")
+    void onOpenSuggestionsPage_showSuggestionsWithReservationColumn_whenManagerClicks() throws Exception {
         String page = resource("suggestions.fxml");
 
         assertTrue(page.contains("userData=\"SUGGESTION\""));
         assertTrue(page.contains("fx:controller=\"pt.isep.hotel4you.gui.FeedbackListController\""));
         assertTrue(page.contains("text=\"Sugestões\""));
-        assertFalse(page.contains("reservationColumn"));
+        assertTrue(page.contains("fx:id=\"reservationColumn\" text=\"Reserva\""));
     }
 
     @Test

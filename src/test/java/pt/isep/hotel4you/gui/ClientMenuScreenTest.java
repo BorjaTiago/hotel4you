@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** Tests the side menu of the client after the card login (H4Y-201). */
+/** Tests the side menu of the client after the card login (H4Y-201) and its feedback form (H4Y-216). */
 class ClientMenuScreenTest {
 
     private static String resource(String name) throws IOException, URISyntaxException {
@@ -63,7 +63,7 @@ class ClientMenuScreenTest {
 
     @Test
     @Tag("H4Y-201-AC-3")
-    void onOpenFeedback_showTypeDateAndTextReadOnly_whenClientChoosesFeedback() throws Exception {
+    void onOpenFeedback_showTypeDateAndText_whenClientChoosesFeedback() throws Exception {
         String page = resource(ClientMainController.FEEDBACK_SCREEN);
         String menu = resource("client-main.fxml");
 
@@ -75,7 +75,19 @@ class ClientMenuScreenTest {
         assertTrue(page.contains("fx:id=\"createdAtColumn\" text=\"Data e hora\""));
         assertTrue(page.contains("fx:id=\"descriptionColumn\" text=\"Texto\""));
         assertFalse(page.contains("editable=\"true\""));
-        assertFalse(page.contains("Button"));
         assertTrue(Pattern.compile("fx:id=\"feedbackButton\"[^>]*onAction=\"#onFeedbackClicked\"").matcher(menu).find());
+    }
+
+    @Test
+    @Tag("H4Y-216-AC-1")
+    @Tag("H4Y-216-AC-2")
+    void onOpenFeedback_showFormWithTypeAndText_whenClientChoosesFeedback() throws Exception {
+        String page = resource(ClientMainController.FEEDBACK_SCREEN);
+
+        assertTrue(page.contains("fx:id=\"typeBox\""));
+        assertTrue(page.contains("fx:id=\"descriptionArea\""));
+        assertTrue(page.contains("onAction=\"#onSaveCardFeedbackClicked\""));
+        assertFalse(page.contains("clientBox"));
+        assertFalse(page.contains("reservationBox"));
     }
 }

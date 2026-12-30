@@ -63,4 +63,14 @@ class FeedbackListControllerTest {
         assertEquals("Ainda não existem sugestões nem reclamações nesta reserva.",
                 FeedbackListController.emptyText(null));
     }
+
+    @Test
+    @Tag("H4Y-216-AC-1")
+    @Tag("H4Y-216-AC-2")
+    void onSavedText_nameTheType_whenClientSavesFeedback() {
+        assertEquals("Reclamação registada. O gestor vai recebê-la.",
+                FeedbackListController.savedText(FeedbackType.COMPLAINT));
+        assertEquals("Sugestão registada. O gestor vai recebê-la.",
+                FeedbackListController.savedText(FeedbackType.SUGGESTION));
+    }
 }
