@@ -113,6 +113,7 @@ public class InMemoryItemRepository implements ItemRepository {
         long newNextId = nextId;
         String supplierPartyId = stockImport.getSupplierPartyId();
         List<StockMovement> saved = new ArrayList<>();
+        int lineNumber = 1;
         for (StockMovement movement : stockImport.getMovements()) {
             StockItem given = movement.getItem();
             String supplierItemCode = movement.getSupplierItemCode();
@@ -128,7 +129,11 @@ public class InMemoryItemRepository implements ItemRepository {
             }
             if (item == null) {
                 item = new StockItem(newNextId++, given.getName(), given.getUnit(), 0);
+            } else if (item.getUnit() != given.getUnit()) {
+                throw new IllegalArgumentException("A unidade da linha " + lineNumber
+                        + " não é a unidade do item " + item.getName() + ".");
             }
+            lineNumber++;
             if (hasLink) {
                 newLinks.putIfAbsent(key, item.getId());
             }

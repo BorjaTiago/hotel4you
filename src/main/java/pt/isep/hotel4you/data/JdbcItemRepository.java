@@ -287,8 +287,10 @@ public class JdbcItemRepository implements ItemRepository {
         }
         String supplierPartyId = stockImport.getSupplierPartyId();
         List<StockMovement> saved = new ArrayList<>();
+        int lineNumber = 1;
         for (StockMovement movement : stockImport.getMovements()) {
-            saved.add(insertImportEntry(connection, importId, supplierPartyId, movement));
+            saved.add(insertImportEntry(connection, importId, supplierPartyId, lineNumber++,
+                    movement));
         }
         return new StockImport(importId, stockImport.getSupplierName(), supplierPartyId,
                 stockImport.getImportedAt(), stockImport.getFileFormat(), stockImport.getUser(),
@@ -296,7 +298,7 @@ public class JdbcItemRepository implements ItemRepository {
     }
 
     private static StockMovement insertImportEntry(Connection connection, long importId,
-            String supplierPartyId, StockMovement movement) throws SQLException {
+            String supplierPartyId, int lineNumber, StockMovement movement) throws SQLException {
         String supplierItemCode = movement.getSupplierItemCode();
         boolean hasLink = isPresent(supplierPartyId) && isPresent(supplierItemCode);
         StockItem item = hasLink ? lockItemByLink(connection, supplierPartyId, supplierItemCode)
@@ -306,6 +308,9 @@ public class JdbcItemRepository implements ItemRepository {
         }
         if (item == null) {
             item = insertItem(connection, movement.getItem());
+        } else if (item.getUnit() != movement.getItem().getUnit()) {
+            throw new IllegalArgumentException("A unidade da linha " + lineNumber
+                    + " não é a unidade do item " + item.getName() + ".");
         }
         BigDecimal unitPrice = movement.getUnitPrice();
         BigDecimal taxPercent = movement.getTaxPercent();

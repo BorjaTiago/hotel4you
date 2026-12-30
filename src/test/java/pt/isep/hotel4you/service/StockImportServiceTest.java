@@ -582,6 +582,28 @@ class StockImportServiceTest {
     }
 
     @Test
+    @Tag("H4Y-196-AC-3")
+    void onSaveImport_refuseAndKeepStockAndMovements_whenConcurrentImportCreatesItemWithDifferentUnit()
+            throws IOException {
+        String kgPath = file("farinha-kg.xml", orderXml(
+                xmlLine(1, "F-01", "Farinha", "Kilogram", "5", null, "1.20", "EUR", "6")));
+        StockImport kgPreview = service.prepareImport(kgPath, manager());
+
+        importXml(orderXml(
+                xmlLine(1, "F-01", "Farinha", "Unit", "10", null, "1.20", "EUR", "6")));
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> repository.saveImport(kgPreview));
+
+        assertEquals("A unidade da linha 1 não é a unidade do item Farinha.", error.getMessage());
+        StockItem flour = repository.findByName("Farinha").orElseThrow();
+        assertEquals(StockUnit.UNIT, flour.getUnit());
+        assertEquals(10, flour.getStockQuantity());
+        assertEquals(1, repository.movements().size());
+        assertEquals(1, repository.findImports().size());
+    }
+
+    @Test
     @Tag("H4Y-196-AC-4")
     void onImportStock_refuseFileAndKeepStock_whenSameNewItemHasDifferentUnitsInSameFile()
             throws IOException {
