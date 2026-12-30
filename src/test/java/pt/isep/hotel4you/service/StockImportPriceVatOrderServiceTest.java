@@ -16,6 +16,7 @@ import pt.isep.hotel4you.domain.Manager;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.User;
 
 /** Tests saving unit price, VAT with location and order data on stock import (H4Y-197). */
@@ -149,5 +150,44 @@ class StockImportPriceVatOrderServiceTest {
         assertNull(saved.getOrderDate());
         assertNull(saved.getMovements().get(0).getTaxLocation());
         assertEquals(new BigDecimal("4.2000"), saved.getMovements().get(0).getUnitPrice());
+    }
+
+    @Test
+    @Tag("H4Y-196-AC-1")
+    @Tag("H4Y-197-AC-1")
+    void onImportStock_savePricePerKgAndVat_whenFileHasKilogramLine() {
+        StockImport saved = service.importStock(resourcePath("order-kilogram.json"), MANAGER);
+
+        StockMovement movement = saved.getMovements().get(0);
+        assertEquals(StockUnit.KILOGRAM, movement.getItem().getUnit());
+        assertEquals(25, movement.getQuantity());
+        assertEquals(new BigDecimal("1.2500"), movement.getUnitPrice());
+        assertEquals(0, new BigDecimal("6").compareTo(movement.getTaxPercent()));
+        assertEquals("PT", movement.getTaxLocation());
+
+        StockItem item = items.findByName("Farinha").orElseThrow();
+        assertEquals(StockUnit.KILOGRAM, item.getUnit());
+        assertEquals(25, item.getStockQuantity());
+        assertEquals(new BigDecimal("1.2500"), item.getUnitPrice());
+        assertEquals(0, new BigDecimal("6").compareTo(item.getTaxPercent()));
+        assertEquals("PT", item.getTaxLocation());
+    }
+
+    @Test
+    @Tag("H4Y-197-AC-2")
+    void onConfirmImport_preserveFractionalVatAcrossPreviewItemMovementAndReport_whenVatHasThreeDecimals() {
+        BigDecimal expectedVat = new BigDecimal("12.345");
+
+        StockImport preview = service.prepareImport(resourcePath("order-vat-precision.json"), MANAGER);
+        assertEquals(0, expectedVat.compareTo(preview.getMovements().get(0).getTaxPercent()));
+
+        StockImport saved = service.confirmImport(preview, MANAGER);
+        assertEquals(0, expectedVat.compareTo(saved.getMovements().get(0).getTaxPercent()));
+
+        StockItem item = items.findByName("Azeite").orElseThrow();
+        assertEquals(0, expectedVat.compareTo(item.getTaxPercent()));
+
+        StockImport reopened = service.getImport(saved.getId(), MANAGER);
+        assertEquals(0, expectedVat.compareTo(reopened.getMovements().get(0).getTaxPercent()));
     }
 }

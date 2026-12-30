@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import pt.isep.hotel4you.domain.StockUnit;
 
 /** Tests the checks that apply to one Order line, whatever the file format. */
 class OrderLineValidatorTest {
@@ -40,7 +41,7 @@ class OrderLineValidatorTest {
         assertEquals("11PT920", line.supplierPartyId());
         assertEquals("PZ-1989", line.supplierItemCode());
         assertEquals("Toalha", line.itemName());
-        assertEquals("Unit", line.unit());
+        assertEquals(StockUnit.UNIT, line.unit());
         assertEquals(100, line.quantity());
         assertEquals(0, new BigDecimal("2.51").compareTo(line.unitPrice()));
         assertEquals(0, new BigDecimal("23").compareTo(line.taxPercent()));
@@ -52,9 +53,41 @@ class OrderLineValidatorTest {
     void onValidate_returnUnitCountAndUnitPrice_whenBoxHasInformationalCount() {
         StockFileLine line = validate("1", "C", "N", "Box", "50", "500", "2.51", "EUR", "23");
 
-        assertEquals("Unit", line.unit());
+        assertEquals(StockUnit.UNIT, line.unit());
         assertEquals(500, line.quantity());
         assertEquals(new BigDecimal("0.2510"), line.unitPrice());
+    }
+
+    @Test
+    @Tag("H4Y-196-AC-1")
+    @Tag("H4Y-197-AC-1")
+    void onValidate_returnKilogramLine_whenUomIsKilogram() {
+        StockFileLine line = validate("1", "C", "Farinha", "Kilogram", "25", null, "1.20",
+                "EUR", "6");
+
+        assertEquals(StockUnit.KILOGRAM, line.unit());
+        assertEquals(25, line.quantity());
+        assertEquals(new BigDecimal("1.2000"), line.unitPrice());
+        assertEquals(0, new BigDecimal("6").compareTo(line.taxPercent()));
+    }
+
+    @Test
+    @Tag("H4Y-197-AC-2")
+    void onValidate_preserveFractionalVat_whenTaxPercentHasUpToFourDecimals() {
+        StockFileLine line = validate("1", "C", "Azeite", "Unit", "10", null, "4.5",
+                "EUR", "12.345");
+
+        assertEquals(0, new BigDecimal("12.345").compareTo(line.taxPercent()));
+    }
+
+    @ParameterizedTest
+    @Tag("H4Y-197-AC-2")
+    @CsvSource({
+        "-1, A taxa de imposto da linha 2 tem de estar entre 0 e 100.",
+        "100.01, A taxa de imposto da linha 2 tem de estar entre 0 e 100.",
+        "12.34567, A taxa de imposto da linha 2 pode ter no máximo 4 casas decimais."})
+    void onValidate_throw_whenTaxPercentIsOutOfRangeOrTooPrecise(String tax, String message) {
+        assertRefused(message, "1", "C", "N", "Unit", "10", null, "2.51", "EUR", tax);
     }
 
     @ParameterizedTest
@@ -105,10 +138,11 @@ class OrderLineValidatorTest {
 
     @ParameterizedTest
     @Tag("H4Y-195-AC-11")
-    @CsvSource(nullValues = "NULL", value = {"Kilogram", "Litro", "''", "NULL"})
-    void onValidate_throw_whenUnitIsNotUnitOrBox(String uom) {
-        assertRefused("A unidade da linha 2 tem de ser Unit ou Box.", "1", "C", "N", uom, "10",
-                null, "2.51", "EUR", "23");
+    @Tag("H4Y-196-AC-1")
+    @CsvSource(nullValues = "NULL", value = {"Litro", "Gram", "''", "NULL"})
+    void onValidate_throw_whenUnitIsNotUnitBoxOrKilogram(String uom) {
+        assertRefused("A unidade da linha 2 tem de ser Unit, Box ou Kilogram.", "1", "C", "N",
+                uom, "10", null, "2.51", "EUR", "23");
     }
 
     @ParameterizedTest

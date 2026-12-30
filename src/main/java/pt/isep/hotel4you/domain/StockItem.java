@@ -7,7 +7,7 @@ public class StockItem {
 
     private final Long id;
     private final String name;
-    private final String unit;
+    private final StockUnit unit;
     private final int stockQuantity;
     private final BigDecimal unitPrice;
     private final BigDecimal taxPercent;
@@ -18,10 +18,10 @@ public class StockItem {
      *
      * @param id the identifier, or null if the item is not saved yet
      * @param name the item name
-     * @param unit the unit of measure, for example "caixa"
+     * @param unit the unit of measure, {@link StockUnit#UNIT} or {@link StockUnit#KILOGRAM}
      * @param stockQuantity the quantity in stock
      */
-    public StockItem(Long id, String name, String unit, int stockQuantity) {
+    public StockItem(Long id, String name, StockUnit unit, int stockQuantity) {
         this(id, name, unit, stockQuantity, null, null, null);
     }
 
@@ -30,13 +30,13 @@ public class StockItem {
      *
      * @param id the identifier, or null if the item is not saved yet
      * @param name the item name
-     * @param unit the unit of measure, for example "Unit"
+     * @param unit the unit of measure, {@link StockUnit#UNIT} or {@link StockUnit#KILOGRAM}
      * @param stockQuantity the quantity in stock
      * @param unitPrice the latest unit price in EUR, or null if none was imported
      * @param taxPercent the latest VAT percentage, or null if none was imported
      * @param taxLocation the tax location code, for example "PT" or "FR", or null
      */
-    public StockItem(Long id, String name, String unit, int stockQuantity, BigDecimal unitPrice,
+    public StockItem(Long id, String name, StockUnit unit, int stockQuantity, BigDecimal unitPrice,
             BigDecimal taxPercent, String taxLocation) {
         this.id = id;
         this.name = name;
@@ -70,7 +70,7 @@ public class StockItem {
      *
      * @return the unit of measure
      */
-    public String getUnit() {
+    public StockUnit getUnit() {
         return unit;
     }
 

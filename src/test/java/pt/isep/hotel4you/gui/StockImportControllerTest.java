@@ -13,6 +13,7 @@ import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.User;
 
@@ -23,7 +24,7 @@ class StockImportControllerTest {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 27, 10, 5);
 
     private static StockMovement entry(String name, int quantity) {
-        return new StockMovement(new StockItem(1L, name, "unidade", quantity),
+        return new StockMovement(new StockItem(1L, name, StockUnit.UNIT, quantity),
                 MovementType.ENTRY, quantity, null, NOW, MANAGER);
     }
 

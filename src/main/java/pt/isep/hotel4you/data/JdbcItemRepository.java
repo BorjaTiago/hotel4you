@@ -21,6 +21,7 @@ import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.StockPricing;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.User;
 
 /**
@@ -104,7 +105,7 @@ public class JdbcItemRepository implements ItemRepository {
                 """;
         try (Connection connection = database.connect();
                 PreparedStatement statement = Database.prepare(connection, sql, item.getName(),
-                        item.getUnit(), item.getStockQuantity());
+                        item.getUnit().name(), item.getStockQuantity());
                 ResultSet row = statement.executeQuery()) {
             row.next();
             return new StockItem(row.getLong("id"), item.getName(), item.getUnit(),
@@ -122,7 +123,7 @@ public class JdbcItemRepository implements ItemRepository {
         String sql = "UPDATE items SET name = ?, unit = ? WHERE id = ?";
         try (Connection connection = database.connect();
                 PreparedStatement statement = Database.prepare(connection, sql, item.getName(),
-                        item.getUnit(), item.getId())) {
+                        item.getUnit().name(), item.getId())) {
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
             if (isDuplicateKey(e)) {
@@ -411,7 +412,7 @@ public class JdbcItemRepository implements ItemRepository {
                 VALUES (?, ?, 0)
                 """;
         try (PreparedStatement statement = Database.prepare(connection, sql, item.getName(),
-                item.getUnit());
+                item.getUnit().name());
                 ResultSet row = statement.executeQuery()) {
             row.next();
             return new StockItem(row.getLong("id"), item.getName(), item.getUnit(), 0);
@@ -495,7 +496,7 @@ public class JdbcItemRepository implements ItemRepository {
                 return;
             }
             StockItem item = new StockItem(itemId, row.getString("item_name"),
-                    row.getString("unit"), row.getInt("stock_quantity"),
+                    StockUnit.fromStorage(row.getString("unit")), row.getInt("stock_quantity"),
                     row.getBigDecimal("item_unit_price"), row.getBigDecimal("item_tax_percent"),
                     row.getString("item_tax_location"));
             movements.add(StockMovement.importedEntry(item, row.getInt("quantity"),
@@ -529,8 +530,9 @@ public class JdbcItemRepository implements ItemRepository {
     }
 
     private static StockItem toItem(ResultSet row) throws SQLException {
-        return new StockItem(row.getLong("id"), row.getString("name"), row.getString("unit"),
-                row.getInt("stock_quantity"), row.getBigDecimal("unit_price"),
-                row.getBigDecimal("tax_percent"), row.getString("tax_location"));
+        return new StockItem(row.getLong("id"), row.getString("name"),
+                StockUnit.fromStorage(row.getString("unit")), row.getInt("stock_quantity"),
+                row.getBigDecimal("unit_price"), row.getBigDecimal("tax_percent"),
+                row.getString("tax_location"));
     }
 }

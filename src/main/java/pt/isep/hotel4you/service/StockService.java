@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +30,7 @@ import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.StockPricing;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.User;
 
 /**
@@ -39,7 +41,6 @@ import pt.isep.hotel4you.domain.User;
 public class StockService {
 
     private static final int MAX_NAME_LENGTH = 100;
-    private static final int MAX_UNIT_LENGTH = 20;
     /** The column {@code stock_imports.supplier_name} is a VARCHAR(100). */
     private static final int MAX_SUPPLIER_LENGTH = 100;
     /** The largest quantity of one movement. The column {@code stock_movements.quantity} is a SMALLINT. */
@@ -70,8 +71,8 @@ public class StockService {
      * format. The service reads and checks all items first: if one item is not valid, it
      * refuses the whole file and the stock does not change. Then it saves, in one transaction,
      * the import, an entry movement with the date and time of now for each item, and the new
-     * stock. An item that is not in the catalogue is created with the unit of the file. An
-     * item that is in the catalogue (same name, case is not important) keeps its unit.
+     * stock. An item that is not in the catalogue is created with the unit of the file. When an
+     * item is already in the catalogue with a different unit, the service refuses the whole file.
      *
      * @param file the path of the file, for example "entrega.xml"; the file is read as UTF-8
      * @param user the logged-in user who loads the file
@@ -81,9 +82,9 @@ public class StockService {
      * @throws IllegalArgumentException if no file is chosen, the extension is not ".xml" or
      *         ".json", the file cannot be read, the file is not
      *         valid or does not follow the format, the supplier is blank or longer than 100
-     *         characters, an item name is blank or longer than 100 characters, a unit is blank
-     *         or longer than 20 characters, or a quantity is 0 or less or above
-     *         {@value #MAX_MOVEMENT_QUANTITY}
+     *         characters, an item name is blank or longer than 100 characters, a unit is missing,
+     *         unsupported or conflicts with the catalogue item unit, or a quantity is 0 or less
+     *         or above {@value #MAX_MOVEMENT_QUANTITY}
      * @throws IllegalStateException if the database is not available; nothing is saved
      */
     public StockImport importStock(String file, User user) {
@@ -98,8 +99,8 @@ public class StockService {
      * @param file the path of the file, for example "entrega.xml"; the file is read as UTF-8
      * @param user the logged-in user who loads the file
      * @return the preview: an import with no id and one entry movement per item, in the order
-     *         of the file. An item that is in the catalogue shows the unit of the catalogue,
-     *         because the save keeps that unit (Q-38).
+     *         of the file. Every item must have a valid {@link StockUnit} that matches the
+     *         catalogue item when the item already exists; a unit conflict refuses the file.
      * @throws AccessDeniedException if the user is not a receptionist or a manager
      * @throws IllegalArgumentException for the same file errors as {@link #importStock}
      * @throws IllegalStateException if the database is not available
@@ -120,15 +121,20 @@ public class StockService {
         String orderNumber = lines.get(0).orderNumber();
         LocalDate orderDate = lines.get(0).orderDate();
         LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+        Map<String, StockUnit> unitsByCode = new HashMap<>();
+        Map<String, StockUnit> unitsByName = new HashMap<>();
         List<StockMovement> entries = IntStream.range(0, lines.size())
                 .mapToObj(i -> {
+                    int lineNumber = i + FIRST_LINE_NUMBER;
                     StockFileLine line = lines.get(i);
                     if (!Objects.equals(partyId, line.supplierPartyId())) {
                         throw new IllegalArgumentException("O ficheiro só pode ter um fornecedor.");
                     }
-                    return withCatalogueItem(
-                            toEntry(line, i + FIRST_LINE_NUMBER, supplier, now, user),
-                            partyId, now, user);
+                    StockMovement resolved = withCatalogueItem(
+                            toEntry(line, lineNumber, supplier, now, user),
+                            partyId, lineNumber, now, user);
+                    checkFileUnit(resolved, unitsByCode, unitsByName);
+                    return resolved;
                 })
                 .toList();
         return new StockImport(null, supplier, partyId, now, format, user, entries)
@@ -163,9 +169,18 @@ public class StockService {
         String supplier = checkText(preview.getSupplierName(), "fornecedor", MAX_SUPPLIER_LENGTH);
         LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         List<StockMovement> reviewed = preview.getMovements();
+        Map<String, StockUnit> unitsByCode = new HashMap<>();
+        Map<String, StockUnit> unitsByName = new HashMap<>();
         List<StockMovement> entries = IntStream.range(0, reviewed.size())
-                .mapToObj(i -> toEntry(reviewedLine(reviewed.get(i), preview, supplier),
-                        i + FIRST_LINE_NUMBER, supplier, now, user))
+                .mapToObj(i -> {
+                    int lineNumber = i + FIRST_LINE_NUMBER;
+                    StockMovement resolved = withCatalogueItem(
+                            toEntry(reviewedLine(reviewed.get(i), preview, supplier),
+                                    lineNumber, supplier, now, user),
+                            preview.getSupplierPartyId(), lineNumber, now, user);
+                    checkFileUnit(resolved, unitsByCode, unitsByName);
+                    return resolved;
+                })
                 .toList();
         return itemRepository.saveImport(new StockImport(null, supplier,
                 preview.getSupplierPartyId(), now, preview.getFileFormat(), user, entries)
@@ -256,21 +271,51 @@ public class StockService {
     }
 
     /**
-     * Gives the entry with the name and the unit of the catalogue item. The item that the
-     * supplier links to the code comes first, then the item with the same name (case is not
-     * important). The save keeps that unit, so the preview shows it too.
+     * Gives the entry with the name and the unit of the catalogue item, and refuses the file when
+     * the line unit differs from the catalogue unit (H4Y-196, G12). The item that the supplier
+     * links to the code comes first, then the item with the same name (case is not important).
      */
     private StockMovement withCatalogueItem(StockMovement entry, String supplierPartyId,
-            LocalDateTime now, User user) {
+            int lineNumber, LocalDateTime now, User user) {
         StockItem item = entry.getItem();
         String code = entry.getSupplierItemCode();
         return resolveCatalogueItem(supplierPartyId, code, item.getName())
-                .map(saved -> StockMovement.importedEntry(
-                        new StockItem(null, saved.getName(), saved.getUnit(), NO_STOCK,
-                                entry.getUnitPrice(), entry.getTaxPercent(),
-                                entry.getTaxLocation()),
-                        entry.getQuantity(), now, user, code, entry.getPricing()))
+                .map(saved -> {
+                    if (saved.getUnit() != item.getUnit()) {
+                        throw new IllegalArgumentException("A unidade da linha " + lineNumber
+                                + " não é a unidade do item " + saved.getName() + ".");
+                    }
+                    return StockMovement.importedEntry(
+                            new StockItem(null, saved.getName(), saved.getUnit(), NO_STOCK,
+                                    entry.getUnitPrice(), entry.getTaxPercent(),
+                                    entry.getTaxLocation()),
+                            entry.getQuantity(), now, user, code, entry.getPricing());
+                })
                 .orElse(entry);
+    }
+
+    /**
+     * Checks that the same item does not appear with different units in the same file
+     * (H4Y-196, G20). Two lines refer to the same item when they share the supplier item code or
+     * the item name (case is not important).
+     */
+    private static void checkFileUnit(StockMovement entry, Map<String, StockUnit> unitsByCode,
+            Map<String, StockUnit> unitsByName) {
+        StockUnit unit = entry.getItem().getUnit();
+        String code = entry.getSupplierItemCode();
+        if (code != null && !code.isBlank()) {
+            StockUnit previousByCode = unitsByCode.putIfAbsent(code.trim(), unit);
+            if (previousByCode != null && previousByCode != unit) {
+                throw new IllegalArgumentException(
+                        "O item aparece com unidades diferentes no ficheiro.");
+            }
+        }
+        String nameKey = entry.getItem().getName().toLowerCase(Locale.ROOT);
+        StockUnit previousByName = unitsByName.putIfAbsent(nameKey, unit);
+        if (previousByName != null && previousByName != unit) {
+            throw new IllegalArgumentException(
+                    "O item aparece com unidades diferentes no ficheiro.");
+        }
     }
 
     private Optional<StockItem> resolveCatalogueItem(String supplierPartyId,
@@ -313,7 +358,10 @@ public class StockService {
             throw new IllegalArgumentException("O ficheiro só pode ter um fornecedor.");
         }
         String name = checkItemText(line.itemName(), "nome", MAX_NAME_LENGTH, number);
-        String unit = checkItemText(line.unit(), "unidade", MAX_UNIT_LENGTH, number);
+        StockUnit unit = line.unit();
+        if (unit == null) {
+            throw new IllegalArgumentException("Campo em falta no item " + number + ": unidade.");
+        }
         if (line.quantity() < MIN_MOVEMENT_QUANTITY) {
             throw new IllegalArgumentException(
                     "A quantidade do item " + number + " tem de ser maior que zero.");
@@ -354,20 +402,20 @@ public class StockService {
      * Creates a stock item with zero stock.
      *
      * @param name the item name, the service trims it
-     * @param unit the unit of measure, the service trims it
+     * @param unit the unit of measure
      * @param actor the logged-in user who asks
      * @return the new item with its id
      * @throws AccessDeniedException if the actor is not a manager
      * @throws IllegalArgumentException if the name is blank or longer than 100 characters,
-     *         or the unit is blank or longer than 20 characters
+     *         or the unit is null
      * @throws StockItemNameTakenException if another item has this name,
      *         also when the database finds the same name at save time
      * @throws IllegalStateException if the database is not available
      */
-    public StockItem createItem(String name, String unit, User actor) {
+    public StockItem createItem(String name, StockUnit unit, User actor) {
         checkManage(actor);
         String cleanName = checkText(name, "nome", MAX_NAME_LENGTH);
-        String cleanUnit = checkText(unit, "unidade", MAX_UNIT_LENGTH);
+        StockUnit cleanUnit = checkUnit(unit);
         checkNameFree(cleanName, null);
         try {
             return itemRepository.save(new StockItem(null, cleanName, cleanUnit, NO_STOCK));
@@ -383,7 +431,7 @@ public class StockService {
      * @param actor the logged-in user who asks
      * @throws AccessDeniedException if the actor is not a manager
      * @throws IllegalArgumentException if the name is blank or longer than 100 characters,
-     *         or the unit is blank or longer than 20 characters
+     *         or the unit is null
      * @throws StockItemNotFoundException if the item does not exist
      * @throws StockItemNameTakenException if another item has this name,
      *         also when the database finds the same name at save time
@@ -392,7 +440,7 @@ public class StockService {
     public void editItem(StockItem item, User actor) {
         checkManage(actor);
         String cleanName = checkText(item.getName(), "nome", MAX_NAME_LENGTH);
-        String cleanUnit = checkText(item.getUnit(), "unidade", MAX_UNIT_LENGTH);
+        StockUnit cleanUnit = checkUnit(item.getUnit());
         if (item.getId() == null) {
             throw new StockItemNotFoundException();
         }
@@ -410,6 +458,13 @@ public class StockService {
         if (!updated) {
             throw new StockItemNotFoundException();
         }
+    }
+
+    private static StockUnit checkUnit(StockUnit unit) {
+        if (unit == null) {
+            throw new IllegalArgumentException("Campo em falta: unidade.");
+        }
+        return unit;
     }
 
     /**

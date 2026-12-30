@@ -24,6 +24,7 @@ import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.RoomItem;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.User;
 
 /** Tests the items that a manager configures in a room. */
@@ -48,8 +49,8 @@ class RoomServiceItemTest {
         service = new RoomService(rooms, new InMemoryRoomTypeRepository(),
                 new InMemoryReservationRepository(), items);
         room = rooms.save(new Room(null, 201, 2, "duplo"), 10);
-        towels = items.save(new StockItem(null, "toalhas", "un", 20));
-        sofa = items.save(new StockItem(null, "sofá", "un", 5));
+        towels = items.save(new StockItem(null, "toalhas", StockUnit.UNIT, 20));
+        sofa = items.save(new StockItem(null, "sofá", StockUnit.UNIT, 5));
     }
 
     @Test
@@ -179,7 +180,7 @@ class RoomServiceItemTest {
     @Tag("H4Y-91-AC-8")
     void onConfigureItem_throw_whenItemNotInCatalogue() {
         service.configureItem(room, towels, 2, manager());
-        StockItem piano = new StockItem(999L, "piano", "un", 1);
+        StockItem piano = new StockItem(999L, "piano", StockUnit.UNIT, 1);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> service.configureItem(room, piano, 1, manager()));
@@ -297,7 +298,7 @@ class RoomServiceItemTest {
     @Test
     @Tag("H4Y-190-AC-5")
     void onConfigureItem_throw_whenStockIsTooLow() {
-        StockItem lamp = items.save(new StockItem(null, "candeeiro", "un", 1));
+        StockItem lamp = items.save(new StockItem(null, "candeeiro", StockUnit.UNIT, 1));
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                 () -> service.configureItem(room, lamp, 2, manager()));

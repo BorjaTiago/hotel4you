@@ -15,6 +15,7 @@ import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.RoomItem;
 import pt.isep.hotel4you.domain.RoomSummary;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.StockMovement;
 
 /** Keeps room and reference data in memory for unit tests. */
@@ -169,7 +170,7 @@ public class InMemoryRoomRepository implements RoomRepository {
     public synchronized List<RoomItem> findItems(long roomId) {
         Map<Long, Integer> quantities = new TreeMap<>(roomItems.getOrDefault(roomId, Map.of()));
         return quantities.entrySet().stream()
-                .map(entry -> new RoomItem(new StockItem(entry.getKey(), "item " + entry.getKey(), "un", 0),
+                .map(entry -> new RoomItem(new StockItem(entry.getKey(), "item " + entry.getKey(), StockUnit.UNIT, 0),
                         entry.getValue()))
                 .toList();
     }

@@ -79,7 +79,7 @@ public class StockImportController {
         nameColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(data.getValue().getItem().getName()));
         unitColumn.setCellValueFactory(
-                data -> new SimpleStringProperty(data.getValue().getItem().getUnit()));
+                data -> new SimpleStringProperty(data.getValue().getItem().getUnit().label()));
         quantityColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(String.valueOf(data.getValue().getQuantity())));
         priceColumn.setCellValueFactory(

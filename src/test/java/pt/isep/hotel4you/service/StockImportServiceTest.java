@@ -43,6 +43,7 @@ import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.User;
 
 /** Tests that hotel staff can import a supplier Order file into the stock and read the imports. */
@@ -91,7 +92,7 @@ class StockImportServiceTest {
     }
 
     private StockItem seed(String name, int stock) {
-        return repository.save(new StockItem(null, name, "Unit", stock));
+        return repository.save(new StockItem(null, name, StockUnit.UNIT, stock));
     }
 
     private int stockOf(StockItem item) {
@@ -147,7 +148,7 @@ class StockImportServiceTest {
         importXml(productHeroXml());
 
         StockItem created = repository.findByName(TOWEL).orElseThrow();
-        assertEquals("Unit", created.getUnit());
+        assertEquals(StockUnit.UNIT, created.getUnit());
         assertEquals(500, created.getStockQuantity());
         assertEquals(created.getId(), repository.findBySupplierItem(XML_PARTY_ID, XML_ITEM_CODE)
                 .orElseThrow().getId());
@@ -511,5 +512,104 @@ class StockImportServiceTest {
         StockImport result = importXml(productHeroXml());
 
         assertThrows(UnsupportedOperationException.class, () -> result.getMovements().clear());
+    }
+
+    // ---- stock units (H4Y-196) ----
+
+    @Test
+    @Tag("H4Y-196-AC-1")
+    void onImportStock_addKilograms_whenItemExistsInKilograms() throws IOException {
+        StockItem flour = repository.save(new StockItem(null, "Farinha", StockUnit.KILOGRAM, 10));
+        String xml = orderXml(xmlLine(1, "F-01", "Farinha", "Kilogram", "25", null, "1.20",
+                "EUR", "6"));
+
+        StockImport saved = importXml(xml);
+
+        assertEquals(35, stockOf(flour));
+        assertEquals(StockUnit.KILOGRAM, saved.getMovements().get(0).getItem().getUnit());
+    }
+
+    @Test
+    @Tag("H4Y-196-AC-1")
+    void onImportStock_createItemInKilograms_whenNewItemLineUsesKilogram() throws IOException {
+        String json = orderJson(jsonLine(1, "F-01", "Farinha", "Kilogram", "25", null, "1.20",
+                "EUR", "6"));
+
+        StockImport saved = importJson(json);
+
+        assertEquals(25, stockOf("Farinha"));
+        assertEquals(StockUnit.KILOGRAM, repository.findByName("Farinha").orElseThrow().getUnit());
+        assertEquals(StockUnit.KILOGRAM, saved.getMovements().get(0).getItem().getUnit());
+    }
+
+    @Test
+    @Tag("H4Y-196-AC-3")
+    void onImportStock_refuseFileAndKeepStock_whenKnownItemHasDifferentUnit() throws IOException {
+        StockItem towel = repository.save(new StockItem(null, TOWEL, StockUnit.UNIT, 10));
+        String xml = orderXml(
+                xmlLine(1, "F-01", "Farinha", "Kilogram", "25", null, "1.20", "EUR", "6"),
+                xmlLine(2, XML_ITEM_CODE, TOWEL, "Kilogram", "5", null, "2.51", "EUR", "23"));
+        String path = file("conflito-catalogo.xml", xml);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.importStock(path, manager()));
+
+        assertEquals("A unidade da linha 2 não é a unidade do item " + TOWEL + ".",
+                error.getMessage());
+        assertEquals(10, stockOf(towel));
+        assertNothingChanged(1);
+    }
+
+    @Test
+    @Tag("H4Y-196-AC-3")
+    void onImportStock_refuseFileAndKeepStock_whenLinkedItemHasDifferentUnit() throws IOException {
+        importXml(productHeroXml());
+        int stockBefore = stockOf(TOWEL);
+        int movementsBefore = repository.movements().size();
+        String xml = orderXml(
+                xmlLine(1, "F-01", "Farinha", "Kilogram", "25", null, "1.20", "EUR", "6"),
+                xmlLine(2, XML_ITEM_CODE, "Outro nome no fornecedor", "Kilogram", "5", null,
+                        "2.51", "EUR", "23"));
+        String path = file("conflito-vinculo.xml", xml);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.importStock(path, manager()));
+
+        assertEquals("A unidade da linha 2 não é a unidade do item " + TOWEL + ".",
+                error.getMessage());
+        assertEquals(stockBefore, stockOf(TOWEL));
+        assertEquals(movementsBefore, repository.movements().size());
+    }
+
+    @Test
+    @Tag("H4Y-196-AC-4")
+    void onImportStock_refuseFileAndKeepStock_whenSameNewItemHasDifferentUnitsInSameFile()
+            throws IOException {
+        String xml = orderXml(
+                xmlLine(1, "N-01", "Sabonete", "Unit", "10", null, "1.00", "EUR", "23"),
+                xmlLine(2, "N-01", "Sabonete", "Kilogram", "2", null, "5.00", "EUR", "23"));
+        String path = file("conflito-ficheiro.xml", xml);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.importStock(path, manager()));
+
+        assertEquals("O item aparece com unidades diferentes no ficheiro.", error.getMessage());
+        assertNothingChanged(0);
+    }
+
+    @Test
+    @Tag("H4Y-196-AC-4")
+    void onImportStock_refuseFileAndKeepStock_whenSameNewItemNameHasDifferentUnitsWithOtherCode()
+            throws IOException {
+        String xml = orderXml(
+                xmlLine(1, "N-01", "Sabonete", "Unit", "10", null, "1.00", "EUR", "23"),
+                xmlLine(2, "N-02", "sabonete", "Kilogram", "2", null, "5.00", "EUR", "23"));
+        String path = file("conflito-nome.xml", xml);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.importStock(path, manager()));
+
+        assertEquals("O item aparece com unidades diferentes no ficheiro.", error.getMessage());
+        assertNothingChanged(0);
     }
 }

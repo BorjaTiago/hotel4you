@@ -1,0 +1,30 @@
+{
+  "Order": {
+    "Header": {
+      "OrderNumber": "ORD-KG-1",
+      "OrderDate": "2026-11-10",
+      "SupplierParty": {
+        "PartyIdentifier": "11PT920",
+        "NameAddress": {"Name": "ProductHero"}
+      }
+    },
+    "Line": [
+      {
+        "LineNumber": 1,
+        "Product": {
+          "ProductIdentifier": [{"Agency": "Supplier", "Code": "KG-1"}],
+          "ProductDescription": "Farinha"
+        },
+        "Quantity": {"Value": {"UOM": "Kilogram", "Value": 25}},
+        "PricePerUnit": {
+          "CurrencyValue": {"CurrencyType": "EUR", "Value": 1.25},
+          "Value": {"UOM": "Kilogram", "Value": 1}
+        },
+        "MonetaryAdjustment": {
+          "AdjustmentType": "Tax",
+          "TaxAdjustment": {"TaxType": "VAT", "TaxPercent": 6, "TaxLocation": "PT"}
+        }
+      }
+    ]
+  }
+}

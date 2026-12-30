@@ -18,6 +18,7 @@ import pt.isep.hotel4you.domain.ExitReason;
 import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.service.HotelFacade;
 
 /**
@@ -40,7 +41,7 @@ public class StockController {
     private TextField nameField;
 
     @FXML
-    private TextField unitField;
+    private ComboBox<StockUnit> unitBox;
 
     @FXML
     private Label messageLabel;
@@ -111,7 +112,20 @@ public class StockController {
     @FXML
     private void initialize() {
         nameLabel.setLabelFor(nameField);
-        unitLabel.setLabelFor(unitField);
+        unitLabel.setLabelFor(unitBox);
+        unitBox.setItems(FXCollections.observableArrayList(StockUnit.values()));
+        unitBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(StockUnit unit) {
+                return unit == null ? "" : unit.label();
+            }
+
+            @Override
+            public StockUnit fromString(String text) {
+                return null;
+            }
+        });
+        unitBox.setValue(StockUnit.UNIT);
         movementItemLabel.setLabelFor(movementItemBox);
         movementQuantityLabel.setLabelFor(movementQuantityField);
         movementDateLabel.setLabelFor(movementDateField);
@@ -147,7 +161,7 @@ public class StockController {
         movementItemBox.setConverter(new StringConverter<>() {
             @Override
             public String toString(StockItem item) {
-                return item == null ? "" : item.getName() + " (" + item.getUnit() + ")";
+                return item == null ? "" : item.getName() + " (" + item.getUnit().label() + ")";
             }
 
             @Override
@@ -159,7 +173,7 @@ public class StockController {
         nameColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(data.getValue().getName()));
         unitColumn.setCellValueFactory(
-                data -> new SimpleStringProperty(data.getValue().getUnit()));
+                data -> new SimpleStringProperty(data.getValue().getUnit().label()));
         quantityColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(String.valueOf(data.getValue().getStockQuantity())));
         priceColumn.setCellValueFactory(data -> new SimpleStringProperty(
@@ -188,7 +202,7 @@ public class StockController {
             return;
         }
         nameField.setText(item.getName());
-        unitField.setText(item.getUnit());
+        unitBox.setValue(item.getUnit());
         movementItemBox.setValue(item);
     }
 
@@ -207,7 +221,7 @@ public class StockController {
     private void onSaveItemClicked() {
         showMessage("", false);
         try {
-            facade.createItem(nameField.getText(), unitField.getText(), HotelApp.currentUser);
+            facade.createItem(nameField.getText(), unitBox.getValue(), HotelApp.currentUser);
             loadItems();
             clearForm();
             showMessage("Item registado.", true);
@@ -226,7 +240,7 @@ public class StockController {
         }
         try {
             StockItem edited = new StockItem(selected.getId(), nameField.getText(),
-                    unitField.getText(), selected.getStockQuantity());
+                    unitBox.getValue(), selected.getStockQuantity());
             facade.editItem(edited, HotelApp.currentUser);
             loadItems();
             clearForm();
@@ -269,7 +283,7 @@ public class StockController {
             case EXIT -> "Saída registada ("
                     + reasonText(movement.getExitReason()).toLowerCase(Locale.ROOT) + ")";
         };
-        return start + ": " + movement.getQuantity() + " " + item.getUnit() + " de "
+        return start + ": " + movement.getQuantity() + " " + item.getUnit().label() + " de "
                 + item.getName() + ". Stock atual: " + item.getStockQuantity() + ".";
     }
 
@@ -339,6 +353,6 @@ public class StockController {
     private void clearForm() {
         itemTable.getSelectionModel().clearSelection();
         nameField.clear();
-        unitField.clear();
+        unitBox.setValue(StockUnit.UNIT);
     }
 }

@@ -33,6 +33,7 @@ import pt.isep.hotel4you.domain.ReservationQuote;
 import pt.isep.hotel4you.domain.ReservationExtra;
 import pt.isep.hotel4you.domain.ReservationPrice;
 import pt.isep.hotel4you.domain.Role;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.RoomItem;
 import pt.isep.hotel4you.domain.RoomSummary;
@@ -1068,7 +1069,7 @@ public class HotelFacade {
      * @throws StockItemNameTakenException if another item has this name
      * @throws IllegalStateException if the database is not available
      */
-    public StockItem createItem(String name, String unit, User actor) {
+    public StockItem createItem(String name, StockUnit unit, User actor) {
         return stockService.createItem(name, unit, actor);
     }
 

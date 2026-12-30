@@ -18,6 +18,7 @@ import pt.isep.hotel4you.domain.Manager;
 import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockUnit;
 
 /** Tests that the stock item repository keeps the SQL error as the cause and maps the stock check. */
 class JdbcItemRepositoryTest {
@@ -115,14 +116,14 @@ class JdbcItemRepositoryTest {
     @Tag("H4Y-51-AC-1")
     void onSave_keepSqlCause_whenSqlFails() {
         assertSqlCause(assertThrows(IllegalStateException.class,
-                () -> repository.save(new StockItem(null, "toalhas", "unidade", 0))));
+                () -> repository.save(new StockItem(null, "toalhas", StockUnit.UNIT, 0))));
     }
 
     @Test
     @Tag("H4Y-51-AC-5")
     void onUpdate_keepSqlCause_whenSqlFails() {
         assertSqlCause(assertThrows(IllegalStateException.class,
-                () -> repository.update(new StockItem(1L, "toalhas", "unidade", 0))));
+                () -> repository.update(new StockItem(1L, "toalhas", StockUnit.UNIT, 0))));
     }
 
     @Test
@@ -131,7 +132,7 @@ class JdbcItemRepositoryTest {
         JdbcItemRepository duplicate = failingWith(2627);
 
         assertThrows(DuplicateItemException.class,
-                () -> duplicate.save(new StockItem(null, "toalhas", "unidade", 0)));
+                () -> duplicate.save(new StockItem(null, "toalhas", StockUnit.UNIT, 0)));
     }
 
     @Test
@@ -140,7 +141,7 @@ class JdbcItemRepositoryTest {
         JdbcItemRepository duplicate = failingWith(2601);
 
         assertThrows(DuplicateItemException.class,
-                () -> duplicate.save(new StockItem(null, "toalhas", "unidade", 0)));
+                () -> duplicate.save(new StockItem(null, "toalhas", StockUnit.UNIT, 0)));
     }
 
     @Test
@@ -149,7 +150,7 @@ class JdbcItemRepositoryTest {
         JdbcItemRepository duplicate = failingWith(2601);
 
         assertThrows(DuplicateItemException.class,
-                () -> duplicate.update(new StockItem(1L, "toalhas", "unidade", 0)));
+                () -> duplicate.update(new StockItem(1L, "toalhas", StockUnit.UNIT, 0)));
     }
 
     @Test
@@ -158,7 +159,7 @@ class JdbcItemRepositoryTest {
         JdbcItemRepository duplicate = failingWith(2627);
 
         assertThrows(DuplicateItemException.class,
-                () -> duplicate.update(new StockItem(1L, "toalhas", "unidade", 0)));
+                () -> duplicate.update(new StockItem(1L, "toalhas", StockUnit.UNIT, 0)));
     }
 
     @Test
@@ -167,7 +168,7 @@ class JdbcItemRepositoryTest {
         JdbcItemRepository other = failingWith(208);
 
         assertSqlCause(assertThrows(IllegalStateException.class,
-                () -> other.save(new StockItem(null, "toalhas", "unidade", 0))));
+                () -> other.save(new StockItem(null, "toalhas", StockUnit.UNIT, 0))));
     }
 
     @Test
@@ -175,7 +176,7 @@ class JdbcItemRepositoryTest {
     void onUpdate_returnFalse_whenNoRowChanged() {
         JdbcItemRepository none = new JdbcItemRepository(new StatementDatabase(null, 0));
 
-        assertFalse(none.update(new StockItem(99L, "toalhas", "unidade", 0)));
+        assertFalse(none.update(new StockItem(99L, "toalhas", StockUnit.UNIT, 0)));
     }
 
     @Test
@@ -184,11 +185,11 @@ class JdbcItemRepositoryTest {
         JdbcItemRepository other = failingWith(208);
 
         assertSqlCause(assertThrows(IllegalStateException.class,
-                () -> other.update(new StockItem(1L, "toalhas", "unidade", 0))));
+                () -> other.update(new StockItem(1L, "toalhas", StockUnit.UNIT, 0))));
     }
 
     private static StockMovement exitOfSheets() {
-        return new StockMovement(new StockItem(1L, "lençóis", "unidade", 2), MovementType.EXIT, 6,
+        return new StockMovement(new StockItem(1L, "lençóis", StockUnit.UNIT, 2), MovementType.EXIT, 6,
                 ExitReason.DISCARD, LocalDateTime.of(2026, 11, 22, 10, 0),
                 new Manager(1L, "Rui Costa", "rui", "hash"));
     }
@@ -223,6 +224,6 @@ class JdbcItemRepositoryTest {
     void onUpdate_returnTrue_whenOneRowChanged() {
         JdbcItemRepository one = new JdbcItemRepository(new StatementDatabase(null, 1));
 
-        assertTrue(one.update(new StockItem(1L, "toalhas", "unidade", 0)));
+        assertTrue(one.update(new StockItem(1L, "toalhas", StockUnit.UNIT, 0)));
     }
 }

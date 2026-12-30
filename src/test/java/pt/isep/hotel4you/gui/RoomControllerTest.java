@@ -12,6 +12,7 @@ import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.RoomItem;
 import pt.isep.hotel4you.domain.RoomSummary;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockUnit;
 
 /** Tests the small helpers of the Quartos screen that run without a JavaFX toolkit. */
 class RoomControllerTest {
@@ -33,13 +34,13 @@ class RoomControllerTest {
     @Test
     @Tag("H4Y-190-AC-8")
     void onItemText_showNameAndStock_whenItemIsInCatalogue() {
-        assertEquals("toalhas (18)", RoomController.itemText(new StockItem(4L, "toalhas", "un", 18)));
+        assertEquals("toalhas (18)", RoomController.itemText(new StockItem(4L, "toalhas", StockUnit.UNIT, 18)));
     }
 
     @Test
     @Tag("H4Y-190-AC-8")
     void onItemText_showZero_whenItemHasNoStock() {
-        assertEquals("sofá (0)", RoomController.itemText(new StockItem(5L, "sofá", "un", 0)));
+        assertEquals("sofá (0)", RoomController.itemText(new StockItem(5L, "sofá", StockUnit.UNIT, 0)));
     }
 
     @Test
@@ -51,9 +52,9 @@ class RoomControllerTest {
     @Test
     @Tag("H4Y-190-AC-9")
     void onChoiceFor_returnCatalogueItem_whenRowItemIsInList() {
-        StockItem sofa = new StockItem(5L, "sofá", "un", 3);
-        StockItem towels = new StockItem(4L, "toalhas", "un", 18);
-        RoomItem row = new RoomItem(new StockItem(4L, "toalhas", "un", 20), 2);
+        StockItem sofa = new StockItem(5L, "sofá", StockUnit.UNIT, 3);
+        StockItem towels = new StockItem(4L, "toalhas", StockUnit.UNIT, 18);
+        RoomItem row = new RoomItem(new StockItem(4L, "toalhas", StockUnit.UNIT, 20), 2);
 
         assertSame(towels, RoomController.choiceFor(List.of(sofa, towels), row));
     }
@@ -61,15 +62,15 @@ class RoomControllerTest {
     @Test
     @Tag("H4Y-190-AC-9")
     void onChoiceFor_returnNull_whenRowItemIsNotInList() {
-        RoomItem row = new RoomItem(new StockItem(9L, "piano", "un", 1), 1);
+        RoomItem row = new RoomItem(new StockItem(9L, "piano", StockUnit.UNIT, 1), 1);
 
-        assertNull(RoomController.choiceFor(List.of(new StockItem(4L, "toalhas", "un", 18)), row));
+        assertNull(RoomController.choiceFor(List.of(new StockItem(4L, "toalhas", StockUnit.UNIT, 18)), row));
     }
 
     @Test
     @Tag("H4Y-190-AC-9")
     void onChoiceFor_returnNull_whenNoRowIsChosen() {
-        assertNull(RoomController.choiceFor(List.of(new StockItem(4L, "toalhas", "un", 18)), null));
+        assertNull(RoomController.choiceFor(List.of(new StockItem(4L, "toalhas", StockUnit.UNIT, 18)), null));
     }
 
     @Test

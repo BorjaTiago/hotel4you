@@ -12,6 +12,7 @@ import pt.isep.hotel4you.domain.RoomItem;
 import pt.isep.hotel4you.domain.RoomSummary;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockUnit;
 
 /** Stores rooms in SQL Server. */
 public class JdbcRoomRepository implements RoomRepository {
@@ -279,7 +280,8 @@ public class JdbcRoomRepository implements RoomRepository {
                 ResultSet result = statement.executeQuery()) {
             while (result.next()) {
                 StockItem item = new StockItem(result.getLong("id"), result.getString("name"),
-                        result.getString("unit"), result.getInt("stock_quantity"));
+                        StockUnit.fromStorage(result.getString("unit")),
+                        result.getInt("stock_quantity"));
                 roomItems.add(new RoomItem(item, result.getInt("quantity")));
             }
             return List.copyOf(roomItems);

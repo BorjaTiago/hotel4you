@@ -3,14 +3,18 @@ package pt.isep.hotel4you.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import pt.isep.hotel4you.domain.StockUnit;
 
 /** Checks one Order line, whatever the file format, and turns it into a {@link StockFileLine}. */
 public final class OrderLineValidator {
 
     private static final String BOX = "Box";
     private static final String UNIT = "Unit";
+    private static final String KILOGRAM = "Kilogram";
     private static final String EURO = "EUR";
     private static final int PRICE_SCALE = 4;
+    private static final int TAX_MAX_SCALE = 4;
+    private static final BigDecimal MAX_TAX_PERCENT = new BigDecimal("100");
 
     private OrderLineValidator() {
     }
@@ -69,8 +73,8 @@ public final class OrderLineValidator {
      * @param pricing the raw price, currency, VAT percentage and optional tax location
      * @return the checked line
      * @throws IllegalArgumentException if a field is missing, is not a valid number, the
-     *         quantity is not positive, the currency is not EUR, the unit is not Unit or Box,
-     *         or a Box has no count in Unit
+     *         quantity is not positive, the currency is not EUR, the unit is not Unit, Box or
+     *         Kilogram, or a Box has no count in Unit
      */
     public static StockFileLine validate(int line, OrderHeader header, RawProduct product,
             RawQuantity quantity, RawPricing pricing) {
@@ -85,22 +89,45 @@ public final class OrderLineValidator {
         }
         int amount = parseQuantity(quantityText, line);
         BigDecimal rawPrice = parseDecimal(priceText, "O preço da linha " + line);
-        BigDecimal taxPercent = parseDecimal(taxText, "A taxa de imposto da linha " + line);
+        BigDecimal taxPercent = parseTaxPercent(taxText, line);
         String unit = trim(quantity.uom());
-        boolean box = BOX.equalsIgnoreCase(unit);
-        if (!box && !UNIT.equalsIgnoreCase(unit)) {
+        StockUnit stockUnit;
+        int effectiveQuantity;
+        BigDecimal unitPrice;
+        if (BOX.equalsIgnoreCase(unit)) {
+            stockUnit = StockUnit.UNIT;
+            effectiveQuantity = boxUnitCount(trim(quantity.boxCount()), line);
+            unitPrice = rawPrice.multiply(BigDecimal.valueOf(amount))
+                    .divide(BigDecimal.valueOf(effectiveQuantity), PRICE_SCALE,
+                            RoundingMode.HALF_UP);
+        } else if (UNIT.equalsIgnoreCase(unit)) {
+            stockUnit = StockUnit.UNIT;
+            effectiveQuantity = amount;
+            unitPrice = rawPrice.setScale(PRICE_SCALE, RoundingMode.HALF_UP);
+        } else if (KILOGRAM.equalsIgnoreCase(unit)) {
+            stockUnit = StockUnit.KILOGRAM;
+            effectiveQuantity = amount;
+            unitPrice = rawPrice.setScale(PRICE_SCALE, RoundingMode.HALF_UP);
+        } else {
             throw new IllegalArgumentException(
-                    "A unidade da linha " + line + " tem de ser Unit ou Box.");
+                    "A unidade da linha " + line + " tem de ser Unit, Box ou Kilogram.");
         }
-        int effectiveQuantity = box ? boxUnitCount(trim(quantity.boxCount()), line) : amount;
-        BigDecimal unitPrice = box
-                ? rawPrice.multiply(BigDecimal.valueOf(amount))
-                        .divide(BigDecimal.valueOf(effectiveQuantity), PRICE_SCALE,
-                                RoundingMode.HALF_UP)
-                : rawPrice.setScale(PRICE_SCALE, RoundingMode.HALF_UP);
-        return new StockFileLine(trim(header.supplierName()), id, code, name, UNIT,
+        return new StockFileLine(trim(header.supplierName()), id, code, name, stockUnit,
                 effectiveQuantity, unitPrice, taxPercent, optional(pricing.taxLocation()),
                 optional(header.orderNumber()), header.orderDate());
+    }
+
+    private static BigDecimal parseTaxPercent(String text, int line) {
+        BigDecimal value = parseDecimal(text, "A taxa de imposto da linha " + line);
+        if (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(MAX_TAX_PERCENT) > 0) {
+            throw new IllegalArgumentException(
+                    "A taxa de imposto da linha " + line + " tem de estar entre 0 e 100.");
+        }
+        if (value.stripTrailingZeros().scale() > TAX_MAX_SCALE) {
+            throw new IllegalArgumentException("A taxa de imposto da linha " + line
+                    + " pode ter no máximo " + TAX_MAX_SCALE + " casas decimais.");
+        }
+        return value;
     }
 
     private static String optional(String value) {

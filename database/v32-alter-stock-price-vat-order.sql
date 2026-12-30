@@ -24,7 +24,7 @@ IF COL_LENGTH('items', 'unit_price') IS NULL
 GO
 
 IF COL_LENGTH('items', 'tax_percent') IS NULL
-    ALTER TABLE items ADD tax_percent DECIMAL(5, 2) NULL;
+    ALTER TABLE items ADD tax_percent DECIMAL(7, 4) NULL;
 GO
 
 IF COL_LENGTH('items', 'tax_location') IS NULL
@@ -38,7 +38,7 @@ GO
 
 IF OBJECT_ID('ck_items_tax_percent', 'C') IS NULL
     ALTER TABLE items ADD CONSTRAINT ck_items_tax_percent
-        CHECK (tax_percent IS NULL OR tax_percent >= 0);
+        CHECK (tax_percent IS NULL OR (tax_percent >= 0 AND tax_percent <= 100));
 GO
 
 IF OBJECT_ID('ck_items_tax_location', 'C') IS NULL
@@ -51,7 +51,7 @@ IF COL_LENGTH('stock_movements', 'unit_price') IS NULL
 GO
 
 IF COL_LENGTH('stock_movements', 'tax_percent') IS NULL
-    ALTER TABLE stock_movements ADD tax_percent DECIMAL(5, 2) NULL;
+    ALTER TABLE stock_movements ADD tax_percent DECIMAL(7, 4) NULL;
 GO
 
 IF COL_LENGTH('stock_movements', 'tax_location') IS NULL
@@ -65,7 +65,7 @@ GO
 
 IF OBJECT_ID('ck_stock_movements_tax_percent', 'C') IS NULL
     ALTER TABLE stock_movements ADD CONSTRAINT ck_stock_movements_tax_percent
-        CHECK (tax_percent IS NULL OR tax_percent >= 0);
+        CHECK (tax_percent IS NULL OR (tax_percent >= 0 AND tax_percent <= 100));
 GO
 
 IF OBJECT_ID('ck_stock_movements_tax_location', 'C') IS NULL
