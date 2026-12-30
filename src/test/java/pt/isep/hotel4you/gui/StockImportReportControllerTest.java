@@ -12,6 +12,7 @@ import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.User;
 import pt.isep.hotel4you.service.ImportSupplier;
@@ -24,7 +25,7 @@ class StockImportReportControllerTest {
 
     private static StockImport delivery(String... items) {
         List<StockMovement> entries = java.util.Arrays.stream(items)
-                .map(name -> new StockMovement(new StockItem(1L, name, "unidade", 5),
+                .map(name -> new StockMovement(new StockItem(1L, name, StockUnit.UNIT, 5),
                         MovementType.ENTRY, 5, null, LOADED_AT, MANAGER))
                 .toList();
         return new StockImport(3L, "Têxteis do Norte", LOADED_AT, StockFileFormat.XML, MANAGER,

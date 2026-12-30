@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.isep.hotel4you.domain.StockFileFormat;
+import pt.isep.hotel4you.domain.StockUnit;
 
 /** Tests that the JSON reader reads the Order supplier file and refuses other files. */
 class JsonStockFileReaderTest {
@@ -56,7 +57,7 @@ class JsonStockFileReaderTest {
         List<StockFileLine> lines = reader.read(orderJson(jsonLine(1), jsonLine(2)));
 
         assertEquals(2, lines.size());
-        assertEquals("Unit", lines.get(1).unit());
+        assertEquals(StockUnit.UNIT, lines.get(1).unit());
     }
 
     @Test
@@ -65,8 +66,18 @@ class JsonStockFileReaderTest {
         StockFileLine line = reader.read(
                 orderJson(jsonLine(1, "Box", "50", "500", "2.51", "EUR", "23"))).get(0);
 
-        assertEquals("Unit", line.unit());
+        assertEquals(StockUnit.UNIT, line.unit());
         assertEquals(500, line.quantity());
+    }
+
+    @Test
+    @Tag("H4Y-196-AC-1")
+    void onRead_returnKilogramUnit_whenLineIsInKilogram() {
+        StockFileLine line = reader.read(
+                orderJson(jsonLine(1, "Kilogram", "12", null, "1.50", "EUR", "6"))).get(0);
+
+        assertEquals(StockUnit.KILOGRAM, line.unit());
+        assertEquals(12, line.quantity());
     }
 
     @Test

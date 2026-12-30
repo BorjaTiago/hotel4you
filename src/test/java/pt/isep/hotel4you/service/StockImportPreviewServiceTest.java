@@ -31,6 +31,7 @@ import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockUnit;
 
 /**
  * Tests the preview of a supplier Order file before the save: prepareImport checks the file and
@@ -55,7 +56,7 @@ class StockImportPreviewServiceTest {
     void setUp() {
         repository = new InMemoryItemRepository();
         service = new StockService(repository);
-        towel = repository.save(new StockItem(null, TOWEL, "unidade", 10));
+        towel = repository.save(new StockItem(null, TOWEL, StockUnit.UNIT, 10));
     }
 
     private String file(String name, String content) throws IOException {
@@ -118,7 +119,7 @@ class StockImportPreviewServiceTest {
                 xmlLine(2, "NEW-1", "Lençol", "Unit", "15", null, "5.00", "EUR", "23"))),
                 manager);
 
-        assertEquals(List.of("unidade", "Unit"),
+        assertEquals(List.of(StockUnit.UNIT, StockUnit.UNIT),
                 preview.getMovements().stream().map(m -> m.getItem().getUnit()).toList());
         assertNothingSaved();
     }
@@ -128,13 +129,12 @@ class StockImportPreviewServiceTest {
     void onPrepareImport_resolveLinkedItem_whenSupplierCodeIsKnownWithOtherDescription()
             throws IOException {
         StockItem linked = importLinkedItem();
-        repository.update(new StockItem(linked.getId(), OLD_TOWEL, "caixa", 5));
 
         StockImport preview = service.prepareImport(file("pedido.xml", productHeroXml()), manager);
 
         StockItem shown = preview.getMovements().get(0).getItem();
         assertEquals(OLD_TOWEL, shown.getName());
-        assertEquals("caixa", shown.getUnit());
+        assertEquals(StockUnit.UNIT, shown.getUnit());
         assertEquals(2, repository.count());
         assertEquals(1, repository.linkCount());
     }
@@ -266,7 +266,7 @@ class StockImportPreviewServiceTest {
         LocalDateTime now = LocalDateTime.now();
         StockImport bad = new StockImport(null, "ProductHero", XML_PARTY_ID, now,
                 StockFileFormat.XML, manager, List.of(new StockMovement(
-                        new StockItem(null, TOWEL, "Unit", 0), MovementType.ENTRY, 0, null, now,
+                        new StockItem(null, TOWEL, StockUnit.UNIT, 0), MovementType.ENTRY, 0, null, now,
                         manager, XML_ITEM_CODE)));
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,

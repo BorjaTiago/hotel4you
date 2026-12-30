@@ -23,6 +23,7 @@ import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.User;
 
@@ -158,7 +159,7 @@ class JdbcItemImportTest {
     private static StockImport linkedDelivery(String partyId, String code) {
         User user = new Manager(1L, "Rui Costa", "rui", "hash");
         LocalDateTime now = LocalDateTime.of(2026, 12, 14, 10, 0);
-        StockMovement entry = new StockMovement(new StockItem(null, "Toalha", "unidade", 0),
+        StockMovement entry = new StockMovement(new StockItem(null, "Toalha", StockUnit.UNIT, 0),
                 MovementType.ENTRY, 40, null, now, user, code);
         return new StockImport(null, "Têxteis do Norte", partyId, now, StockFileFormat.XML, user,
                 List.of(entry));
@@ -230,7 +231,7 @@ class JdbcItemImportTest {
     private static StockImport towelDelivery() {
         User user = new Manager(1L, "Rui Costa", "rui", "hash");
         LocalDateTime now = LocalDateTime.of(2026, 11, 27, 10, 0);
-        StockMovement entry = new StockMovement(new StockItem(null, "Toalha", "unidade", 0),
+        StockMovement entry = new StockMovement(new StockItem(null, "Toalha", StockUnit.UNIT, 0),
                 MovementType.ENTRY, 40, null, now, user);
         return new StockImport(null, "Têxteis do Norte", now, StockFileFormat.XML, user,
                 List.of(entry));

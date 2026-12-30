@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import pt.isep.hotel4you.domain.StockFileFormat;
+import pt.isep.hotel4you.domain.StockUnit;
 
 /** Tests that the XML reader reads the Order supplier file and refuses other files. */
 class XmlStockFileReaderTest {
@@ -43,7 +44,7 @@ class XmlStockFileReaderTest {
         assertEquals("11PT920", line.supplierPartyId());
         assertEquals("PZ-1989", line.supplierItemCode());
         assertEquals("Toalha de banho 400g cinza", line.itemName());
-        assertEquals("Unit", line.unit());
+        assertEquals(StockUnit.UNIT, line.unit());
         assertEquals(500, line.quantity());
         assertEquals(0, new BigDecimal("2.51").compareTo(line.unitPrice()));
         assertEquals(0, new BigDecimal("23").compareTo(line.taxPercent()));
@@ -64,8 +65,18 @@ class XmlStockFileReaderTest {
         StockFileLine line = reader.read(
                 orderXml(xmlLine(1, "Box", "50", "500", "2.51", "EUR", "23"))).get(0);
 
-        assertEquals("Unit", line.unit());
+        assertEquals(StockUnit.UNIT, line.unit());
         assertEquals(500, line.quantity());
+    }
+
+    @Test
+    @Tag("H4Y-196-AC-1")
+    void onRead_returnKilogramUnit_whenLineIsInKilogram() {
+        StockFileLine line = reader.read(
+                orderXml(xmlLine(1, "Kilogram", "25", null, "1.80", "EUR", "6"))).get(0);
+
+        assertEquals(StockUnit.KILOGRAM, line.unit());
+        assertEquals(25, line.quantity());
     }
 
     @Test

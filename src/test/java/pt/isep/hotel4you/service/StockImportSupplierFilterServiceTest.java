@@ -16,6 +16,7 @@ import pt.isep.hotel4you.domain.RestaurantStaff;
 import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.StockMovement;
 import pt.isep.hotel4you.domain.User;
 
@@ -35,7 +36,7 @@ class StockImportSupplierFilterServiceTest {
 
     private StockImport saveImport(String name, String partyId, int day) {
         LocalDateTime loadedAt = LocalDateTime.of(2026, 12, day, 10, 0);
-        StockMovement entry = new StockMovement(new StockItem(null, "Toalha", "unidade", 0),
+        StockMovement entry = new StockMovement(new StockItem(null, "Toalha", StockUnit.UNIT, 0),
                 MovementType.ENTRY, 5, null, loadedAt, manager);
         return repository.saveImport(new StockImport(null, name, partyId, loadedAt,
                 StockFileFormat.XML, manager, List.of(entry)));

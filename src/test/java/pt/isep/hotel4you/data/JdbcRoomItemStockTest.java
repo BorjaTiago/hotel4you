@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import pt.isep.hotel4you.domain.Manager;
 import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.StockItem;
+import pt.isep.hotel4you.domain.StockUnit;
 import pt.isep.hotel4you.domain.StockMovement;
 
 /** Tests that a room item and its stock movement are saved in one transaction, without a real database. */
@@ -28,7 +29,7 @@ class JdbcRoomItemStockTest {
 
     private final RecordingDatabase database = new RecordingDatabase();
     private final JdbcRoomRepository repository = new JdbcRoomRepository(database);
-    private final StockItem towels = new StockItem(4L, "toalhas", "un", 20);
+    private final StockItem towels = new StockItem(4L, "toalhas", StockUnit.UNIT, 20);
     private final Manager manager = new Manager(1L, "Rui Costa", "rui", HASH);
 
     @Test
