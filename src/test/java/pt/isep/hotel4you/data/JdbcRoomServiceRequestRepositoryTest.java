@@ -1,7 +1,6 @@
 package pt.isep.hotel4you.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -15,7 +14,6 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Tag;
@@ -60,17 +58,31 @@ class JdbcRoomServiceRequestRepositoryTest {
 
     @Test
     @Tag("H4Y-110-AC-1")
-    void onSave_keepNullPrice_whenCatalogueHasNoPrice() {
+    @Tag("H4Y-214-AC-3")
+    void onSave_throwAndInsertNothing_whenCatalogueHasNoPrice() {
         database.price = null;
 
-        RoomServiceRequest request = repository.save(202, RoomServiceType.FOOD).orElseThrow();
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> repository.save(202, RoomServiceType.DRINK));
 
-        assertNull(request.getUnitPrice());
-        assertEquals(Arrays.asList("Comida", 3L, null, 202), database.bound);
+        assertEquals("Falta o preço do serviço Bebida. O gestor tem de definir o preço em Preços extra.",
+                error.getMessage());
+        assertEquals(1, database.sql.size());
+        assertEquals(List.of("Bebidas"), database.bound);
+    }
+
+    @Test
+    @Tag("H4Y-214-AC-3")
+    void onSave_saveRequest_whenCataloguePriceIsZero() {
+        database.price = new BigDecimal("0.00");
+
+        assertEquals(new BigDecimal("0.00"),
+                repository.save(202, RoomServiceType.DRINK).orElseThrow().getUnitPrice());
     }
 
     @Test
     @Tag("H4Y-110-AC-2")
+    @Tag("H4Y-214-AC-4")
     void onSave_returnEmpty_whenRoomHasNoCheckIn() {
         database.insertedRows = 0;
 

@@ -45,7 +45,7 @@ public class RoomServiceRequestService {
      * @throws IllegalArgumentException if the room number is missing or invalid, or the type is
      *         missing
      * @throws RoomNotOccupiedException if the room has no reservation with check-in
-     * @throws IllegalStateException if the database is not available
+     * @throws IllegalStateException if the service has no price or the database is not available
      */
     public RoomServiceRequest register(String roomNumber, RoomServiceType type, User actor) {
         requireRoomServicePermission(actor);

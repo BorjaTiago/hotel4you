@@ -57,6 +57,16 @@ public class ReservationExtrasService {
     }
 
     /**
+     * Reads the room service requests of the stay. Each request is a one-time charge.
+     * @param reservationId the reservation identifier
+     * @param actor the logged-in user
+     * @return the requests with a price, oldest first
+     */
+    public List<ReservationExtra> listRoomServiceRequests(long reservationId, User actor) {
+        return listIncluded(reservationId, ExtraType.ROOM_SERVICE, actor);
+    }
+
+    /**
      * Adds a priced room extra to an active reservation. A different view replaces the old view.
      * @param reservationId the reservation identifier
      * @param extraPriceId the catalogue identifier

@@ -23,7 +23,7 @@ public class RoomServiceRequest {
      * @param reservationId the reservation with check-in of the room
      * @param roomNumber the room number
      * @param type the service type
-     * @param unitPrice the catalogue price copied at the request, or null if not set
+     * @param unitPrice the catalogue price copied at the request
      * @param requestedAt the date and time of the request
      */
     public RoomServiceRequest(long id, long reservationId, int roomNumber, RoomServiceType type,
@@ -44,7 +44,7 @@ public class RoomServiceRequest {
     public int getRoomNumber() { return roomNumber; }
     /** @return the service type */
     public RoomServiceType getType() { return type; }
-    /** @return the price copied at the request, or null if the catalogue has no price */
+    /** @return the price copied at the request */
     public BigDecimal getUnitPrice() { return unitPrice; }
     /** @return the date and time of the request */
     public LocalDateTime getRequestedAt() { return requestedAt; }
