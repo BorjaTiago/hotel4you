@@ -82,6 +82,7 @@ class CardCheckOutFacadeTest {
 
     @Test
     @Tag("H4Y-151-AC-1")
+    @Tag("H4Y-215-AC-3")
     void onCheckOut_deactivateCardAndKeepEntries_whenReservationHasCard() {
         checkedInWithEntry();
 

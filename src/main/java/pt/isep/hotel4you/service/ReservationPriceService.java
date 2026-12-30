@@ -47,11 +47,31 @@ public class ReservationPriceService {
      * @throws IllegalStateException if the room is missing or the data cannot be read
      */
     public ReservationPrice quote(long reservationId, User actor) {
+        return quote(findReservation(reservationId, actor));
+    }
+
+    /**
+     * Reads the bill for a checked-in reservation before any change of state.
+     * @param reservationId the reservation identifier
+     * @param actor the logged-in user
+     * @return the bill shown before check-out
+     */
+    public ReservationPrice previewCheckout(long reservationId, User actor) {
+        Reservation reservation = findReservation(reservationId, actor);
+        reservation.checkCanCheckOut();
+        return quote(reservation);
+    }
+
+    private Reservation findReservation(long reservationId, User actor) {
         if (!Permission.MANAGE_RESERVATIONS.allows(actor)) {
             throw new AccessDeniedException("Não tem permissão para gerir reservas.");
         }
-        Reservation reservation = reservations.findById(reservationId)
+        return reservations.findById(reservationId)
                 .orElseThrow(ReservationNotFoundException::new);
+    }
+
+    private ReservationPrice quote(Reservation reservation) {
+        long reservationId = reservation.getId();
         Room room = rooms.findById(reservation.getRoomId())
                 .orElseThrow(() -> new IllegalStateException("O quarto da reserva não existe."));
         BigDecimal basePrice = ReservationService.findBasePrice(roomTypes, room.getRoomTypeName());
@@ -59,7 +79,9 @@ public class ReservationPriceService {
         List<ReservationExtra> roomExtras = extras.findByReservation(reservationId, ExtraType.ROOM_EXTRA);
         List<ReservationExtra> paidServices = extras.findByReservation(reservationId, ExtraType.PAID_SERVICE);
         BigDecimal oneTimeCharges = sum(roomExtras, true).add(sum(paidServices, true));
-        return new ReservationPrice(basePrice, sum(roomExtras, false), sum(paidServices, false), nights, oneTimeCharges);
+        return new ReservationPrice(basePrice, sum(roomExtras, false), sum(paidServices, false), nights,
+                oneTimeCharges, reservations.roomServiceCharges(reservationId),
+                reservations.findStockCharges(reservationId));
     }
 
     private static BigDecimal sum(List<ReservationExtra> entries, boolean chargedOnce) {

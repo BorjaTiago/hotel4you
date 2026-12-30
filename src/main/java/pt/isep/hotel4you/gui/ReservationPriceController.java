@@ -77,7 +77,9 @@ public class ReservationPriceController {
                 message.setText(totalText(price));
             } else {
                 breakdown.setText(breakdown.getText() + "\nPreço por noite: " + money(price.pricePerNight())
-                        + "\nExtras cobrados uma vez: " + money(price.oneTimeCharges()));
+                        + "\nExtras cobrados uma vez: " + money(price.oneTimeCharges())
+                        + "\nServiço de quarto: " + money(price.roomServiceCharges())
+                        + "\nProdutos consumidos com IVA: " + money(price.stockTotal()));
                 total.setText(totalText(price));
             }
         } catch (AccessDeniedException | ReservationNotFoundException | IllegalStateException error) {

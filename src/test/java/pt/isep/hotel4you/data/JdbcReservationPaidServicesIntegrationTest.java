@@ -118,23 +118,23 @@ class JdbcReservationPaidServicesIntegrationTest {
                             "Vista montanha", ExtraType.ROOM_EXTRA, new BigDecimal("15.00"));
                     var spa = new ExtraService(fixture.spaId(), "Spa", ExtraType.PAID_SERVICE, new BigDecimal("40.00"));
 
-                    assertEquals(new BigDecimal("240.00"), active(reservations, id).totalPrice());
+                    assertEquals(new BigDecimal("250.00"), active(reservations, id).totalPrice());
                     assertEquals(EditResult.ACCEPTED, repository.add(id, sea, mountain.getId()));
-                    assertEquals(new BigDecimal("285.00"), active(reservations, id).totalPrice());
+                    assertEquals(new BigDecimal("295.00"), active(reservations, id).totalPrice());
                     assertTrue(reservations.checkIn(id));
                     assertEquals(EditResult.ACCEPTED, repository.add(id, mountain, sea.getId()));
                     assertEquals(List.of(new ReservationExtra(mountain.getId(), mountain.getName(), mountain.getPrice())),
                             repository.findByReservation(id, ExtraType.ROOM_EXTRA));
-                    assertEquals(new BigDecimal("285.00"), active(reservations, id).totalPrice());
+                    assertEquals(new BigDecimal("295.00"), active(reservations, id).totalPrice());
                     assertEquals(EditResult.ACCEPTED, repository.add(id, sea, mountain.getId()));
                     assertEquals(EditResult.ACCEPTED, repository.add(id, spa, null));
                     assertEquals(EditResult.ALREADY_INCLUDED, repository.add(id, spa, null));
-                    assertEquals(new BigDecimal("325.00"), active(reservations, id).totalPrice());
+                    assertEquals(new BigDecimal("335.00"), active(reservations, id).totalPrice());
                     assertEquals(prices.quote(id, actor).total(), active(reservations, id).totalPrice());
                     assertTrue(repository.remove(id, sea.getId(), ExtraType.ROOM_EXTRA, false));
-                    assertEquals(new BigDecimal("280.00"), active(reservations, id).totalPrice());
+                    assertEquals(new BigDecimal("290.00"), active(reservations, id).totalPrice());
                     assertTrue(repository.remove(id, spa.getId(), ExtraType.PAID_SERVICE, true));
-                    assertEquals(new BigDecimal("240.00"), active(reservations, id).totalPrice());
+                    assertEquals(new BigDecimal("250.00"), active(reservations, id).totalPrice());
 
                     update(connection, "UPDATE room_types SET base_price = NULL WHERE id = ?", typeId);
                     assertNull(active(reservations, id).totalPrice());
@@ -153,6 +153,49 @@ class JdbcReservationPaidServicesIntegrationTest {
 
     private static ReservationSummary active(JdbcReservationRepository reservations, long id) {
         return reservations.findActive().stream().filter(row -> row.id() == id).findFirst().orElseThrow();
+    }
+
+    @Test
+    @Tag("H4Y-215-AC-1")
+    @Tag("H4Y-215-AC-7")
+    void onPreviewCheckout_matchListTotal_whenBillIncludesAProductAndRoomService() throws SQLException {
+        var reservations = new JdbcReservationRepository(database);
+        var pricing = new ReservationPriceService(reservations, new JdbcRoomRepository(database),
+                new JdbcRoomTypeRepository(database), repository);
+        var actor = new Receptionist(1L, "Reception", "reception", "hash");
+        try (Connection connection = database.connect()) {
+            assertTrue(connection.getCatalog().startsWith("hotel4you_test_"),
+                    "Use a disposable SQL Server database named hotel4you_test_*.");
+            String type = "test_" + UUID.randomUUID().toString().substring(0, 12);
+            long typeId = number(connection, """
+                    INSERT INTO room_types (name, capacity, base_price) OUTPUT INSERTED.id VALUES (?, 2, 80.00)
+                    """, type);
+            Fixture fixture = seed(connection, type);
+            long itemId = number(connection, """
+                    INSERT INTO items (name, unit) OUTPUT INSERTED.id VALUES (?, 'Unit')
+                    """, "Bill test " + UUID.randomUUID());
+            try {
+                long reservationId = fixture.reservationId();
+                assertTrue(reservations.checkIn(reservationId));
+                update(connection, """
+                        INSERT INTO stock_movements (item_id, type, quantity, moved_at, user_id,
+                            reservation_id, charged_unit_price, charged_vat_percent, charged_vat_amount)
+                        SELECT ?, 'use', 2, SYSDATETIME(), created_by_user_id, id, 2.50, 23, 1.15
+                        FROM reservations WHERE id = ?
+                        """, itemId, reservationId);
+
+                var bill = pricing.previewCheckout(reservationId, actor);
+                assertEquals(new BigDecimal("10.00"), bill.roomServiceCharges());
+                assertEquals(new BigDecimal("6.15"), bill.stockCharges().getFirst().total());
+                assertEquals(new BigDecimal("256.15"), bill.total());
+                assertEquals(bill.total(), active(reservations, reservationId).totalPrice());
+            } finally {
+                update(connection, "DELETE FROM stock_movements WHERE item_id = ?", itemId);
+                update(connection, "DELETE FROM items WHERE id = ?", itemId);
+                deleteFixture(connection, fixture);
+                update(connection, "DELETE FROM room_types WHERE id = ?", typeId);
+            }
+        }
     }
 
     private static Fixture seed(Connection connection) throws SQLException {

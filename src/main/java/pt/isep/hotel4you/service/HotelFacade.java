@@ -418,6 +418,16 @@ public class HotelFacade {
     }
 
     /**
+     * Previews a checked-in reservation bill before check-out.
+     * @param reservationId the reservation identifier
+     * @param actor the logged-in user
+     * @return the bill
+     */
+    public ReservationPrice previewCheckout(long reservationId, User actor) {
+        return reservationPriceService.previewCheckout(reservationId, actor);
+    }
+
+    /**
      * Sets the catalogue price per night or per room service request.
      * @param extra the selected catalogue entry
      * @param price the new catalogue price

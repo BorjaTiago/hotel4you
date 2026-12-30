@@ -1,5 +1,6 @@
 package pt.isep.hotel4you.data;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -11,6 +12,7 @@ import pt.isep.hotel4you.domain.ReservationSummary;
 import pt.isep.hotel4you.domain.ClientReservation;
 import pt.isep.hotel4you.domain.Reservation;
 import pt.isep.hotel4you.domain.ReservationStatus;
+import pt.isep.hotel4you.domain.ReservationStockCharge;
 
 /** Own reservation fixtures for availability and reservation tests. */
 public class InMemoryReservationRepository implements ReservationRepository {
@@ -19,6 +21,8 @@ public class InMemoryReservationRepository implements ReservationRepository {
     private final Map<Long, Integer> roomNumbers = new HashMap<>();
     private final Map<Long, String[]> clients = new HashMap<>();
     private final Map<Long, String> locationNames = new HashMap<>();
+    private final Map<Long, BigDecimal> roomServiceCharges = new HashMap<>();
+    private final Map<Long, List<ReservationStockCharge>> stockCharges = new HashMap<>();
     private long nextId = 100;
     public int findByRoomCalls;
     public int findByRoomsCalls;
@@ -110,6 +114,24 @@ public class InMemoryReservationRepository implements ReservationRepository {
     @Override
     public Optional<Reservation> findById(long id) {
         return reservations.stream().filter(value -> Objects.equals(value.getId(), id)).findFirst();
+    }
+
+    public void addRoomServiceCharge(long reservationId, BigDecimal amount) {
+        roomServiceCharges.merge(reservationId, amount, BigDecimal::add);
+    }
+
+    public void addStockCharge(long reservationId, ReservationStockCharge charge) {
+        stockCharges.computeIfAbsent(reservationId, ignored -> new ArrayList<>()).add(charge);
+    }
+
+    @Override
+    public BigDecimal roomServiceCharges(long reservationId) {
+        return roomServiceCharges.getOrDefault(reservationId, BigDecimal.ZERO);
+    }
+
+    @Override
+    public List<ReservationStockCharge> findStockCharges(long reservationId) {
+        return List.copyOf(stockCharges.getOrDefault(reservationId, List.of()));
     }
 
     @Override

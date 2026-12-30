@@ -17,6 +17,7 @@ import pt.isep.hotel4you.domain.ExtraType;
 import pt.isep.hotel4you.domain.Receptionist;
 import pt.isep.hotel4you.domain.Reservation;
 import pt.isep.hotel4you.domain.ReservationStatus;
+import pt.isep.hotel4you.domain.ReservationStockCharge;
 import pt.isep.hotel4you.domain.Room;
 import pt.isep.hotel4you.domain.RoomType;
 
@@ -117,5 +118,47 @@ class ReservationPriceServiceTest {
         assertEquals(new BigDecimal("405.00"), price.total());
         assertThrows(AccessDeniedException.class, () -> pricing.quote(THREE_NIGHTS, null));
         assertThrows(ReservationNotFoundException.class, () -> pricing.quote(99L, actor));
+    }
+
+    @Test
+    @Tag("H4Y-215-AC-6")
+    void onPreviewCheckout_rejectBill_whenTheReservationHasNoCheckIn() {
+        assertThrows(IllegalStateException.class, () -> pricing.previewCheckout(THREE_NIGHTS, actor));
+    }
+
+    @Test
+    @Tag("H4Y-215-AC-4")
+    @Tag("H4Y-215-AC-5")
+    void onPreviewCheckout_returnStayOnlyAndKeepCheckIn_whenThereAreNoExtras() {
+        reservations.checkIn(THREE_NIGHTS);
+
+        var bill = pricing.previewCheckout(THREE_NIGHTS, actor);
+
+        assertEquals(new BigDecimal("240.00"), bill.total());
+        assertTrue(bill.stockCharges().isEmpty());
+        assertEquals(ReservationStatus.CHECKED_IN, reservations.findById(THREE_NIGHTS).orElseThrow().getStatus());
+    }
+
+    @Test
+    @Tag("H4Y-213-AC-1")
+    @Tag("H4Y-213-AC-2")
+    @Tag("H4Y-215-AC-1")
+    @Tag("H4Y-215-AC-2")
+    @Tag("H4Y-215-AC-7")
+    void onPreviewCheckout_addRoomServiceAndProductVatOnce_whenStayHasSeveralNights() {
+        extras.addExtra(THREE_NIGHTS, SEA, actor);
+        reservations.checkIn(THREE_NIGHTS);
+        var water = new ReservationStockCharge("Água", 2, new BigDecimal("2.50"),
+                new BigDecimal("23"), new BigDecimal("1.15"));
+        reservations.addStockCharge(THREE_NIGHTS, water);
+        reservations.addRoomServiceCharge(THREE_NIGHTS, new BigDecimal("9.00"));
+
+        var bill = pricing.previewCheckout(THREE_NIGHTS, actor);
+
+        assertEquals(new BigDecimal("95.00"), bill.pricePerNight());
+        assertEquals(new BigDecimal("9.00"), bill.roomServiceCharges());
+        assertEquals(new BigDecimal("6.15"), bill.stockCharges().getFirst().total());
+        assertEquals(new BigDecimal("300.15"), bill.total());
+        assertEquals(pricing.quote(THREE_NIGHTS, actor).total(), bill.total());
     }
 }
