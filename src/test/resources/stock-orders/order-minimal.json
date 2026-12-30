@@ -1,0 +1,28 @@
+{
+  "Order": {
+    "Header": {
+      "SupplierParty": {
+        "PartyIdentifier": "11PT920",
+        "NameAddress": {"Name": "ProductHero"}
+      }
+    },
+    "Line": [
+      {
+        "LineNumber": 1,
+        "Product": {
+          "ProductIdentifier": [{"Agency": "Supplier", "Code": "C-1"}],
+          "ProductDescription": "Lençol"
+        },
+        "Quantity": {"Value": {"UOM": "Unit", "Value": 10}},
+        "PricePerUnit": {
+          "CurrencyValue": {"CurrencyType": "EUR", "Value": 4.2},
+          "Value": {"UOM": "Unit", "Value": 1}
+        },
+        "MonetaryAdjustment": {
+          "AdjustmentType": "Tax",
+          "TaxAdjustment": {"TaxType": "VAT", "TaxPercent": 23}
+        }
+      }
+    ]
+  }
+}

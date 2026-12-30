@@ -1,0 +1,30 @@
+{
+  "Order": {
+    "Header": {
+      "OrderNumber": "ORD-2",
+      "OrderDate": "2026-10-05",
+      "SupplierParty": {
+        "PartyIdentifier": "11PT920",
+        "NameAddress": {"Name": "ProductHero"}
+      }
+    },
+    "Line": [
+      {
+        "LineNumber": 1,
+        "Product": {
+          "ProductIdentifier": [{"Agency": "Supplier", "Code": "PZ-1"}],
+          "ProductDescription": "Toalha"
+        },
+        "Quantity": {"Value": {"UOM": "Unit", "Value": 50}},
+        "PricePerUnit": {
+          "CurrencyValue": {"CurrencyType": "EUR", "Value": 0.251},
+          "Value": {"UOM": "Unit", "Value": 1}
+        },
+        "MonetaryAdjustment": {
+          "AdjustmentType": "Tax",
+          "TaxAdjustment": {"TaxType": "VAT", "TaxPercent": 23, "TaxLocation": "PT"}
+        }
+      }
+    ]
+  }
+}

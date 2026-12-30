@@ -3,7 +3,10 @@ package pt.isep.hotel4you.utils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.net.URISyntaxException;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 
 /** Shared Order test data: the sample files and small builders for Order XML and JSON. */
 public final class OrderTestFixtures {
@@ -29,6 +32,18 @@ public final class OrderTestFixtures {
 
     public static String cateringJson() {
         return loadResource("catering.json");
+    }
+
+    public static String resourcePath(String name) {
+        URL url = OrderTestFixtures.class.getResource(RESOURCE_DIR + name);
+        if (url == null) {
+            throw new IllegalArgumentException("Test resource not found: " + name);
+        }
+        try {
+            return Path.of(url.toURI()).toString();
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException("Invalid test resource URI: " + name, e);
+        }
     }
 
     public static String loadResource(String name) {
