@@ -80,6 +80,16 @@ class JdbcReservationCheckInOutTest {
     }
 
     @Test
+    @Tag("H4Y-212-AC-5")
+    void onCheckOut_keepDates_whenReservationCloses() {
+        repository.checkOut(5L);
+
+        assertFalse(sql().contains("start_date"));
+        assertFalse(sql().contains("end_date"));
+        assertFalse(sql().contains("DELETE"));
+    }
+
+    @Test
     @Tag("H4Y-82-AC-6")
     void onCheckOut_returnFalse_whenNoRowChanges() {
         database.updated = 0;

@@ -10,7 +10,7 @@ public enum ReservationStatus {
     CANCELLED,
     /** The guest has checked in. */
     CHECKED_IN,
-    /** The guest has checked out. */
+    /** The guest has checked out. The room is free again for new bookings (Q-68). */
     CHECKED_OUT;
 
     /**
