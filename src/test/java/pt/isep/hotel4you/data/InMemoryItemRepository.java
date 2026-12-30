@@ -11,6 +11,7 @@ import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockPricing;
 
 /** Keeps stock items in memory. Unit tests use it instead of the database. */
 public class InMemoryItemRepository implements ItemRepository {
@@ -142,15 +143,16 @@ public class InMemoryItemRepository implements ItemRepository {
                     item.getStockQuantity() + movement.getQuantity(), latestPrice, latestTax,
                     latestLocation);
             newItems.put(changed.getId(), changed);
-            saved.add(new StockMovement(changed, MovementType.ENTRY, movement.getQuantity(), null,
-                    movement.getDateTime(), movement.getUser(), supplierItemCode, unitPrice,
-                    taxPercent, taxLocation));
+            saved.add(StockMovement.importedEntry(changed, movement.getQuantity(),
+                    movement.getDateTime(), movement.getUser(), supplierItemCode,
+                    new StockPricing(unitPrice, taxPercent, taxLocation)));
         }
         String orderNumber = isPresent(stockImport.getOrderNumber())
                 ? stockImport.getOrderNumber() : null;
         StockImport result = new StockImport(nextImportId++, stockImport.getSupplierName(),
                 supplierPartyId, stockImport.getImportedAt(), stockImport.getFileFormat(),
-                stockImport.getUser(), saved, orderNumber, stockImport.getOrderDate());
+                stockImport.getUser(), saved)
+                .withOrder(orderNumber, stockImport.getOrderDate());
         items.clear();
         items.putAll(newItems);
         links.clear();

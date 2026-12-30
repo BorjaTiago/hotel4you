@@ -33,7 +33,7 @@ public class StockImport {
      */
     public StockImport(Long id, String supplierName, LocalDateTime importedAt,
             StockFileFormat fileFormat, User user, List<StockMovement> movements) {
-        this(id, supplierName, null, importedAt, fileFormat, user, movements, null, null);
+        this(id, supplierName, null, importedAt, fileFormat, user, movements);
     }
 
     /**
@@ -50,27 +50,6 @@ public class StockImport {
     public StockImport(Long id, String supplierName, String supplierPartyId,
             LocalDateTime importedAt, StockFileFormat fileFormat, User user,
             List<StockMovement> movements) {
-        this(id, supplierName, supplierPartyId, importedAt, fileFormat, user, movements, null,
-                null);
-    }
-
-    /**
-     * Creates a stock import with its supplier party and order header data.
-     *
-     * @param id the identifier, or null if the import is not saved yet
-     * @param supplierName the supplier of the file
-     * @param supplierPartyId the identifier of the supplier party, or null if there is none
-     * @param importedAt the date and time of the load
-     * @param fileFormat the format of the file
-     * @param user the user who loaded the file
-     * @param movements the entry movement of each item, in the order of the file
-     * @param orderNumber the order number from the file header, or null
-     * @param orderDate the order date from the file header, or null
-     */
-    @SuppressWarnings("java:S107")
-    public StockImport(Long id, String supplierName, String supplierPartyId,
-            LocalDateTime importedAt, StockFileFormat fileFormat, User user,
-            List<StockMovement> movements, String orderNumber, LocalDate orderDate) {
         this.id = id;
         this.supplierName = supplierName;
         this.supplierPartyId = supplierPartyId;
@@ -78,8 +57,31 @@ public class StockImport {
         this.fileFormat = fileFormat;
         this.user = user;
         this.movements = List.copyOf(movements);
+        this.orderNumber = null;
+        this.orderDate = null;
+    }
+
+    private StockImport(StockImport base, String orderNumber, LocalDate orderDate) {
+        this.id = base.id;
+        this.supplierName = base.supplierName;
+        this.supplierPartyId = base.supplierPartyId;
+        this.importedAt = base.importedAt;
+        this.fileFormat = base.fileFormat;
+        this.user = base.user;
+        this.movements = base.movements;
         this.orderNumber = orderNumber;
         this.orderDate = orderDate;
+    }
+
+    /**
+     * Returns a copy of this import with the order number and date from the supplier file header.
+     *
+     * @param orderNumber the order number from the file header, or null
+     * @param orderDate the order date from the file header, or null
+     * @return a stock import with the order header data
+     */
+    public StockImport withOrder(String orderNumber, LocalDate orderDate) {
+        return new StockImport(this, orderNumber, orderDate);
     }
 
     /**

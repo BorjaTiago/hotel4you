@@ -20,6 +20,7 @@ import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockPricing;
 import pt.isep.hotel4you.domain.User;
 
 /**
@@ -290,7 +291,7 @@ public class JdbcItemRepository implements ItemRepository {
         }
         return new StockImport(importId, stockImport.getSupplierName(), supplierPartyId,
                 stockImport.getImportedAt(), stockImport.getFileFormat(), stockImport.getUser(),
-                saved, orderNumber, orderDate);
+                saved).withOrder(orderNumber, orderDate);
     }
 
     private static StockMovement insertImportEntry(Connection connection, long importId,
@@ -345,9 +346,9 @@ public class JdbcItemRepository implements ItemRepository {
         StockItem changed = new StockItem(item.getId(), item.getName(), item.getUnit(),
                 item.getStockQuantity() + movement.getQuantity(), latestPrice, latestTax,
                 latestLocation);
-        return new StockMovement(changed, MovementType.ENTRY, movement.getQuantity(), null,
-                movement.getDateTime(), movement.getUser(), supplierItemCode, unitPrice, taxPercent,
-                taxLocation);
+        return StockMovement.importedEntry(changed, movement.getQuantity(), movement.getDateTime(),
+                movement.getUser(), supplierItemCode,
+                new StockPricing(unitPrice, taxPercent, taxLocation));
     }
 
     private static boolean isPresent(String text) {
@@ -497,15 +498,16 @@ public class JdbcItemRepository implements ItemRepository {
                     row.getString("unit"), row.getInt("stock_quantity"),
                     row.getBigDecimal("item_unit_price"), row.getBigDecimal("item_tax_percent"),
                     row.getString("item_tax_location"));
-            movements.add(new StockMovement(item, MovementType.ENTRY, row.getInt("quantity"),
-                    null, row.getObject("moved_at", LocalDateTime.class), user, null,
-                    row.getBigDecimal("move_unit_price"), row.getBigDecimal("move_tax_percent"),
-                    row.getString("move_tax_location")));
+            movements.add(StockMovement.importedEntry(item, row.getInt("quantity"),
+                    row.getObject("moved_at", LocalDateTime.class), user, null,
+                    new StockPricing(row.getBigDecimal("move_unit_price"),
+                            row.getBigDecimal("move_tax_percent"),
+                            row.getString("move_tax_location"))));
         }
 
         private StockImport toImport() {
             return new StockImport(id, supplierName, supplierPartyId, importedAt, fileFormat, user,
-                    movements, orderNumber, orderDate);
+                    movements).withOrder(orderNumber, orderDate);
         }
     }
 

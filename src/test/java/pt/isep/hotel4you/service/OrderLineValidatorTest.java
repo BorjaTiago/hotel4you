@@ -15,8 +15,11 @@ class OrderLineValidatorTest {
     private static StockFileLine validate(String partyId, String itemCode, String itemName,
             String uom, String quantity, String boxCount, String price, String currency,
             String tax) {
-        return OrderLineValidator.validate(2, "ProductHero", partyId, itemCode, itemName, uom,
-                quantity, boxCount, price, currency, tax);
+        return OrderLineValidator.validate(2,
+                new OrderLineValidator.OrderHeader("ProductHero", partyId, null, null),
+                new OrderLineValidator.RawProduct(itemCode, itemName),
+                new OrderLineValidator.RawQuantity(uom, quantity, boxCount),
+                new OrderLineValidator.RawPricing(price, currency, tax, null));
     }
 
     private static void assertRefused(String message, String partyId, String itemCode,

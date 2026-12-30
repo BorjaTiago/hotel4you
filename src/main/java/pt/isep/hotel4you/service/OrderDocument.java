@@ -40,37 +40,37 @@ record OrderDocument(
         }
         Optional<Header> optHeader = Optional.ofNullable(header);
         Optional<SupplierParty> party = optHeader.map(Header::supplierParty);
-        String orderNumber = optHeader.map(Header::orderNumber).orElse(null);
-        LocalDate orderDate = optHeader.map(Header::orderDate)
-                .map(OrderDocument::parseOrderDate)
-                .orElse(null);
+        OrderLineValidator.OrderHeader orderHeader = new OrderLineValidator.OrderHeader(
+                party.map(SupplierParty::nameAddress).map(NameAddress::name).orElse(null),
+                party.map(SupplierParty::partyIdentifier).orElse(null),
+                optHeader.map(Header::orderNumber).orElse(null),
+                optHeader.map(Header::orderDate).map(OrderDocument::parseOrderDate).orElse(null));
         return IntStream.rangeClosed(1, lines.size())
-                .mapToObj(number -> validate(party, orderNumber, orderDate,
-                        lines.get(number - 1), number))
+                .mapToObj(number -> validate(orderHeader, lines.get(number - 1), number))
                 .toList();
     }
 
-    private static StockFileLine validate(Optional<SupplierParty> party, String orderNumber,
-            LocalDate orderDate, Line line, int number) {
+    private static StockFileLine validate(OrderLineValidator.OrderHeader orderHeader, Line line,
+            int number) {
         Optional<Line> optLine = Optional.ofNullable(line);
         Optional<Product> product = optLine.map(Line::product);
         Optional<MeasureValue> quantity = optLine.map(Line::quantity).map(Quantity::value);
         Optional<CurrencyValue> price = optLine.map(Line::pricePerUnit)
                 .map(PricePerUnit::currencyValue);
         Optional<TaxAdjustment> tax = optLine.map(OrderDocument::taxAdjustment);
-        return OrderLineValidator.validate(number,
-                party.map(SupplierParty::nameAddress).map(NameAddress::name).orElse(null),
-                party.map(SupplierParty::partyIdentifier).orElse(null),
-                product.map(Product::effectiveCode).orElse(null),
-                product.map(Product::description).orElse(null),
-                quantity.map(MeasureValue::uom).orElse(null),
-                quantity.map(MeasureValue::value).orElse(null),
-                optLine.map(OrderDocument::unitCount).orElse(null),
-                price.map(CurrencyValue::value).orElse(null),
-                price.map(CurrencyValue::currencyType).orElse(null),
-                tax.map(TaxAdjustment::taxPercent).orElse(null),
-                tax.map(TaxAdjustment::taxLocation).orElse(null),
-                orderNumber, orderDate);
+        return OrderLineValidator.validate(number, orderHeader,
+                new OrderLineValidator.RawProduct(
+                        product.map(Product::effectiveCode).orElse(null),
+                        product.map(Product::description).orElse(null)),
+                new OrderLineValidator.RawQuantity(
+                        quantity.map(MeasureValue::uom).orElse(null),
+                        quantity.map(MeasureValue::value).orElse(null),
+                        optLine.map(OrderDocument::unitCount).orElse(null)),
+                new OrderLineValidator.RawPricing(
+                        price.map(CurrencyValue::value).orElse(null),
+                        price.map(CurrencyValue::currencyType).orElse(null),
+                        tax.map(TaxAdjustment::taxPercent).orElse(null),
+                        tax.map(TaxAdjustment::taxLocation).orElse(null)));
     }
 
     private static LocalDate parseOrderDate(JsonNode node) {

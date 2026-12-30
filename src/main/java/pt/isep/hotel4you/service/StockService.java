@@ -28,6 +28,7 @@ import pt.isep.hotel4you.domain.StockFileFormat;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockPricing;
 import pt.isep.hotel4you.domain.User;
 
 /**
@@ -130,8 +131,8 @@ public class StockService {
                             partyId, now, user);
                 })
                 .toList();
-        return new StockImport(null, supplier, partyId, now, format, user, entries, orderNumber,
-                orderDate);
+        return new StockImport(null, supplier, partyId, now, format, user, entries)
+                .withOrder(orderNumber, orderDate);
     }
 
     /**
@@ -167,8 +168,8 @@ public class StockService {
                         i + FIRST_LINE_NUMBER, supplier, now, user))
                 .toList();
         return itemRepository.saveImport(new StockImport(null, supplier,
-                preview.getSupplierPartyId(), now, preview.getFileFormat(), user, entries,
-                preview.getOrderNumber(), preview.getOrderDate()));
+                preview.getSupplierPartyId(), now, preview.getFileFormat(), user, entries)
+                .withOrder(preview.getOrderNumber(), preview.getOrderDate()));
     }
 
     /**
@@ -264,12 +265,11 @@ public class StockService {
         StockItem item = entry.getItem();
         String code = entry.getSupplierItemCode();
         return resolveCatalogueItem(supplierPartyId, code, item.getName())
-                .map(saved -> new StockMovement(
+                .map(saved -> StockMovement.importedEntry(
                         new StockItem(null, saved.getName(), saved.getUnit(), NO_STOCK,
                                 entry.getUnitPrice(), entry.getTaxPercent(),
                                 entry.getTaxLocation()),
-                        MovementType.ENTRY, entry.getQuantity(), null, now, user, code,
-                        entry.getUnitPrice(), entry.getTaxPercent(), entry.getTaxLocation()))
+                        entry.getQuantity(), now, user, code, entry.getPricing()))
                 .orElse(entry);
     }
 
@@ -322,11 +322,12 @@ public class StockService {
             throw new IllegalArgumentException(
                     "A quantidade máxima do item " + number + " é " + MAX_MOVEMENT_QUANTITY + ".");
         }
-        return new StockMovement(
+        StockPricing pricing = new StockPricing(line.unitPrice(), line.taxPercent(),
+                line.taxLocation());
+        return StockMovement.importedEntry(
                 new StockItem(null, name, unit, NO_STOCK, line.unitPrice(), line.taxPercent(),
                         line.taxLocation()),
-                MovementType.ENTRY, line.quantity(), null, now, user, line.supplierItemCode(),
-                line.unitPrice(), line.taxPercent(), line.taxLocation());
+                line.quantity(), now, user, line.supplierItemCode(), pricing);
     }
 
     private static String checkItemText(String text, String field, int maxLength, int number) {

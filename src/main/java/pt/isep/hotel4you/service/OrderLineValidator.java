@@ -16,28 +16,45 @@ public final class OrderLineValidator {
     }
 
     /**
-     * Checks the text of a line without tax location or order header data.
+     * Order header data shared across all lines of a supplier file.
      *
-     * @param line the position of the line in the file, starting at 1
      * @param supplierName the name of the supplier
-     * @param partyId the party identifier of the supplier
+     * @param supplierPartyId the party identifier of the supplier
+     * @param orderNumber the order number from the header, or null
+     * @param orderDate the order date from the header, or null
+     */
+    public record OrderHeader(String supplierName, String supplierPartyId, String orderNumber,
+            LocalDate orderDate) {
+    }
+
+    /**
+     * Unchecked product fields extracted from one order line.
+     *
      * @param itemCode the product identifier of the supplier
      * @param itemName the product description
+     */
+    public record RawProduct(String itemCode, String itemName) {
+    }
+
+    /**
+     * Unchecked quantity fields extracted from one order line.
+     *
      * @param uom the unit of measure of the quantity
      * @param quantity the quantity
-     * @param boxCount the count in Unit of an informational quantity
+     * @param boxCount the count in Unit of an informational quantity, or null
+     */
+    public record RawQuantity(String uom, String quantity, String boxCount) {
+    }
+
+    /**
+     * Unchecked price and VAT fields extracted from one order line.
+     *
      * @param price the price of one ordered unit or box
      * @param currency the currency of the price
-     * @param tax the tax percentage
-     * @return the checked line
-     * @throws IllegalArgumentException if a field is missing or invalid
+     * @param taxPercent the tax percentage
+     * @param taxLocation the tax location code, or null
      */
-    @SuppressWarnings("java:S107")
-    public static StockFileLine validate(int line, String supplierName, String partyId,
-            String itemCode, String itemName, String uom, String quantity, String boxCount,
-            String price, String currency, String tax) {
-        return validate(line, supplierName, partyId, itemCode, itemName, uom, quantity, boxCount,
-                price, currency, tax, null, null, null);
+    public record RawPricing(String price, String currency, String taxPercent, String taxLocation) {
     }
 
     /**
@@ -46,55 +63,44 @@ public final class OrderLineValidator {
      * four decimal places. A field that the file does not have is {@code null}.
      *
      * @param line the position of the line in the file, starting at 1
-     * @param supplierName the name of the supplier
-     * @param partyId the party identifier of the supplier
-     * @param itemCode the product identifier of the supplier
-     * @param itemName the product description
-     * @param uom the unit of measure of the quantity
-     * @param quantity the quantity
-     * @param boxCount the count in Unit of an informational quantity
-     * @param price the price of one ordered unit or box
-     * @param currency the currency of the price
-     * @param tax the tax percentage
-     * @param taxLocation the tax location code, or null
-     * @param orderNumber the order number from the header, or null
-     * @param orderDate the order date from the header, or null
+     * @param header the supplier and order header data
+     * @param product the raw product code and description
+     * @param quantity the raw unit of measure, ordered quantity and optional box unit count
+     * @param pricing the raw price, currency, VAT percentage and optional tax location
      * @return the checked line
      * @throws IllegalArgumentException if a field is missing, is not a valid number, the
      *         quantity is not positive, the currency is not EUR, the unit is not Unit or Box,
      *         or a Box has no count in Unit
      */
-    @SuppressWarnings("java:S107") // one argument per field of a line, as the readers find them
-    public static StockFileLine validate(int line, String supplierName, String partyId,
-            String itemCode, String itemName, String uom, String quantity, String boxCount,
-            String price, String currency, String tax, String taxLocation, String orderNumber,
-            LocalDate orderDate) {
-        String id = required(partyId, "PartyIdentifier", line);
-        String code = required(itemCode, "ProductIdentifier", line);
-        String name = required(itemName, "ProductDescription", line);
-        String quantityText = required(quantity, "Quantity", line);
-        String priceText = required(price, "PricePerUnit", line);
-        String taxText = required(tax, "TaxPercent", line);
-        if (!EURO.equals(trim(currency))) {
+    public static StockFileLine validate(int line, OrderHeader header, RawProduct product,
+            RawQuantity quantity, RawPricing pricing) {
+        String id = required(header.supplierPartyId(), "PartyIdentifier", line);
+        String code = required(product.itemCode(), "ProductIdentifier", line);
+        String name = required(product.itemName(), "ProductDescription", line);
+        String quantityText = required(quantity.quantity(), "Quantity", line);
+        String priceText = required(pricing.price(), "PricePerUnit", line);
+        String taxText = required(pricing.taxPercent(), "TaxPercent", line);
+        if (!EURO.equals(trim(pricing.currency()))) {
             throw new IllegalArgumentException("A moeda da linha " + line + " tem de ser EUR.");
         }
         int amount = parseQuantity(quantityText, line);
         BigDecimal rawPrice = parseDecimal(priceText, "O preço da linha " + line);
         BigDecimal taxPercent = parseDecimal(taxText, "A taxa de imposto da linha " + line);
-        String unit = trim(uom);
+        String unit = trim(quantity.uom());
         boolean box = BOX.equalsIgnoreCase(unit);
         if (!box && !UNIT.equalsIgnoreCase(unit)) {
             throw new IllegalArgumentException(
                     "A unidade da linha " + line + " tem de ser Unit ou Box.");
         }
-        int effectiveQuantity = box ? boxUnitCount(trim(boxCount), line) : amount;
+        int effectiveQuantity = box ? boxUnitCount(trim(quantity.boxCount()), line) : amount;
         BigDecimal unitPrice = box
                 ? rawPrice.multiply(BigDecimal.valueOf(amount))
                         .divide(BigDecimal.valueOf(effectiveQuantity), PRICE_SCALE,
                                 RoundingMode.HALF_UP)
                 : rawPrice.setScale(PRICE_SCALE, RoundingMode.HALF_UP);
-        return new StockFileLine(trim(supplierName), id, code, name, UNIT, effectiveQuantity,
-                unitPrice, taxPercent, optional(taxLocation), optional(orderNumber), orderDate);
+        return new StockFileLine(trim(header.supplierName()), id, code, name, UNIT,
+                effectiveQuantity, unitPrice, taxPercent, optional(pricing.taxLocation()),
+                optional(header.orderNumber()), header.orderDate());
     }
 
     private static String optional(String value) {
