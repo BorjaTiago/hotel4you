@@ -13,7 +13,9 @@
             <columns>
                 <TableColumn fx:id="nameColumn" text="Nome" prefWidth="180"/>
                 <TableColumn fx:id="unitColumn" text="Unidade" prefWidth="120"/>
-                <TableColumn fx:id="quantityColumn" text="Quantidade em stock" prefWidth="160" styleClass="number-column"/>
+                <TableColumn fx:id="quantityColumn" text="Quantidade em stock" prefWidth="130" styleClass="number-column"/>
+                <TableColumn fx:id="priceColumn" text="Preço/un." prefWidth="100" styleClass="number-column"/>
+                <TableColumn fx:id="taxColumn" text="IVA" prefWidth="90"/>
             </columns>
             <placeholder>
                 <Label text="Não há itens no catálogo."/>

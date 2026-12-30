@@ -1,6 +1,8 @@
 package pt.isep.hotel4you.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 
 /** Checks one Order line, whatever the file format, and turns it into a {@link StockFileLine}. */
 public final class OrderLineValidator {
@@ -8,13 +10,13 @@ public final class OrderLineValidator {
     private static final String BOX = "Box";
     private static final String UNIT = "Unit";
     private static final String EURO = "EUR";
+    private static final int PRICE_SCALE = 4;
 
     private OrderLineValidator() {
     }
 
     /**
-     * Checks the text of a line. A line in Box becomes a line in Unit, with the count of the
-     * informational quantity. A field that the file does not have is {@code null}.
+     * Checks the text of a line without tax location or order header data.
      *
      * @param line the position of the line in the file, starting at 1
      * @param supplierName the name of the supplier
@@ -24,9 +26,39 @@ public final class OrderLineValidator {
      * @param uom the unit of measure of the quantity
      * @param quantity the quantity
      * @param boxCount the count in Unit of an informational quantity
-     * @param price the price of one unit
+     * @param price the price of one ordered unit or box
      * @param currency the currency of the price
      * @param tax the tax percentage
+     * @return the checked line
+     * @throws IllegalArgumentException if a field is missing or invalid
+     */
+    @SuppressWarnings("java:S107")
+    public static StockFileLine validate(int line, String supplierName, String partyId,
+            String itemCode, String itemName, String uom, String quantity, String boxCount,
+            String price, String currency, String tax) {
+        return validate(line, supplierName, partyId, itemCode, itemName, uom, quantity, boxCount,
+                price, currency, tax, null, null, null);
+    }
+
+    /**
+     * Checks the text of a line. A line in Box becomes a line in Unit, with the count of the
+     * informational quantity and the unit price {@code (quantity * price) / boxCount} rounded to
+     * four decimal places. A field that the file does not have is {@code null}.
+     *
+     * @param line the position of the line in the file, starting at 1
+     * @param supplierName the name of the supplier
+     * @param partyId the party identifier of the supplier
+     * @param itemCode the product identifier of the supplier
+     * @param itemName the product description
+     * @param uom the unit of measure of the quantity
+     * @param quantity the quantity
+     * @param boxCount the count in Unit of an informational quantity
+     * @param price the price of one ordered unit or box
+     * @param currency the currency of the price
+     * @param tax the tax percentage
+     * @param taxLocation the tax location code, or null
+     * @param orderNumber the order number from the header, or null
+     * @param orderDate the order date from the header, or null
      * @return the checked line
      * @throws IllegalArgumentException if a field is missing, is not a valid number, the
      *         quantity is not positive, the currency is not EUR, the unit is not Unit or Box,
@@ -35,7 +67,8 @@ public final class OrderLineValidator {
     @SuppressWarnings("java:S107") // one argument per field of a line, as the readers find them
     public static StockFileLine validate(int line, String supplierName, String partyId,
             String itemCode, String itemName, String uom, String quantity, String boxCount,
-            String price, String currency, String tax) {
+            String price, String currency, String tax, String taxLocation, String orderNumber,
+            LocalDate orderDate) {
         String id = required(partyId, "PartyIdentifier", line);
         String code = required(itemCode, "ProductIdentifier", line);
         String name = required(itemName, "ProductDescription", line);
@@ -46,7 +79,7 @@ public final class OrderLineValidator {
             throw new IllegalArgumentException("A moeda da linha " + line + " tem de ser EUR.");
         }
         int amount = parseQuantity(quantityText, line);
-        BigDecimal unitPrice = parseDecimal(priceText, "O preço da linha " + line);
+        BigDecimal rawPrice = parseDecimal(priceText, "O preço da linha " + line);
         BigDecimal taxPercent = parseDecimal(taxText, "A taxa de imposto da linha " + line);
         String unit = trim(uom);
         boolean box = BOX.equalsIgnoreCase(unit);
@@ -54,8 +87,19 @@ public final class OrderLineValidator {
             throw new IllegalArgumentException(
                     "A unidade da linha " + line + " tem de ser Unit ou Box.");
         }
-        return new StockFileLine(trim(supplierName), id, code, name, UNIT,
-                box ? boxUnitCount(trim(boxCount), line) : amount, unitPrice, taxPercent);
+        int effectiveQuantity = box ? boxUnitCount(trim(boxCount), line) : amount;
+        BigDecimal unitPrice = box
+                ? rawPrice.multiply(BigDecimal.valueOf(amount))
+                        .divide(BigDecimal.valueOf(effectiveQuantity), PRICE_SCALE,
+                                RoundingMode.HALF_UP)
+                : rawPrice.setScale(PRICE_SCALE, RoundingMode.HALF_UP);
+        return new StockFileLine(trim(supplierName), id, code, name, UNIT, effectiveQuantity,
+                unitPrice, taxPercent, optional(taxLocation), optional(orderNumber), orderDate);
+    }
+
+    private static String optional(String value) {
+        String trimmed = trim(value);
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private static int boxUnitCount(String count, int line) {

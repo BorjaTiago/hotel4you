@@ -1,11 +1,11 @@
 package pt.isep.hotel4you.service;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
@@ -116,6 +116,8 @@ public class StockService {
         }
         String supplier = checkText(lines.get(0).supplierName(), "fornecedor", MAX_SUPPLIER_LENGTH);
         String partyId = lines.get(0).supplierPartyId();
+        String orderNumber = lines.get(0).orderNumber();
+        LocalDate orderDate = lines.get(0).orderDate();
         LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         List<StockMovement> entries = IntStream.range(0, lines.size())
                 .mapToObj(i -> {
@@ -128,7 +130,8 @@ public class StockService {
                             partyId, now, user);
                 })
                 .toList();
-        return new StockImport(null, supplier, partyId, now, format, user, entries);
+        return new StockImport(null, supplier, partyId, now, format, user, entries, orderNumber,
+                orderDate);
     }
 
     /**
@@ -164,7 +167,8 @@ public class StockService {
                         i + FIRST_LINE_NUMBER, supplier, now, user))
                 .toList();
         return itemRepository.saveImport(new StockImport(null, supplier,
-                preview.getSupplierPartyId(), now, preview.getFileFormat(), user, entries));
+                preview.getSupplierPartyId(), now, preview.getFileFormat(), user, entries,
+                preview.getOrderNumber(), preview.getOrderDate()));
     }
 
     /**
@@ -261,8 +265,11 @@ public class StockService {
         String code = entry.getSupplierItemCode();
         return resolveCatalogueItem(supplierPartyId, code, item.getName())
                 .map(saved -> new StockMovement(
-                        new StockItem(null, saved.getName(), saved.getUnit(), NO_STOCK),
-                        MovementType.ENTRY, entry.getQuantity(), null, now, user, code))
+                        new StockItem(null, saved.getName(), saved.getUnit(), NO_STOCK,
+                                entry.getUnitPrice(), entry.getTaxPercent(),
+                                entry.getTaxLocation()),
+                        MovementType.ENTRY, entry.getQuantity(), null, now, user, code,
+                        entry.getUnitPrice(), entry.getTaxPercent(), entry.getTaxLocation()))
                 .orElse(entry);
     }
 
@@ -283,7 +290,8 @@ public class StockService {
                 reviewed.getSupplierItemCode(),
                 item.map(StockItem::getName).orElse(null),
                 item.map(StockItem::getUnit).orElse(null),
-                reviewed.getQuantity(), BigDecimal.ZERO, BigDecimal.ZERO);
+                reviewed.getQuantity(), reviewed.getUnitPrice(), reviewed.getTaxPercent(),
+                reviewed.getTaxLocation(), preview.getOrderNumber(), preview.getOrderDate());
     }
 
     /** Reads the file as UTF-8 and drops a byte order mark at the start. */
@@ -314,8 +322,11 @@ public class StockService {
             throw new IllegalArgumentException(
                     "A quantidade máxima do item " + number + " é " + MAX_MOVEMENT_QUANTITY + ".");
         }
-        return new StockMovement(new StockItem(null, name, unit, NO_STOCK), MovementType.ENTRY,
-                line.quantity(), null, now, user, line.supplierItemCode());
+        return new StockMovement(
+                new StockItem(null, name, unit, NO_STOCK, line.unitPrice(), line.taxPercent(),
+                        line.taxLocation()),
+                MovementType.ENTRY, line.quantity(), null, now, user, line.supplierItemCode(),
+                line.unitPrice(), line.taxPercent(), line.taxLocation());
     }
 
     private static String checkItemText(String text, String field, int maxLength, int number) {
@@ -386,7 +397,9 @@ public class StockService {
         }
         StockItem stored = itemRepository.findById(item.getId()).orElseThrow(StockItemNotFoundException::new);
         checkNameFree(cleanName, stored.getId());
-        StockItem changed = new StockItem(stored.getId(), cleanName, cleanUnit, stored.getStockQuantity());
+        StockItem changed = new StockItem(stored.getId(), cleanName, cleanUnit,
+                stored.getStockQuantity(), stored.getUnitPrice(), stored.getTaxPercent(),
+                stored.getTaxLocation());
         boolean updated;
         try {
             updated = itemRepository.update(changed);

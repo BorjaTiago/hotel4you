@@ -1,10 +1,11 @@
 package pt.isep.hotel4you.domain;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * One change of the stock of an item, with its quantity, date, the exit reason and the user
- * who recorded it.
+ * One change of the stock of an item, with its quantity, date, the exit reason, the user
+ * who recorded it and, for imported entries, the unit price and VAT of that movement.
  */
 public class StockMovement {
 
@@ -15,6 +16,9 @@ public class StockMovement {
     private final LocalDateTime dateTime;
     private final User user;
     private final String supplierItemCode;
+    private final BigDecimal unitPrice;
+    private final BigDecimal taxPercent;
+    private final String taxLocation;
 
     /**
      * Creates a stock movement.
@@ -28,7 +32,7 @@ public class StockMovement {
      */
     public StockMovement(StockItem item, MovementType type, int quantity, ExitReason exitReason,
             LocalDateTime dateTime, User user) {
-        this(item, type, quantity, exitReason, dateTime, user, null);
+        this(item, type, quantity, exitReason, dateTime, user, null, null, null, null);
     }
 
     /**
@@ -44,6 +48,27 @@ public class StockMovement {
      */
     public StockMovement(StockItem item, MovementType type, int quantity, ExitReason exitReason,
             LocalDateTime dateTime, User user, String supplierItemCode) {
+        this(item, type, quantity, exitReason, dateTime, user, supplierItemCode, null, null, null);
+    }
+
+    /**
+     * Creates a stock movement with its supplier item code, unit price and VAT.
+     *
+     * @param item the item that moved
+     * @param type the kind of movement
+     * @param quantity the quantity moved; the service checks that it is positive
+     * @param exitReason the reason of an exit, or null for an entry or a use
+     * @param dateTime the date and time of the movement
+     * @param user the user who recorded the movement
+     * @param supplierItemCode the supplier code of the item, or null if there is none
+     * @param unitPrice the unit price in EUR of this movement, or null
+     * @param taxPercent the VAT percentage of this movement, or null
+     * @param taxLocation the tax location code of this movement, or null
+     */
+    @SuppressWarnings("java:S107")
+    public StockMovement(StockItem item, MovementType type, int quantity, ExitReason exitReason,
+            LocalDateTime dateTime, User user, String supplierItemCode, BigDecimal unitPrice,
+            BigDecimal taxPercent, String taxLocation) {
         this.supplierItemCode = supplierItemCode;
         this.item = item;
         this.type = type;
@@ -51,6 +76,9 @@ public class StockMovement {
         this.exitReason = exitReason;
         this.dateTime = dateTime;
         this.user = user;
+        this.unitPrice = unitPrice;
+        this.taxPercent = taxPercent;
+        this.taxLocation = taxLocation;
     }
 
     /**
@@ -114,5 +142,32 @@ public class StockMovement {
      */
     public String getSupplierItemCode() {
         return supplierItemCode;
+    }
+
+    /**
+     * Returns the unit price in EUR recorded on this movement.
+     *
+     * @return the unit price, or null if not imported with a price
+     */
+    public BigDecimal getUnitPrice() {
+        return unitPrice;
+    }
+
+    /**
+     * Returns the VAT percentage recorded on this movement.
+     *
+     * @return the VAT percentage, or null if not imported with VAT
+     */
+    public BigDecimal getTaxPercent() {
+        return taxPercent;
+    }
+
+    /**
+     * Returns the tax location code recorded on this movement.
+     *
+     * @return the tax location, for example "PT" or "FR", or null
+     */
+    public String getTaxLocation() {
+        return taxLocation;
     }
 }

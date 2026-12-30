@@ -1,6 +1,9 @@
 package pt.isep.hotel4you.gui;
 
 import java.io.File;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Locale;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -52,6 +55,12 @@ public class StockImportController {
     private TableColumn<StockMovement, String> quantityColumn;
 
     @FXML
+    private TableColumn<StockMovement, String> priceColumn;
+
+    @FXML
+    private TableColumn<StockMovement, String> taxColumn;
+
+    @FXML
     private TableColumn<StockMovement, String> stockColumn;
 
     /**
@@ -73,6 +82,10 @@ public class StockImportController {
                 data -> new SimpleStringProperty(data.getValue().getItem().getUnit()));
         quantityColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(String.valueOf(data.getValue().getQuantity())));
+        priceColumn.setCellValueFactory(
+                data -> new SimpleStringProperty(priceText(data.getValue().getUnitPrice())));
+        taxColumn.setCellValueFactory(data -> new SimpleStringProperty(
+                taxText(data.getValue().getTaxPercent(), data.getValue().getTaxLocation())));
         stockColumn.setCellValueFactory(data -> new SimpleStringProperty(
                 String.valueOf(data.getValue().getItem().getStockQuantity())));
     }
@@ -196,6 +209,38 @@ public class StockImportController {
      */
     static String chosenFileText(String file) {
         return file == null ? "Nenhum ficheiro escolhido." : "Ficheiro escolhido: " + file;
+    }
+
+    /**
+     * Formats a unit price in EUR with four decimal places, or "-" when absent.
+     *
+     * @param unitPrice the unit price, or null
+     * @return the text for the screen
+     */
+    static String priceText(BigDecimal unitPrice) {
+        if (unitPrice == null) {
+            return "-";
+        }
+        return String.format(Locale.forLanguageTag("pt-PT"), "%.4f €",
+                unitPrice.setScale(4, RoundingMode.HALF_UP));
+    }
+
+    /**
+     * Formats a VAT percentage with its optional location code, for example "20% (FR)", or "-".
+     *
+     * @param taxPercent the VAT percentage, or null
+     * @param taxLocation the tax location code, or null
+     * @return the text for the screen
+     */
+    static String taxText(BigDecimal taxPercent, String taxLocation) {
+        if (taxPercent == null) {
+            return "-";
+        }
+        String percent = taxPercent.stripTrailingZeros().toPlainString().replace('.', ',') + "%";
+        if (taxLocation == null || taxLocation.isBlank()) {
+            return percent;
+        }
+        return percent + " (" + taxLocation.trim() + ")";
     }
 
     /**

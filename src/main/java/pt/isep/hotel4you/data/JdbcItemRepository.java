@@ -1,9 +1,11 @@
 package pt.isep.hotel4you.data;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -45,20 +47,27 @@ public class JdbcItemRepository implements ItemRepository {
 
     @Override
     public Optional<StockItem> findById(long id) {
-        String sql = "SELECT id, name, unit, stock_quantity FROM items WHERE id = ?";
+        String sql = """
+                SELECT id, name, unit, stock_quantity, unit_price, tax_percent, tax_location
+                FROM items WHERE id = ?
+                """;
         return findOne(sql, id);
     }
 
     @Override
     public Optional<StockItem> findByName(String name) {
-        String sql = "SELECT id, name, unit, stock_quantity FROM items WHERE name = ?";
+        String sql = """
+                SELECT id, name, unit, stock_quantity, unit_price, tax_percent, tax_location
+                FROM items WHERE name = ?
+                """;
         return findOne(sql, name);
     }
 
     @Override
     public Optional<StockItem> findBySupplierItem(String supplierPartyId, String supplierItemCode) {
         String sql = """
-                SELECT i.id, i.name, i.unit, i.stock_quantity
+                SELECT i.id, i.name, i.unit, i.stock_quantity, i.unit_price, i.tax_percent,
+                       i.tax_location
                 FROM supplier_item_links l
                 JOIN items i ON i.id = l.item_id
                 WHERE l.supplier_party_id = ? AND l.supplier_item_code = ?
@@ -68,7 +77,10 @@ public class JdbcItemRepository implements ItemRepository {
 
     @Override
     public List<StockItem> findAll() {
-        String sql = "SELECT id, name, unit, stock_quantity FROM items ORDER BY name";
+        String sql = """
+                SELECT id, name, unit, stock_quantity, unit_price, tax_percent, tax_location
+                FROM items ORDER BY name
+                """;
         List<StockItem> items = new ArrayList<>();
         try (Connection connection = database.connect();
                 PreparedStatement statement = Database.prepare(connection, sql);
@@ -253,16 +265,20 @@ public class JdbcItemRepository implements ItemRepository {
             throws SQLException {
         String sql = """
                 INSERT INTO stock_imports (loaded_at, user_id, supplier_name, file_format,
-                                           supplier_party_id)
+                                           supplier_party_id, order_number, order_date)
                 OUTPUT INSERTED.id
-                VALUES (?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """;
         String partyId = isPresent(stockImport.getSupplierPartyId())
                 ? stockImport.getSupplierPartyId() : null;
+        String orderNumber = isPresent(stockImport.getOrderNumber())
+                ? stockImport.getOrderNumber() : null;
+        LocalDate orderDate = stockImport.getOrderDate();
         long importId;
         try (PreparedStatement statement = Database.prepare(connection, sql,
                 stockImport.getImportedAt(), stockImport.getUser().getId(),
-                stockImport.getSupplierName(), formatCode(stockImport.getFileFormat()), partyId);
+                stockImport.getSupplierName(), formatCode(stockImport.getFileFormat()), partyId,
+                orderNumber, orderDate);
                 ResultSet row = statement.executeQuery()) {
             row.next();
             importId = row.getLong("id");
@@ -274,7 +290,7 @@ public class JdbcItemRepository implements ItemRepository {
         }
         return new StockImport(importId, stockImport.getSupplierName(), supplierPartyId,
                 stockImport.getImportedAt(), stockImport.getFileFormat(), stockImport.getUser(),
-                saved);
+                saved, orderNumber, orderDate);
     }
 
     private static StockMovement insertImportEntry(Connection connection, long importId,
@@ -289,27 +305,49 @@ public class JdbcItemRepository implements ItemRepository {
         if (item == null) {
             item = insertItem(connection, movement.getItem());
         }
-        String update = "UPDATE items SET stock_quantity = stock_quantity + ? WHERE id = ?";
-        try (PreparedStatement statement = Database.prepare(connection, update,
-                movement.getQuantity(), item.getId())) {
-            statement.executeUpdate();
+        BigDecimal unitPrice = movement.getUnitPrice();
+        BigDecimal taxPercent = movement.getTaxPercent();
+        String taxLocation = isPresent(movement.getTaxLocation()) ? movement.getTaxLocation() : null;
+        if (unitPrice != null) {
+            String update = """
+                    UPDATE items
+                    SET stock_quantity = stock_quantity + ?, unit_price = ?, tax_percent = ?,
+                        tax_location = ?
+                    WHERE id = ?
+                    """;
+            try (PreparedStatement statement = Database.prepare(connection, update,
+                    movement.getQuantity(), unitPrice, taxPercent, taxLocation, item.getId())) {
+                statement.executeUpdate();
+            }
+        } else {
+            String update = "UPDATE items SET stock_quantity = stock_quantity + ? WHERE id = ?";
+            try (PreparedStatement statement = Database.prepare(connection, update,
+                    movement.getQuantity(), item.getId())) {
+                statement.executeUpdate();
+            }
         }
         String insert = """
-                INSERT INTO stock_movements (item_id, type, quantity, moved_at, user_id, import_id)
-                VALUES (?, 'in', ?, ?, ?, ?)
+                INSERT INTO stock_movements (item_id, type, quantity, moved_at, user_id, import_id,
+                                             unit_price, tax_percent, tax_location)
+                VALUES (?, 'in', ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (PreparedStatement statement = Database.prepare(connection, insert, item.getId(),
                 movement.getQuantity(), movement.getDateTime(), movement.getUser().getId(),
-                importId)) {
+                importId, unitPrice, taxPercent, taxLocation)) {
             statement.executeUpdate();
         }
         if (hasLink) {
             insertLinkIfMissing(connection, item.getId(), supplierPartyId, supplierItemCode);
         }
+        BigDecimal latestPrice = unitPrice != null ? unitPrice : item.getUnitPrice();
+        BigDecimal latestTax = unitPrice != null ? taxPercent : item.getTaxPercent();
+        String latestLocation = unitPrice != null ? taxLocation : item.getTaxLocation();
         StockItem changed = new StockItem(item.getId(), item.getName(), item.getUnit(),
-                item.getStockQuantity() + movement.getQuantity());
+                item.getStockQuantity() + movement.getQuantity(), latestPrice, latestTax,
+                latestLocation);
         return new StockMovement(changed, MovementType.ENTRY, movement.getQuantity(), null,
-                movement.getDateTime(), movement.getUser(), supplierItemCode);
+                movement.getDateTime(), movement.getUser(), supplierItemCode, unitPrice, taxPercent,
+                taxLocation);
     }
 
     private static boolean isPresent(String text) {
@@ -320,7 +358,8 @@ public class JdbcItemRepository implements ItemRepository {
     private static StockItem lockItemByLink(Connection connection, String supplierPartyId,
             String supplierItemCode) throws SQLException {
         String sql = """
-                SELECT i.id, i.name, i.unit, i.stock_quantity
+                SELECT i.id, i.name, i.unit, i.stock_quantity, i.unit_price, i.tax_percent,
+                       i.tax_location
                 FROM supplier_item_links l WITH (UPDLOCK, HOLDLOCK)
                 JOIN items i WITH (UPDLOCK, HOLDLOCK) ON i.id = l.item_id
                 WHERE l.supplier_party_id = ? AND l.supplier_item_code = ?
@@ -338,7 +377,8 @@ public class JdbcItemRepository implements ItemRepository {
      */
     private static StockItem lockItem(Connection connection, String name) throws SQLException {
         String sql = """
-                SELECT TOP 1 id, name, unit, stock_quantity FROM items WITH (UPDLOCK, HOLDLOCK)
+                SELECT TOP 1 id, name, unit, stock_quantity, unit_price, tax_percent, tax_location
+                FROM items WITH (UPDLOCK, HOLDLOCK)
                 WHERE UPPER(name) = UPPER(?)
                 ORDER BY id ASC
                 """;
@@ -386,10 +426,15 @@ public class JdbcItemRepository implements ItemRepository {
     public List<StockImport> findImports() {
         String sql = """
                 SELECT i.id, i.loaded_at, i.supplier_name, i.supplier_party_id, i.file_format,
+                       i.order_number, i.order_date,
                        u.id AS user_id, u.name AS user_name, u.username, u.password_hash,
                        r.name AS role,
                        m.quantity, m.moved_at,
-                       it.id AS item_id, it.name AS item_name, it.unit, it.stock_quantity
+                       m.unit_price AS move_unit_price, m.tax_percent AS move_tax_percent,
+                       m.tax_location AS move_tax_location,
+                       it.id AS item_id, it.name AS item_name, it.unit, it.stock_quantity,
+                       it.unit_price AS item_unit_price, it.tax_percent AS item_tax_percent,
+                       it.tax_location AS item_tax_location
                 FROM stock_imports i
                 JOIN users u ON u.id = i.user_id
                 JOIN roles r ON r.id = u.role_id
@@ -423,6 +468,8 @@ public class JdbcItemRepository implements ItemRepository {
         private final String supplierName;
         private final String supplierPartyId;
         private final StockFileFormat fileFormat;
+        private final String orderNumber;
+        private final LocalDate orderDate;
         private final User user;
         private final List<StockMovement> movements = new ArrayList<>();
 
@@ -433,6 +480,8 @@ public class JdbcItemRepository implements ItemRepository {
             supplierPartyId = row.getString("supplier_party_id");
             fileFormat = StockFileFormat.valueOf(
                     row.getString("file_format").toUpperCase(Locale.ROOT));
+            orderNumber = row.getString("order_number");
+            orderDate = row.getObject("order_date", LocalDate.class);
             user = JdbcUserRepository.createUser(row.getLong("user_id"),
                     row.getString("user_name"), row.getString("username"),
                     row.getString("password_hash"), Role.valueOf(row.getString("role")));
@@ -445,14 +494,18 @@ public class JdbcItemRepository implements ItemRepository {
                 return;
             }
             StockItem item = new StockItem(itemId, row.getString("item_name"),
-                    row.getString("unit"), row.getInt("stock_quantity"));
+                    row.getString("unit"), row.getInt("stock_quantity"),
+                    row.getBigDecimal("item_unit_price"), row.getBigDecimal("item_tax_percent"),
+                    row.getString("item_tax_location"));
             movements.add(new StockMovement(item, MovementType.ENTRY, row.getInt("quantity"),
-                    null, row.getObject("moved_at", LocalDateTime.class), user));
+                    null, row.getObject("moved_at", LocalDateTime.class), user, null,
+                    row.getBigDecimal("move_unit_price"), row.getBigDecimal("move_tax_percent"),
+                    row.getString("move_tax_location")));
         }
 
         private StockImport toImport() {
             return new StockImport(id, supplierName, supplierPartyId, importedAt, fileFormat, user,
-                    movements);
+                    movements, orderNumber, orderDate);
         }
     }
 
@@ -475,6 +528,7 @@ public class JdbcItemRepository implements ItemRepository {
 
     private static StockItem toItem(ResultSet row) throws SQLException {
         return new StockItem(row.getLong("id"), row.getString("name"), row.getString("unit"),
-                row.getInt("stock_quantity"));
+                row.getInt("stock_quantity"), row.getBigDecimal("unit_price"),
+                row.getBigDecimal("tax_percent"), row.getString("tax_location"));
     }
 }
