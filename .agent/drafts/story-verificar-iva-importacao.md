@@ -8,7 +8,7 @@ points_suggested: 8
 status: published
 jira_key: H4Y-198
 labels: [stock, xml, json, vat, warnings]
-sprint:
+sprint: 11
 ---
 
 # Título: Verificar o IVA da encomenda e mostrar avisos antes de importar
