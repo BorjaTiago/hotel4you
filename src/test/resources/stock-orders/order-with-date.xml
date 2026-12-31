@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Order>
+  <Header>
+    <OrderNumber>OC56974</OrderNumber>
+    <OrderDate>
+      <Year>2026</Year>
+      <Month>10</Month>
+      <Day>5</Day>
+    </OrderDate>
+    <SupplierParty>
+      <PartyIdentifier>11PT920</PartyIdentifier>
+      <NameAddress><Name>ProductHero</Name></NameAddress>
+    </SupplierParty>
+  </Header>
+  <Line>
+    <LineNumber>1</LineNumber>
+    <Product>
+      <ProductIdentifier Agency="Supplier">PZ-1989</ProductIdentifier>
+      <ProductDescription>Toalha</ProductDescription>
+    </Product>
+    <Quantity QuantityType="Count"><Value UOM="Unit">10</Value></Quantity>
+    <PricePerUnit>
+      <CurrencyValue CurrencyType="EUR">1.5</CurrencyValue>
+      <Value UOM="Unit">1</Value>
+    </PricePerUnit>
+    <MonetaryAdjustment AdjustmentType="Tax">
+      <TaxAdjustment TaxType="VAT">
+        <TaxPercent>23</TaxPercent>
+        <TaxLocation>PT</TaxLocation>
+      </TaxAdjustment>
+    </MonetaryAdjustment>
+  </Line>
+</Order>

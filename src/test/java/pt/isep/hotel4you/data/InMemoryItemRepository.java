@@ -11,6 +11,7 @@ import pt.isep.hotel4you.domain.MovementType;
 import pt.isep.hotel4you.domain.StockImport;
 import pt.isep.hotel4you.domain.StockItem;
 import pt.isep.hotel4you.domain.StockMovement;
+import pt.isep.hotel4you.domain.StockPricing;
 
 /** Keeps stock items in memory. Unit tests use it instead of the database. */
 public class InMemoryItemRepository implements ItemRepository {
@@ -90,7 +91,7 @@ public class InMemoryItemRepository implements ItemRepository {
             throw new NotEnoughStockException();
         }
         items.put(item.getId(), new StockItem(item.getId(), item.getName(), item.getUnit(),
-                newStock));
+                newStock, item.getUnitPrice(), item.getTaxPercent(), item.getTaxLocation()));
         movements.add(movement);
         return true;
     }
@@ -136,15 +137,27 @@ public class InMemoryItemRepository implements ItemRepository {
             if (hasLink) {
                 newLinks.putIfAbsent(key, item.getId());
             }
+            java.math.BigDecimal unitPrice = movement.getUnitPrice();
+            java.math.BigDecimal taxPercent = movement.getTaxPercent();
+            String taxLocation = isPresent(movement.getTaxLocation())
+                    ? movement.getTaxLocation() : null;
+            java.math.BigDecimal latestPrice = unitPrice != null ? unitPrice : item.getUnitPrice();
+            java.math.BigDecimal latestTax = unitPrice != null ? taxPercent : item.getTaxPercent();
+            String latestLocation = unitPrice != null ? taxLocation : item.getTaxLocation();
             StockItem changed = new StockItem(item.getId(), item.getName(), item.getUnit(),
-                    item.getStockQuantity() + movement.getQuantity());
+                    item.getStockQuantity() + movement.getQuantity(), latestPrice, latestTax,
+                    latestLocation);
             newItems.put(changed.getId(), changed);
-            saved.add(new StockMovement(changed, MovementType.ENTRY, movement.getQuantity(), null,
-                    movement.getDateTime(), movement.getUser(), supplierItemCode));
+            saved.add(StockMovement.importedEntry(changed, movement.getQuantity(),
+                    movement.getDateTime(), movement.getUser(), supplierItemCode,
+                    new StockPricing(unitPrice, taxPercent, taxLocation)));
         }
+        String orderNumber = isPresent(stockImport.getOrderNumber())
+                ? stockImport.getOrderNumber() : null;
         StockImport result = new StockImport(nextImportId++, stockImport.getSupplierName(),
                 supplierPartyId, stockImport.getImportedAt(), stockImport.getFileFormat(),
-                stockImport.getUser(), saved);
+                stockImport.getUser(), saved)
+                .withOrder(orderNumber, stockImport.getOrderDate());
         items.clear();
         items.putAll(newItems);
         links.clear();

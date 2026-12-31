@@ -85,6 +85,7 @@ Skills are thin. They name the inputs and point to the agent file. Rules live in
 11. Code follows `docs/uml/` and `docs/database/` exactly (classes, abstractions, signatures, tables, columns). A needed change updates the code and the diagram docs in the same PR.
 12. TDD always, before anything else. Every change to code (story, sub-task, fix, refactor) starts with tests. Write the tests first and see them fail. Then write the code. In the PR, the test commit comes before the code commit. No code commit comes before its test commit. A refactor keeps the tests green before and after the change. Tasks with no code (docs, diagrams) have no test step. Name tests `on<Action>_<result>_<condition>`, for example `onCreateUser_throw_whenUsernameExists`.
 13. Never write database or SQL tests in unit tests (no `*ScriptTest` classes reading `.sql` files, no raw-SQL assertion tests, and no JDBC/database tests in the unit test suite). Unit tests cover domain and service business rules only.
+14. Never embed XML or JSON fixture payloads as raw strings/text blocks in Java test classes. Store test XML/JSON files under `src/test/resources/` (for example `src/test/resources/stock-orders/`) and load them via a fixture helper (such as `OrderTestFixtures`).
 
 ## Output paths
 
@@ -109,4 +110,4 @@ Skills are thin. They name the inputs and point to the agent file. Rules live in
 - Codex: reads `AGENTS.md`. It may look for skills in `.agents/skills` (unconfirmed). Fallback: tell Codex to read the file named in the pipeline above, for example "Read `.agent/agents/refiner.md` and refine `.agent/drafts/story-x.md`".
 - Other tools: read this file, then the agent file for the step.
 
-Created by: BorjaTiago. Updated by: BorjaTiago. AI use: docs-updater, Claude Code (claude-sonnet-5-5), 2026-10-16; doc-updater, Claude Code (claude-sonnet-5-5), 2026-10-17; PlantUML exception note by Claude Code (claude-opus-5-5), 2026-11-06; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-06; forbid DB and SQL tests in unit tests by Copilot (gemini-4-neon), 2026-12-30. Reviewed by: pending.
+Created by: BorjaTiago. Updated by: BorjaTiago. AI use: docs-updater, Claude Code (claude-sonnet-5-5), 2026-10-16; doc-updater, Claude Code (claude-sonnet-5-5), 2026-10-17; PlantUML exception note by Claude Code (claude-opus-5-5), 2026-11-06; doc-updater, Claude Code (claude-haiku-5-5), 2026-11-06; forbid DB/SQL unit tests and inline XML/JSON test strings by Copilot (gemini-4-neon), 2026-12-30. Reviewed by: pending.

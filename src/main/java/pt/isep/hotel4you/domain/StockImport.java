@@ -1,11 +1,13 @@
 package pt.isep.hotel4you.domain;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 /**
  * One load of a supplier stock file. It keeps the supplier, the time, the file format, the user
- * who loaded the file and the entry movement of each item of the file. It is the import report.
+ * who loaded the file, the order number and date when present, and the entry movement of each
+ * item of the file. It is the import report.
  */
 public class StockImport {
 
@@ -16,6 +18,8 @@ public class StockImport {
     private final StockFileFormat fileFormat;
     private final User user;
     private final List<StockMovement> movements;
+    private final String orderNumber;
+    private final LocalDate orderDate;
 
     /**
      * Creates a stock import.
@@ -53,6 +57,31 @@ public class StockImport {
         this.fileFormat = fileFormat;
         this.user = user;
         this.movements = List.copyOf(movements);
+        this.orderNumber = null;
+        this.orderDate = null;
+    }
+
+    private StockImport(StockImport base, String orderNumber, LocalDate orderDate) {
+        this.id = base.id;
+        this.supplierName = base.supplierName;
+        this.supplierPartyId = base.supplierPartyId;
+        this.importedAt = base.importedAt;
+        this.fileFormat = base.fileFormat;
+        this.user = base.user;
+        this.movements = base.movements;
+        this.orderNumber = orderNumber;
+        this.orderDate = orderDate;
+    }
+
+    /**
+     * Returns a copy of this import with the order number and date from the supplier file header.
+     *
+     * @param orderNumber the order number from the file header, or null
+     * @param orderDate the order date from the file header, or null
+     * @return a stock import with the order header data
+     */
+    public StockImport withOrder(String orderNumber, LocalDate orderDate) {
+        return new StockImport(this, orderNumber, orderDate);
     }
 
     /**
@@ -130,5 +159,23 @@ public class StockImport {
      */
     public List<StockMovement> getMovements() {
         return movements;
+    }
+
+    /**
+     * Returns the order number from the supplier file header.
+     *
+     * @return the order number, or null if not present
+     */
+    public String getOrderNumber() {
+        return orderNumber;
+    }
+
+    /**
+     * Returns the order date from the supplier file header.
+     *
+     * @return the order date, or null if not present
+     */
+    public LocalDate getOrderDate() {
+        return orderDate;
     }
 }

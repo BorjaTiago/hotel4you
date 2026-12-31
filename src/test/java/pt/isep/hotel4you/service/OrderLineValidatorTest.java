@@ -16,8 +16,11 @@ class OrderLineValidatorTest {
     private static StockFileLine validate(String partyId, String itemCode, String itemName,
             String uom, String quantity, String boxCount, String price, String currency,
             String tax) {
-        return OrderLineValidator.validate(2, "ProductHero", partyId, itemCode, itemName, uom,
-                quantity, boxCount, price, currency, tax);
+        return OrderLineValidator.validate(2,
+                new OrderLineValidator.OrderHeader("ProductHero", partyId, null, null),
+                new OrderLineValidator.RawProduct(itemCode, itemName),
+                new OrderLineValidator.RawQuantity(uom, quantity, boxCount),
+                new OrderLineValidator.RawPricing(price, currency, tax, null));
     }
 
     private static void assertRefused(String message, String partyId, String itemCode,
@@ -46,21 +49,45 @@ class OrderLineValidatorTest {
 
     @Test
     @Tag("H4Y-195-AC-11")
-    void onValidate_returnUnitCount_whenBoxHasInformationalCount() {
+    @Tag("H4Y-197-AC-1")
+    void onValidate_returnUnitCountAndUnitPrice_whenBoxHasInformationalCount() {
         StockFileLine line = validate("1", "C", "N", "Box", "50", "500", "2.51", "EUR", "23");
 
         assertEquals(StockUnit.UNIT, line.unit());
         assertEquals(500, line.quantity());
+        assertEquals(new BigDecimal("0.2510"), line.unitPrice());
     }
 
     @Test
     @Tag("H4Y-196-AC-1")
+    @Tag("H4Y-197-AC-1")
     void onValidate_returnKilogramLine_whenUomIsKilogram() {
         StockFileLine line = validate("1", "C", "Farinha", "Kilogram", "25", null, "1.20",
                 "EUR", "6");
 
         assertEquals(StockUnit.KILOGRAM, line.unit());
         assertEquals(25, line.quantity());
+        assertEquals(new BigDecimal("1.2000"), line.unitPrice());
+        assertEquals(0, new BigDecimal("6").compareTo(line.taxPercent()));
+    }
+
+    @Test
+    @Tag("H4Y-197-AC-2")
+    void onValidate_preserveFractionalVat_whenTaxPercentHasUpToFourDecimals() {
+        StockFileLine line = validate("1", "C", "Azeite", "Unit", "10", null, "4.5",
+                "EUR", "12.345");
+
+        assertEquals(0, new BigDecimal("12.345").compareTo(line.taxPercent()));
+    }
+
+    @ParameterizedTest
+    @Tag("H4Y-197-AC-2")
+    @CsvSource({
+        "-1, A taxa de imposto da linha 2 tem de estar entre 0 e 100.",
+        "100.01, A taxa de imposto da linha 2 tem de estar entre 0 e 100.",
+        "12.34567, A taxa de imposto da linha 2 pode ter no máximo 4 casas decimais."})
+    void onValidate_throw_whenTaxPercentIsOutOfRangeOrTooPrecise(String tax, String message) {
+        assertRefused(message, "1", "C", "N", "Unit", "10", null, "2.51", "EUR", tax);
     }
 
     @ParameterizedTest

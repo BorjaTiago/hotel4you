@@ -2,8 +2,11 @@ package pt.isep.hotel4you.service;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,7 +18,7 @@ import java.util.stream.IntStream;
  * name of the element in XML and of the field in JSON. The text of an XML element is read as
  * the name {@code Value}. Examples are in {@code docs/stock-file-format.md}.
  *
- * @param header the header with the supplier
+ * @param header the header with the supplier, order number and order date
  * @param lines the lines of the order; a single line is read as a list of one
  */
 record OrderDocument(
@@ -35,29 +38,78 @@ record OrderDocument(
         if (lines == null || lines.isEmpty()) {
             throw new IllegalArgumentException("O ficheiro não tem itens.");
         }
-        Optional<SupplierParty> party = Optional.ofNullable(header).map(Header::supplierParty);
+        Optional<Header> optHeader = Optional.ofNullable(header);
+        Optional<SupplierParty> party = optHeader.map(Header::supplierParty);
+        OrderLineValidator.OrderHeader orderHeader = new OrderLineValidator.OrderHeader(
+                party.map(SupplierParty::nameAddress).map(NameAddress::name).orElse(null),
+                party.map(SupplierParty::partyIdentifier).orElse(null),
+                optHeader.map(Header::orderNumber).orElse(null),
+                optHeader.map(Header::orderDate).map(OrderDocument::parseOrderDate).orElse(null));
         return IntStream.rangeClosed(1, lines.size())
-                .mapToObj(number -> validate(party, lines.get(number - 1), number))
+                .mapToObj(number -> validate(orderHeader, lines.get(number - 1), number))
                 .toList();
     }
 
-    private static StockFileLine validate(Optional<SupplierParty> party, Line line, int number) {
+    private static StockFileLine validate(OrderLineValidator.OrderHeader orderHeader, Line line,
+            int number) {
         Optional<Line> optLine = Optional.ofNullable(line);
         Optional<Product> product = optLine.map(Line::product);
         Optional<MeasureValue> quantity = optLine.map(Line::quantity).map(Quantity::value);
         Optional<CurrencyValue> price = optLine.map(Line::pricePerUnit)
                 .map(PricePerUnit::currencyValue);
-        return OrderLineValidator.validate(number,
-                party.map(SupplierParty::nameAddress).map(NameAddress::name).orElse(null),
-                party.map(SupplierParty::partyIdentifier).orElse(null),
-                product.map(Product::effectiveCode).orElse(null),
-                product.map(Product::description).orElse(null),
-                quantity.map(MeasureValue::uom).orElse(null),
-                quantity.map(MeasureValue::value).orElse(null),
-                optLine.map(OrderDocument::unitCount).orElse(null),
-                price.map(CurrencyValue::value).orElse(null),
-                price.map(CurrencyValue::currencyType).orElse(null),
-                optLine.map(OrderDocument::taxPercent).orElse(null));
+        Optional<TaxAdjustment> tax = optLine.map(OrderDocument::taxAdjustment);
+        return OrderLineValidator.validate(number, orderHeader,
+                new OrderLineValidator.RawProduct(
+                        product.map(Product::effectiveCode).orElse(null),
+                        product.map(Product::description).orElse(null)),
+                new OrderLineValidator.RawQuantity(
+                        quantity.map(MeasureValue::uom).orElse(null),
+                        quantity.map(MeasureValue::value).orElse(null),
+                        optLine.map(OrderDocument::unitCount).orElse(null)),
+                new OrderLineValidator.RawPricing(
+                        price.map(CurrencyValue::value).orElse(null),
+                        price.map(CurrencyValue::currencyType).orElse(null),
+                        tax.map(TaxAdjustment::taxPercent).orElse(null),
+                        tax.map(TaxAdjustment::taxLocation).orElse(null)));
+    }
+
+    private static LocalDate parseOrderDate(JsonNode node) {
+        if (node == null || node.isNull() || node.isMissingNode()) {
+            return null;
+        }
+        if (node.isTextual()) {
+            return parseIsoDate(node.asText());
+        }
+        JsonNode target = node.has("Date") ? node.get("Date") : node;
+        if (target.isTextual()) {
+            return parseIsoDate(target.asText());
+        }
+        if (target.has("Value") && target.get("Value").isTextual()) {
+            return parseIsoDate(target.get("Value").asText());
+        }
+        if (target.has("Year") && target.has("Month") && target.has("Day")) {
+            try {
+                int year = Integer.parseInt(target.get("Year").asText().trim());
+                int month = Integer.parseInt(target.get("Month").asText().trim());
+                int day = Integer.parseInt(target.get("Day").asText().trim());
+                return LocalDate.of(year, month, day);
+            } catch (NumberFormatException | DateTimeException e) {
+                throw new IllegalArgumentException("A data da encomenda não é válida.", e);
+            }
+        }
+        return null;
+    }
+
+    private static LocalDate parseIsoDate(String text) {
+        String trimmed = text == null ? "" : text.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(trimmed);
+        } catch (DateTimeException e) {
+            throw new IllegalArgumentException("A data da encomenda não é válida.", e);
+        }
     }
 
     private static String unitCount(Line line) {
@@ -70,12 +122,11 @@ record OrderDocument(
                 .orElse(null);
     }
 
-    private static String taxPercent(Line line) {
+    private static TaxAdjustment taxAdjustment(Line line) {
         return nullToEmpty(line.monetaryAdjustments()).stream()
                 .filter(adjustment -> adjustment != null && "Tax".equals(adjustment.adjustmentType()))
                 .findFirst()
                 .map(MonetaryAdjustment::taxAdjustment)
-                .map(TaxAdjustment::taxPercent)
                 .orElse(null);
     }
 
@@ -83,7 +134,10 @@ record OrderDocument(
         return Objects.requireNonNullElse(list, List.of());
     }
 
-    record Header(@JsonProperty("SupplierParty") SupplierParty supplierParty) {
+    record Header(
+            @JsonProperty("OrderNumber") String orderNumber,
+            @JsonProperty("OrderDate") JsonNode orderDate,
+            @JsonProperty("SupplierParty") SupplierParty supplierParty) {
     }
 
     record SupplierParty(
@@ -156,6 +210,8 @@ record OrderDocument(
             @JsonProperty("TaxAdjustment") TaxAdjustment taxAdjustment) {
     }
 
-    record TaxAdjustment(@JsonProperty("TaxPercent") String taxPercent) {
+    record TaxAdjustment(
+            @JsonProperty("TaxPercent") String taxPercent,
+            @JsonProperty("TaxLocation") String taxLocation) {
     }
 }

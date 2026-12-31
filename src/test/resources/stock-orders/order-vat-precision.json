@@ -1,0 +1,30 @@
+{
+  "Order": {
+    "Header": {
+      "OrderNumber": "ORD-VAT-1",
+      "OrderDate": "2026-11-11",
+      "SupplierParty": {
+        "PartyIdentifier": "11PT920",
+        "NameAddress": {"Name": "ProductHero"}
+      }
+    },
+    "Line": [
+      {
+        "LineNumber": 1,
+        "Product": {
+          "ProductIdentifier": [{"Agency": "Supplier", "Code": "VAT-1"}],
+          "ProductDescription": "Azeite"
+        },
+        "Quantity": {"Value": {"UOM": "Unit", "Value": 10}},
+        "PricePerUnit": {
+          "CurrencyValue": {"CurrencyType": "EUR", "Value": 4.5},
+          "Value": {"UOM": "Unit", "Value": 1}
+        },
+        "MonetaryAdjustment": {
+          "AdjustmentType": "Tax",
+          "TaxAdjustment": {"TaxType": "VAT", "TaxPercent": 12.345, "TaxLocation": "PT"}
+        }
+      }
+    ]
+  }
+}

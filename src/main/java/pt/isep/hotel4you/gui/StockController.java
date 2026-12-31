@@ -94,6 +94,12 @@ public class StockController {
     @FXML
     private TableColumn<StockItem, String> quantityColumn;
 
+    @FXML
+    private TableColumn<StockItem, String> priceColumn;
+
+    @FXML
+    private TableColumn<StockItem, String> taxColumn;
+
     /**
      * Creates the controller.
      *
@@ -170,6 +176,11 @@ public class StockController {
                 data -> new SimpleStringProperty(data.getValue().getUnit().label()));
         quantityColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(String.valueOf(data.getValue().getStockQuantity())));
+        priceColumn.setCellValueFactory(data -> new SimpleStringProperty(
+                StockImportController.priceText(data.getValue().getUnitPrice())));
+        taxColumn.setCellValueFactory(data -> new SimpleStringProperty(
+                StockImportController.taxText(data.getValue().getTaxPercent(),
+                        data.getValue().getTaxLocation())));
         itemTable.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldItem, newItem) -> fillForm(newItem));
         editButton.disableProperty().bind(itemTable.getSelectionModel().selectedItemProperty().isNull());

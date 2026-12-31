@@ -155,4 +155,28 @@ class StockImportReportControllerTest {
         assertEquals(StockImportReportController.ALL,
                 StockImportReportController.keepChoice(options, CATERING));
     }
+
+    @Test
+    @Tag("H4Y-197-AC-4")
+    void onSummaryText_includeOrderNumberAndDate_whenImportHasOrderData() {
+        StockImport report = new StockImport(9L, "ProductHero", "11PT920", LOADED_AT,
+                StockFileFormat.XML, MANAGER, List.of())
+                .withOrder("OC56974", java.time.LocalDate.of(2026, 10, 5));
+
+        assertEquals("ProductHero, 27/11/2026 09:05, ficheiro XML, encomenda OC56974 (05/10/2026), "
+                        + "carregado por Rui Costa. Itens importados: 0. Não há itens rejeitados.",
+                StockImportReportController.summaryText(report));
+    }
+
+    @Test
+    @Tag("H4Y-197-AC-4")
+    void onOrderText_formatOrderNumberAndDate_whenPresent() {
+        StockImport withOrder = new StockImport(9L, "ProductHero", "11PT920", LOADED_AT,
+                StockFileFormat.XML, MANAGER, List.of())
+                .withOrder("OC56974", java.time.LocalDate.of(2026, 10, 5));
+        StockImport withoutOrder = supplierImport("ProductHero", "11PT920");
+
+        assertEquals("OC56974 (05/10/2026)", StockImportReportController.orderText(withOrder));
+        assertEquals("-", StockImportReportController.orderText(withoutOrder));
+    }
 }

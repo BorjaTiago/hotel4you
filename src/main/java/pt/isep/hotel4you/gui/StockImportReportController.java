@@ -1,5 +1,6 @@
 package pt.isep.hotel4you.gui;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ import pt.isep.hotel4you.service.ImportSupplier;
 public class StockImportReportController {
 
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /** The option of the supplier filter that shows the imports of all suppliers (H4Y-203). */
     static final ImportSupplier ALL = new ImportSupplier(null, "Todos");
@@ -44,6 +46,9 @@ public class StockImportReportController {
 
     @FXML
     private TableColumn<StockImport, String> supplierColumn;
+
+    @FXML
+    private TableColumn<StockImport, String> orderColumn;
 
     @FXML
     private TableColumn<StockImport, String> formatColumn;
@@ -70,6 +75,12 @@ public class StockImportReportController {
     private TableColumn<StockMovement, String> quantityColumn;
 
     @FXML
+    private TableColumn<StockMovement, String> priceColumn;
+
+    @FXML
+    private TableColumn<StockMovement, String> taxColumn;
+
+    @FXML
     private Label messageLabel;
 
     /**
@@ -87,6 +98,8 @@ public class StockImportReportController {
                 data -> new SimpleStringProperty(dateTimeText(data.getValue().getImportedAt())));
         supplierColumn.setCellValueFactory(data -> new SimpleStringProperty(
                 supplierText(data.getValue(), importTable.getItems())));
+        orderColumn.setCellValueFactory(
+                data -> new SimpleStringProperty(orderText(data.getValue())));
         formatColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(data.getValue().getFileFormat().name()));
         userColumn.setCellValueFactory(
@@ -99,6 +112,11 @@ public class StockImportReportController {
                 data -> new SimpleStringProperty(data.getValue().getItem().getUnit().label()));
         quantityColumn.setCellValueFactory(
                 data -> new SimpleStringProperty(String.valueOf(data.getValue().getQuantity())));
+        priceColumn.setCellValueFactory(data -> new SimpleStringProperty(
+                StockImportController.priceText(data.getValue().getUnitPrice())));
+        taxColumn.setCellValueFactory(data -> new SimpleStringProperty(
+                StockImportController.taxText(data.getValue().getTaxPercent(),
+                        data.getValue().getTaxLocation())));
         importTable.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldImport, newImport) -> showReport(newImport));
         supplierChoice.valueProperty().addListener((observable, oldSupplier, newSupplier) -> {
@@ -231,8 +249,31 @@ public class StockImportReportController {
     }
 
     /**
-     * Gives the summary of a report: supplier, time, format, user, number of imported items
-     * and the rejected items. A valid file imports every item (Q-10), so none is rejected.
+     * Formats the order number and order date of an import, or "-" when both are absent.
+     *
+     * @param report the import
+     * @return the text for the screen
+     */
+    static String orderText(StockImport report) {
+        String number = report.getOrderNumber();
+        LocalDate date = report.getOrderDate();
+        boolean hasNumber = number != null && !number.isBlank();
+        if (hasNumber && date != null) {
+            return number.trim() + " (" + date.format(DATE_FORMAT) + ")";
+        }
+        if (hasNumber) {
+            return number.trim();
+        }
+        if (date != null) {
+            return date.format(DATE_FORMAT);
+        }
+        return "-";
+    }
+
+    /**
+     * Gives the summary of a report: supplier, time, format, optional order data, user, number
+     * of imported items and the rejected items. A valid file imports every item (Q-10), so none
+     * is rejected.
      *
      * @param report the chosen import, or null when no import is chosen
      * @return the text for the screen
@@ -241,8 +282,10 @@ public class StockImportReportController {
         if (report == null) {
             return "Escolha uma importação na lista.";
         }
+        String order = orderText(report);
+        String orderPart = "-".equals(order) ? "" : ", encomenda " + order;
         return report.getSupplierName() + ", " + dateTimeText(report.getImportedAt())
-                + ", ficheiro " + report.getFileFormat().name() + ", carregado por "
+                + ", ficheiro " + report.getFileFormat().name() + orderPart + ", carregado por "
                 + report.getUser().getName() + ". Itens importados: "
                 + report.getMovements().size() + ". Não há itens rejeitados.";
     }
